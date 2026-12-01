@@ -1,0 +1,92 @@
+@model PeluqueriaLucia.Application.Sorteos.TableroSorteoPublico
+@{
+    var ingles = Idioma.EsIngles(Context);
+    string Localizado(string original, string? traduccion) => ingles && traduccion is { Length: > 0 } ? traduccion : original;
+    var titulo = Localizado(Model.Titulo, Model.TituloEn);
+    var descripcion = Localizado(Model.Descripcion ?? "", Model.DescripcionEn);
+    var texto = Localizado(Model.Texto, Model.TextoEn);
+    var fecha = Model.FechaSorteo.ToString(T["d 'de' MMMM 'a las' HH:mm"], ingles ? Idioma.CulturaIngles : Idioma.CulturaEspanol);
+    var tarjeta = $"sorteo-{Model.SorteoId}";
+    var ocupadas = Model.NumerosOcupados.ToHashSet();
+    var sinAsignar = Model.Realizado ? T["Sin asignar"] : T["Libre"];
+    ViewData["Title"] = T.F("Tablero de {0}", titulo);
+}
+
+<div class="seccion-publica sorteo-tablero-publico">
+    <header class="sorteo-tablero-cabecera">
+        <a class="enlace-flecha" asp-action="Index" asp-fragment="@tarjeta"><icono nombre="anterior" tamano="15" /> @T["Volver a sorteos"]</a>
+        <h1>@titulo</h1>
+        <p class="sorteo-publico-fecha"><icono nombre="calendario" tamano="18" /> @(Model.Realizado ? T.F("Sorteado el {0}", fecha) : T.F("Sorteo el {0}", fecha))</p>
+    </header>
+
+    <div class="sorteo-tablero-informacion">
+        <section class="sorteo-tablero-panel" aria-labelledby="reglas-sorteo">
+            <h2 id="reglas-sorteo">@(Model.Realizado ? T["Reglas del sorteo"] : T["Cómo participar"])</h2>
+            <p class="sorteo-tablero-texto">@texto</p>
+            @if (!string.IsNullOrWhiteSpace(descripcion) && descripcion != texto)
+            {
+                <p class="sorteo-tablero-texto">@descripcion</p>
+            }
+        </section>
+        <section class="sorteo-tablero-panel" aria-labelledby="participacion-sorteo">
+            <h2 id="participacion-sorteo">@T["Participación"]</h2>
+            <dl class="sorteo-tablero-cifras">
+                <div><dt>@(Model.PapeletasSinFicha == 0 ? T["Personas participantes"] : T["Participantes con ficha"])</dt><dd>@Model.PersonasConFicha</dd></div>
+                <div><dt>@T["Papeletas asignadas"]</dt><dd>@Model.Ocupadas</dd></div>
+                <div><dt>@(Model.Realizado ? T["Papeletas sin asignar"] : T["Papeletas libres"])</dt><dd>@Model.Libres</dd></div>
+            </dl>
+            @if (Model.PapeletasSinFicha > 0)
+            {
+                <p class="sorteo-publico-detalle">@(Model.PapeletasSinFicha == 1 ? T["Hay una papeleta sin ficha asociada."] : T.F("Hay {0} papeletas sin ficha asociada.", Model.PapeletasSinFicha))</p>
+            }
+        </section>
+    </div>
+
+    <section class="sorteo-tablero-panel" aria-labelledby="papeletas-sorteo">
+        <h2 id="papeletas-sorteo">@T["Tablero de papeletas"]</h2>
+        @if (Model.Ultimo == 0)
+        {
+            <p>@T["Todavía no hay papeletas en el tablero."]</p>
+        }
+        else
+        {
+            <ol class="sorteo-papeletas-publicas" start="@Model.Desde" role="list" aria-label="@T.F("Papeletas del {0} al {1}", Model.Desde, Model.Hasta)">
+                @for (var numero = Model.Desde; numero <= Model.Hasta; numero++)
+                {
+                    var ocupada = ocupadas.Contains(numero);
+                    <li class="@(ocupada ? "is-ocupada" : "is-libre")" id="papeleta-@numero">
+                        <strong>@numero</strong><span>@(ocupada ? T["Ocupada"] : sinAsignar)</span>
+                    </li>
+                }
+            </ol>
+            @if (Model.Paginas > 1)
+            {
+                <nav class="sorteo-tablero-paginacion" aria-label="@T["Páginas de papeletas"]">
+                    @if (Model.Pagina > 1)
+                    {
+                        <a class="btn btn-gray" asp-action="Tablero" asp-route-anuncioId="@Model.AnuncioId" asp-route-pagina="@(Model.Pagina - 1)" rel="prev">@T["Anterior"]</a>
+                    }
+                    <span>@T.F("Página {0} de {1}", Model.Pagina, Model.Paginas)</span>
+                    @if (Model.Pagina < Model.Paginas)
+                    {
+                        <a class="btn btn-gray" asp-action="Tablero" asp-route-anuncioId="@Model.AnuncioId" asp-route-pagina="@(Model.Pagina + 1)" rel="next">@T["Siguiente"]</a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+    @if (Model.Fotos.Count > 0)
+    {
+        <section id="fotos-sorteo" class="sorteo-tablero-panel" aria-labelledby="galeria-sorteo">
+            <h2 id="galeria-sorteo">@T["Fotos de los premios"]</h2>
+            <ul class="sorteo-galeria-publica" role="list">
+                @for (var i = 0; i < Model.Fotos.Count; i++)
+                {
+                    var foto = Model.Fotos[i];
+                    var ruta = Url.Action("Foto", new { anuncioId = Model.AnuncioId, fotoId = foto });
+                    <li><a href="@ruta"><img src="@ruta" alt="@T.F("Foto {0} de los premios", i + 1)" loading="lazy" decoding="async" /></a></li>
+                }
+            </ul>
+        </section>
+    }
+</div>

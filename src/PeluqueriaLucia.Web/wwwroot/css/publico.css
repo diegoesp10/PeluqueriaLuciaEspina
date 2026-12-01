@@ -317,6 +317,29 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 .sorteo-publico-detalle { color: var(--label-2); font-size: 15px; }
 .sorteo-publico-ganador { margin-top: auto !important; padding-top: 14px; border-top: 1px solid var(--separator); font-weight: 600; }
 .sorteo-publico.is-realizado .sorteo-sello { background: linear-gradient(135deg, var(--green), var(--accent)); }
+.sorteo-consultar { align-self: flex-start; margin-top: 6px; }
+.sorteo-foto-portada, .sorteo-galeria-publica a { display: block; overflow: hidden; border-radius: 15px; background: var(--fill); }
+.sorteo-foto-portada img, .sorteo-galeria-publica img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.sorteo-galeria-publica { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sorteo-galeria-publica li { max-width: 430px; }
+.sorteo-tablero-publico { display: grid; gap: 24px; align-content: start; }
+.sorteo-tablero-cabecera { display: grid; justify-items: start; gap: 12px; }
+.sorteo-tablero-cabecera h1 { font-size: clamp(2.4rem, 5vw, 4.5rem); line-height: 1.07; overflow-wrap: anywhere; }
+.sorteo-tablero-cabecera p { margin: 0; }
+.sorteo-tablero-informacion { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.sorteo-tablero-panel { min-width: 0; padding: clamp(18px, 3vw, 28px); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); }
+.sorteo-tablero-panel h2 { margin: 0 0 14px; font-size: 23px; }
+.sorteo-tablero-panel p:last-child { margin-bottom: 0; }
+.sorteo-tablero-texto { white-space: pre-line; overflow-wrap: anywhere; }
+.sorteo-tablero-cifras { margin: 0; }
+.sorteo-tablero-cifras > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding-block: 8px; border-bottom: 1px solid var(--separator); }
+.sorteo-tablero-cifras dd { margin: 0; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sorteo-papeletas-publicas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 82px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sorteo-papeletas-publicas li { display: grid; place-content: center; min-height: 66px; padding: 6px; border: 1px dashed var(--gray); border-radius: 12px; text-align: center; color: var(--label-2); }
+.sorteo-papeletas-publicas li.is-ocupada { border-style: solid; border-color: color-mix(in oklab, var(--accent) 45%, transparent); background: color-mix(in oklab, var(--accent) 13%, var(--surface)); color: var(--label); }
+.sorteo-papeletas-publicas strong { font-size: 19px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sorteo-papeletas-publicas span { font-size: 12px; }
+.sorteo-tablero-paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
 .sorteos-vacio { display: grid; justify-items: center; gap: 16px; padding: 48px 24px; text-align: center; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); }
 .sorteos-vacio p { margin: 0; max-width: 420px; }
 @media (prefers-reduced-motion: reduce) {

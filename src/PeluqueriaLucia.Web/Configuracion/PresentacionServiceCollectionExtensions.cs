@@ -74,6 +74,10 @@ public static class PresentacionServiceCollectionExtensions
         // Azure, el ajuste FotosProductos__Carpeta=/home/data/productos). Sin ella, AlmacenProductos en la raíz de la web.
         services.PostConfigure<OpcionesFotosProductos>(o => o.Carpeta = string.IsNullOrWhiteSpace(o.Carpeta)
             ? Path.Combine(environment.ContentRootPath, "AlmacenProductos") : Path.GetFullPath(o.Carpeta, environment.ContentRootPath));
+        services.PostConfigure<OpcionesFotosSorteos>(o => o.Carpeta = !string.IsNullOrWhiteSpace(o.Carpeta)
+            ? Path.GetFullPath(o.Carpeta, environment.ContentRootPath)
+            : Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME") is { Length: > 0 } && OperatingSystem.IsLinux()
+                ? "/home/data/sorteos" : Path.Combine(environment.ContentRootPath, "AlmacenSorteos"));
 
         // /salud: conexión con la base de datos y migraciones al día (lo comprueba el despliegue)
         services.AddSalud();

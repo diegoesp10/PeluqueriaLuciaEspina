@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PeluqueriaLucia.Application.Abstracciones;
 using PeluqueriaLucia.Application.Catalogo;
 using PeluqueriaLucia.Application.Comun;
 using PeluqueriaLucia.Application.Productos;
@@ -23,6 +24,7 @@ public sealed class SorteosController(
 {
     private const string Revelar = "RevelarGanador";
     private const string AvisoConcurrencia = "El sorteo acaba de cambiar en otra pestaña y no se ha guardado nada. Revisa cómo ha quedado.";
+    private const long TamanoEnvioFotos = Domain.Sorteos.Sorteo.MaximoFotos * IFotosSorteos.TamanoMaximo + 1024 * 1024;
 
     [HttpGet]
     public async Task<IActionResult> Index(VistaSorteos vista = VistaSorteos.Activos, CancellationToken ct = default)
@@ -104,6 +106,42 @@ public sealed class SorteosController(
             modelo = modelo with { EdicionNumero = new(participante, participante.Numero, participante.Nombre) };
         return View(modelo);
     }
+
+    [HttpPost, RequestSizeLimit(TamanoEnvioFotos), RequestFormLimits(MultipartBodyLengthLimit = TamanoEnvioFotos)]
+    public async Task<IActionResult> AgregarFotos(int id, IFormFile[] fotos, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            return Volver(id, new Error("Revisa los archivos que quieres subir."), "", "fotos-sorteo");
+
+        var archivos = new List<ArchivoImagen>();
+        try
+        {
+            foreach (var foto in fotos)
+                archivos.Add(new ArchivoImagen(foto.OpenReadStream(), foto.FileName, foto.Length));
+            var resultado = await ProtegerAsync(() => sorteos.AgregarFotosAsync(id, archivos, ct));
+            if (resultado.Exito)
+                publicos.Invalidar();
+            return Volver(id, resultado, "Fotos guardadas.", "fotos-sorteo");
+        }
+        finally
+        {
+            foreach (var archivo in archivos)
+                await archivo.Contenido.DisposeAsync();
+        }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> QuitarFoto(int id, Guid fotoId, CancellationToken ct)
+    {
+        var resultado = await ProtegerAsync(() => sorteos.QuitarFotoAsync(id, fotoId, ct));
+        if (resultado.Exito)
+            publicos.Invalidar();
+        return Volver(id, resultado, "Foto quitada.", "fotos-sorteo");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Foto(int id, Guid fotoId, CancellationToken ct) =>
+        await sorteos.RutaFotoAsync(id, fotoId, ct) is { } ruta ? PhysicalFile(ruta, "image/jpeg") : NotFound();
 
     /// <summary>Un premio más: servicio, producto de la tienda o producto de sorteo (si ya estaba, suma la cantidad).</summary>
     [HttpPost]
@@ -431,6 +469,9 @@ public sealed class SorteosController(
             opciones = new OpcionesPremio(productosSorteoActivos, servicios, tienda);
         }
 
-        return new SorteoDetalleModelo(sorteo, sorteos.Hoy, aviso, sorteos.CorreoConfigurado, anuncio, opciones, textoAviso, revelar);
+        return new SorteoDetalleModelo(sorteo, sorteos.Hoy, aviso, sorteos.CorreoConfigurado, anuncio, opciones, textoAviso, revelar)
+        {
+            Fotos = await sorteos.FotosAsync(sorteo.Id, ct)
+        };
     }
 }

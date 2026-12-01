@@ -42,6 +42,8 @@ public static class DependencyInjection
         services.AddOptions<OpcionesFotosResenas>().Bind(configuracion.GetSection("FotosResenas"));
         services.AddSingleton<IFotosProductos, FotosProductos>();
         services.AddOptions<OpcionesFotosProductos>().Bind(configuracion.GetSection(OpcionesFotosProductos.Seccion));
+        services.AddSingleton<IFotosSorteos, FotosSorteos>();
+        services.AddOptions<OpcionesFotosSorteos>().Bind(configuracion.GetSection(OpcionesFotosSorteos.Seccion));
 
         // Claves de cifrado de cookies y tokens antifalsificación en la base de datos: sobreviven a reinicios de IIS
         // y no dependen de permisos de carpetas en el equipo

@@ -89,6 +89,7 @@ public sealed record SorteoDetalleModelo(Sorteo Sorteo, DateOnly Hoy, AvisoGanad
     OpcionesPremio? Opciones, string? TextoAviso = null, bool Revelar = false, string? TextoNumeros = null)
 {
     public EdicionNumeroSorteo? EdicionNumero { get; init; }
+    public IReadOnlyList<Guid> Fotos { get; init; } = [];
 
     /// <summary>Por su número.</summary>
     public IReadOnlyList<ParticipanteSorteo> Participantes => [.. Sorteo.Participantes.OrderBy(p => p.Numero)];
