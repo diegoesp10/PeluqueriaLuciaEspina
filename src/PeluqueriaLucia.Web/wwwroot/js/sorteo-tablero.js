@@ -20,15 +20,15 @@
     const filtro = contenido.querySelector('[data-tablero-filtro]:checked')?.value ?? 'todos';
     tablero.dataset.filtro = filtro;
     const consulta = normalizar(buscar()?.value);
-    const esNumero = /^\d+$/.test(consulta);
+    const numeroBuscado = /^\d+$/.test(consulta) ? Number(consulta) : null;
     let coincidencias = 0;
     let primera = null;
     for (const celda of tablero.querySelectorAll('.tablero-celda')) {
       const libre = celda.dataset.estado === 'is-libre';
       const visible = filtro === 'todos' || (filtro === 'libres' ? libre : !libre);
-      if (consulta && !esNumero && !nombres.has(celda)) nombres.set(celda, normalizar(celda.dataset.nombre));
+      if (consulta && numeroBuscado === null && !nombres.has(celda)) nombres.set(celda, normalizar(celda.dataset.nombre));
       const coincide = visible && consulta.length > 0 &&
-        (esNumero ? celda.dataset.numero === consulta : nombres.get(celda).includes(consulta));
+        (numeroBuscado !== null ? Number(celda.dataset.numero) === numeroBuscado : nombres.get(celda).includes(consulta));
       celda.classList.toggle('is-coincide', coincide);
       if (coincide) {
         coincidencias += 1;
@@ -56,7 +56,7 @@
   const abrir = (celda) => {
     if (!dialogo?.showModal || dialogo.open) return;
     const libre = celda.dataset.estado === 'is-libre';
-    const numero = celda.dataset.numero;
+    const numero = celda.dataset.numeroVisible;
     dialogo.querySelector('[data-dialogo-numero]').textContent = numero;
     dialogo.querySelector('[data-dialogo-numero]').className = `tablero-bola ${celda.dataset.estado}`;
     dialogo.querySelector('[data-dialogo-titulo]').textContent = libre
@@ -74,7 +74,7 @@
     if (apuntar) apuntar.hidden = !libre || contenido.dataset.abierto !== 'true';
     dialogo.querySelector('[data-dialogo-cerrado]').hidden = !libre || contenido.dataset.abierto === 'true';
     const campo = dialogo.querySelector('[data-dialogo-campo-numero]');
-    if (campo) campo.value = numero;
+    if (campo) campo.value = celda.dataset.numero;
     dialogo.showModal();
     if (apuntar && !apuntar.hidden) {
       apuntar.elements.nombre.value = '';

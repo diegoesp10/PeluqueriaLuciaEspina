@@ -26,7 +26,7 @@ public sealed class SorteoTableroTests
         sorteo.CambiarTalonario(10, Ahora);
 
         var tablero = new SorteoTableroModelo(sorteo, DateOnly.FromDateTime(Ahora));
-        Assert.Equal((10, 10, 3, 7, 30), (tablero.Ultimo, tablero.Celdas, tablero.Ocupados, tablero.Libres, tablero.PorcentajeOcupado));
+        Assert.Equal((10, 10, 3, 7, 30), (tablero.Total, tablero.Celdas, tablero.Ocupados, tablero.Libres, tablero.PorcentajeOcupado));
         Assert.Equal([EstadoCelda.Libre, EstadoCelda.Ocupado, EstadoCelda.Libre, EstadoCelda.Libre, EstadoCelda.Ocupado],
             Enumerable.Range(1, 5).Select(tablero.Estado));
         Assert.Empty(tablero.Sorteados);
@@ -46,8 +46,8 @@ public sealed class SorteoTableroTests
         var tablero = new SorteoTableroModelo(ConNumeros(new NumeroSorteo(3), new NumeroSorteo(12)), DateOnly.FromDateTime(Ahora));
         var vacio = new SorteoTableroModelo(Sorteo.Crear(new DatosSorteo("Vacío", "Empty", null, null, new DateTime(2026, 12, 20, 18, 0, 0)), Ahora), DateOnly.FromDateTime(Ahora));
 
-        Assert.Equal((12, 2, 10, 17), (tablero.Ultimo, tablero.Ocupados, tablero.Libres, tablero.PorcentajeOcupado));
-        Assert.Equal((0, 0, 0), (vacio.Ultimo, vacio.Celdas, vacio.PorcentajeOcupado));
+        Assert.Equal((12, 2, 10, 17), (tablero.Total, tablero.Ocupados, tablero.Libres, tablero.PorcentajeOcupado));
+        Assert.Equal((0, 0, 0), (vacio.Total, vacio.Celdas, vacio.PorcentajeOcupado));
     }
 
     [Theory]

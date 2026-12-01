@@ -52,7 +52,8 @@
 
         const datos = enlace.dataset;
         const manual = datos.numeroManual === 'true';
-        numero.value = nuevo.value = numeroActual.textContent = datos.editarNumero;
+        numero.value = datos.editarNumero;
+        nuevo.value = numeroActual.textContent = datos.numeroVisible;
         participante.textContent = datos.nombre || (manual ? 'Papeleta sin nombre' : 'Cliente');
         campoNombre.hidden = nombre.disabled = !manual;
         nombre.value = manual ? datos.nombre || '' : '';

@@ -80,17 +80,19 @@ public sealed record AnuncioPublico(int AnuncioId, int SorteoId, string Titulo, 
 
 /// <summary>Disponibilidad pública de un sorteo anunciado, sin nombres, contactos ni datos de la extracción.</summary>
 public sealed record TableroSorteoPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string Texto, string? TextoEn,
-    string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool Realizado, int? NumerosHasta, int UltimaOcupada,
+    string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool Realizado, bool DosCifras, int? NumerosHasta, int UltimaOcupada,
     int Ocupadas, int PersonasConFicha, int PapeletasSinFicha, int Pagina, IReadOnlyList<int> NumerosOcupados, IReadOnlyList<Guid> Fotos)
 {
     public const int PapeletasPorPagina = 100;
     public const int PaginasMaximas = (Sorteo.NumeroMaximo + PapeletasPorPagina - 1) / PapeletasPorPagina;
 
-    public int Ultimo => Math.Max(NumerosHasta ?? 0, UltimaOcupada);
-    public int Libres => Ultimo - Ocupadas;
-    public int Paginas => Math.Max(1, (Ultimo + PapeletasPorPagina - 1) / PapeletasPorPagina);
-    public int Desde => (Pagina - 1) * PapeletasPorPagina + 1;
+    public int Ultimo => DosCifras ? Sorteo.UltimoDeDosCifras : Math.Max(NumerosHasta ?? 0, UltimaOcupada);
+    public int Total => Ultimo + (DosCifras ? 1 : 0);
+    public int Libres => Total - Ocupadas;
+    public int Paginas => Math.Max(1, (Total + PapeletasPorPagina - 1) / PapeletasPorPagina);
+    public int Desde => (Pagina - 1) * PapeletasPorPagina + (DosCifras ? 0 : 1);
     public int Hasta => Math.Min(Ultimo, Desde + PapeletasPorPagina - 1);
+    public string NumeroEnPantalla(int numero) => Sorteo.FormatearNumero(numero, DosCifras);
 }
 
 /// <summary>El premio elegido en el formulario: un servicio, un producto de la tienda o un producto de sorteo, por su número.</summary>
@@ -236,19 +238,19 @@ public sealed class SorteosService(
     /// estaban.
     /// </summary>
     public Task<Resultado<NumerosAgregados>> AgregarNumerosAsync(int id, string? texto, CancellationToken ct = default) =>
-        AgregarNumerosAsync(id, () => LectorNumerosSorteo.Leer(texto), ct);
+        AgregarNumerosAsync(id, s => LectorNumerosSorteo.Leer(texto, s.DosCifras), ct);
 
     public Task<Resultado<NumerosAgregados>> ApuntarNumeroAsync(int id, int numero, string? nombre, CancellationToken ct = default) =>
-        AgregarNumerosAsync(id, () => [new NumeroSorteo(numero, nombre)], ct);
+        AgregarNumerosAsync(id, _ => [new NumeroSorteo(numero, nombre)], ct);
 
-    private async Task<Resultado<NumerosAgregados>> AgregarNumerosAsync(int id, Func<IReadOnlyList<NumeroSorteo>> numeros, CancellationToken ct)
+    private async Task<Resultado<NumerosAgregados>> AgregarNumerosAsync(int id, Func<Sorteo, IReadOnlyList<NumeroSorteo>> numeros, CancellationToken ct)
     {
         var sorteo = await sorteos.ObtenerConParticipantesAsync(id, ct);
         if (sorteo is null)
             return Error.NoEncontrado("El sorteo");
         return await Resultado.ProtegerAsync<NumerosAgregados>(async () =>
         {
-            var agregados = sorteo.AgregarNumeros(numeros(), Ahora);
+            var agregados = sorteo.AgregarNumeros(numeros(sorteo), Ahora);
             await unidadDeTrabajo.GuardarCambiosAsync(ct);
             return Resultado.Ok(agregados);
         });
@@ -365,7 +367,7 @@ public sealed class SorteosService(
         var nombre = ficha?.Nombre ?? (sinFicha ? participante!.Nombre : ganador.Ganador);
         var saludo = nombre is { Length: > 0 }
             ? $"¡Enhorabuena, {nombre}! Has ganado"
-            : $"¡Enhorabuena! El número {ganador.Numero} ha ganado";
+            : $"¡Enhorabuena! El número {(ganador.Numero is { } numero ? sorteo.NumeroEnPantalla(numero) : "")} ha ganado";
         var texto = $"{saludo} {Premios(sorteo)} en el sorteo «{sorteo.Titulo}» de {nombreSalon}.{llamar} ¡Te esperamos!";
         return new AvisoGanador(texto, AgendaService.NormalizarCorreo(ficha?.Email), TelefonoWhatsApp(ficha?.Telefono), sinFicha);
     }

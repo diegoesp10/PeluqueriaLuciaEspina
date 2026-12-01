@@ -187,9 +187,11 @@ public sealed class SorteosController(
 
     /// <summary>Cambia el número de un participante y, en los números sin ficha, el nombre de quien lo tiene.</summary>
     [HttpPost]
-    public async Task<IActionResult> CambiarNumero(int id, int numero, int? nuevo, string? nombre, CancellationToken ct)
+    public async Task<IActionResult> CambiarNumero(int id, int? numero, int? nuevo, string? nombre, CancellationToken ct)
     {
-        var resultado = await ProtegerAsync(() => sorteos.CambiarNumeroAsync(id, numero, nuevo, nombre, ct));
+        if (numero is not { } actual)
+            return Volver(id, new Error("Indica qué papeleta quieres editar."), "", "participantes");
+        var resultado = await ProtegerAsync(() => sorteos.CambiarNumeroAsync(id, actual, nuevo, nombre, ct));
         if (resultado.Exito)
             return Volver(id, resultado, "Cambios guardados.", "participantes");
 
@@ -223,8 +225,9 @@ public sealed class SorteosController(
     }
 
     [HttpPost]
-    public async Task<IActionResult> QuitarParticipante(int id, int numero, CancellationToken ct) =>
-        Volver(id, await ProtegerAsync(() => sorteos.QuitarParticipanteAsync(id, numero, ct)), "Participante quitado.", "participantes");
+    public async Task<IActionResult> QuitarParticipante(int id, int? numero, CancellationToken ct) =>
+        Volver(id, numero is { } elegido ? await ProtegerAsync(() => sorteos.QuitarParticipanteAsync(id, elegido, ct))
+            : new Error("Indica qué papeleta quieres quitar."), "Participante quitado.", "participantes");
 
     /// <summary>Sortea al azar y vuelve a la pantalla con la animación que descubre al ganador.</summary>
     [HttpPost]
@@ -364,13 +367,21 @@ public sealed class SorteosController(
 
     /// <summary>Apunta un número libre desde el tablero, con el nombre de quien lo tiene (opcional).</summary>
     [HttpPost]
-    public async Task<IActionResult> ApuntarNumero(int id, int numero, string? nombre, CancellationToken ct)
+    public async Task<IActionResult> ApuntarNumero(int id, int? numero, string? nombre, CancellationToken ct)
     {
-        var resultado = await ProtegerAsync(async () => await sorteos.ApuntarNumeroAsync(id, numero, nombre, ct));
-        if (resultado is Resultado<Domain.Sorteos.NumerosAgregados> { Exito: true, Valor.Agregados: 0 })
-            resultado = new Error($"El número {numero} ya lo tiene alguien.");
-        var mensaje = string.IsNullOrWhiteSpace(nombre) ? $"Número {numero} apuntado." : $"Número {numero} apuntado para {nombre.Trim()}.";
-        return await ResponderTableroAsync(id, resultado, mensaje, numero, ct);
+        if (numero is not { } elegido)
+            return await ResponderTableroAsync(id, new Error("Indica qué papeleta quieres apuntar."), "", null, ct);
+        var resultado = await ProtegerAsync(async () => await sorteos.ApuntarNumeroAsync(id, elegido, nombre, ct));
+        var mensaje = "";
+        if (resultado is Resultado<Domain.Sorteos.NumerosAgregados> { Exito: true, Valor: { } agregados })
+        {
+            var papeleta = Domain.Sorteos.Sorteo.FormatearNumero(elegido, agregados.DosCifras);
+            if (agregados.Agregados == 0)
+                resultado = new Error($"El número {papeleta} ya lo tiene alguien.");
+            else
+                mensaje = string.IsNullOrWhiteSpace(nombre) ? $"Número {papeleta} apuntado." : $"Número {papeleta} apuntado para {nombre.Trim()}.";
+        }
+        return await ResponderTableroAsync(id, resultado, mensaje, elegido, ct);
     }
 
     private async Task<IActionResult> ResponderTableroAsync(int id, Resultado resultado, string mensaje, int? numero, CancellationToken ct)
