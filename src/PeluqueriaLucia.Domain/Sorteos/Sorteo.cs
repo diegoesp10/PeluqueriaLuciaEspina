@@ -1,3 +1,4 @@
+using System.Globalization;
 using PeluqueriaLucia.Domain.Agenda;
 using PeluqueriaLucia.Domain.Catalogo;
 using PeluqueriaLucia.Domain.Clientes;
@@ -54,13 +55,13 @@ public sealed record DatosPremio(TipoPremio Tipo, int Id, string Nombre, string?
 }
 
 /// <summary>Lo que escribe el salón de un sorteo: título y descripción, en español y en inglés, y cuándo se sortea.</summary>
-public sealed record DatosSorteo(string? Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn, DateTime FechaSorteo);
+public sealed record DatosSorteo(string? Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool? DosCifras = null);
 
 /// <summary>Un número que se mete a mano en el sorteo (por ejemplo, de unas papeletas), con el nombre de quien lo tiene si se sabe.</summary>
 public sealed record NumeroSorteo(int Numero, string? Nombre = null);
 
 /// <summary>Lo que ha pasado al meter números a mano: cuántos han entrado y cuáles ya estaban en el sorteo.</summary>
-public sealed record NumerosAgregados(int Agregados, IReadOnlyList<int> Repetidos);
+public sealed record NumerosAgregados(int Agregados, IReadOnlyList<int> Repetidos, bool DosCifras = false);
 
 /// <summary>
 /// Un sorteo entre los clientes que elige el salón. El premio puede ser un lote: servicios del catálogo, productos de la
@@ -81,6 +82,7 @@ public sealed class Sorteo
 
     /// <summary>El número más alto que puede llevar un participante.</summary>
     public const int NumeroMaximo = 99999;
+    public const int UltimoDeDosCifras = 99;
 
     private readonly List<ParticipanteSorteo> _participantes = [];
     private readonly List<ExtraccionSorteo> _extracciones = [];
@@ -114,6 +116,13 @@ public sealed class Sorteo
     /// si no se ha dicho: el tablero llega hasta el número más alto que hay.
     /// </summary>
     public int? NumerosHasta { get; private set; }
+    public bool DosCifras { get; private set; }
+
+    public int NumeroMinimo => DosCifras ? 0 : 1;
+    public int LimiteNumero => DosCifras ? UltimoDeDosCifras : NumeroMaximo;
+
+    public static string FormatearNumero(int numero, bool dosCifras) => numero.ToString(dosCifras ? "D2" : "D", CultureInfo.InvariantCulture);
+    public string NumeroEnPantalla(int numero) => FormatearNumero(numero, DosCifras);
 
     public DateTime CreadoEn { get; private set; }
 
@@ -260,7 +269,7 @@ public sealed class Sorteo
         {
             if (numero is null || numero == yaEsta.Numero)
                 return false;
-            throw new ReglaDeNegocioException($"{cliente.NombreCompleto} ya participa con el número {yaEsta.Numero}. Si quieres otro, cámbiale el número en la lista.", "Numero");
+            throw new ReglaDeNegocioException($"{cliente.NombreCompleto} ya participa con el número {NumeroEnPantalla(yaEsta.Numero)}. Si quieres otro, cámbiale el número en la lista.", "Numero");
         }
 
         ComprobarCabida(1);
@@ -295,7 +304,7 @@ public sealed class Sorteo
         _participantes.AddRange(nuevos.Select(n => new ParticipanteSorteo(n.Numero, n.Nombre, ahora)));
         if (nuevos.Count > 0)
             ActualizadoEn = ahora;
-        return new NumerosAgregados(nuevos.Count, repetidos);
+        return new NumerosAgregados(nuevos.Count, repetidos, DosCifras);
     }
 
     /// <summary>
@@ -323,6 +332,8 @@ public sealed class Sorteo
     public void CambiarTalonario(int? hasta, DateTime ahora)
     {
         ComprobarAbierto("cambiar el talonario");
+        if (DosCifras)
+            throw new ReglaDeNegocioException("El talonario de dos cifras tiene siempre las 100 papeletas del 00 al 99.", "hasta");
         if (hasta is { } numero)
         {
             ComprobarNumero(numero, "hasta");
@@ -335,7 +346,8 @@ public sealed class Sorteo
     }
 
     /// <summary>El número más alto del tablero: el del talonario o, si hay números más altos o no se ha dicho, el mayor.</summary>
-    public int UltimoNumero => Math.Max(NumerosHasta ?? 0, UltimoNumeroOcupado);
+    public int UltimoNumero => DosCifras ? UltimoDeDosCifras : Math.Max(NumerosHasta ?? 0, UltimoNumeroOcupado);
+    public int TotalPapeletas => UltimoNumero - NumeroMinimo + 1;
 
     private int UltimoNumeroOcupado => _participantes.Count == 0 ? 0 : _participantes.Max(p => p.Numero);
 
@@ -384,9 +396,9 @@ public sealed class Sorteo
         if (Abierto)
             ComprobarPremios();
         var participante = _participantes.FirstOrDefault(p => p.Numero == numero)
-            ?? throw new ReglaDeNegocioException($"El número {numero} no está en el sorteo: elige uno de los participantes.", "Numero");
+            ?? throw new ReglaDeNegocioException($"El número {NumeroEnPantalla(numero)} no está en el sorteo: elige uno de los participantes.", "Numero");
         if (Ganador?.Es(participante) == true)
-            throw new ReglaDeNegocioException($"El número {numero} ya es el ganador.", "Numero");
+            throw new ReglaDeNegocioException($"El número {NumeroEnPantalla(numero)} ya es el ganador.", "Numero");
         var limpio = Motivo(motivo, obligatorio: Estado == EstadoSorteo.Realizado);
 
         var extraccion = new ExtraccionSorteo(this, participante, FormaGanador.ElegidoPorElSalon, ahora, _participantes.Count, limpio, administradorId);
@@ -482,35 +494,40 @@ public sealed class Sorteo
 
     private ParticipanteSorteo Participante(int numero) =>
         _participantes.FirstOrDefault(p => p.Numero == numero)
-        ?? throw new ReglaDeNegocioException($"El número {numero} ya no está en el sorteo.", "Participantes");
+        ?? throw new ReglaDeNegocioException($"El número {NumeroEnPantalla(numero)} ya no está en el sorteo.", "Participantes");
 
     /// <summary>El siguiente al más alto o, si se ha llegado al máximo, el primero libre.</summary>
-    private int SiguienteNumero()
+    public int? SiguienteNumeroDisponible()
     {
-        var mayor = _participantes.Count == 0 ? 0 : _participantes.Max(p => p.Numero);
-        if (mayor < NumeroMaximo)
+        if (_participantes.Count == 0)
+            return NumeroMinimo;
+        var mayor = UltimoNumeroOcupado;
+        if (mayor < LimiteNumero)
             return mayor + 1;
         var ocupados = _participantes.Select(p => p.Numero).ToHashSet();
-        return Enumerable.Range(1, NumeroMaximo).First(n => !ocupados.Contains(n));
+        return Enumerable.Range(NumeroMinimo, LimiteNumero - NumeroMinimo + 1).Where(n => !ocupados.Contains(n)).Select(n => (int?)n).FirstOrDefault();
     }
+
+    private int SiguienteNumero() => SiguienteNumeroDisponible() ?? throw new ReglaDeNegocioException("Ya están asignadas todas las papeletas.", "Numero");
 
     private void ComprobarCabida(int nuevos)
     {
-        if (_participantes.Count + nuevos > MaximoParticipantes)
-            throw new ReglaDeNegocioException($"Un sorteo admite hasta {MaximoParticipantes} participantes.", "Participantes");
+        var maximo = DosCifras ? UltimoDeDosCifras + 1 : MaximoParticipantes;
+        if (_participantes.Count + nuevos > maximo)
+            throw new ReglaDeNegocioException($"Un sorteo admite hasta {maximo} participantes.", "Participantes");
     }
 
-    private static void ComprobarNumero(int numero, string campo)
+    private void ComprobarNumero(int numero, string campo)
     {
-        if (numero is < 1 or > NumeroMaximo)
-            throw new ReglaDeNegocioException($"Los números van del 1 al {NumeroMaximo}.", campo);
+        if (numero < NumeroMinimo || numero > LimiteNumero)
+            throw new ReglaDeNegocioException($"Los números van del {NumeroEnPantalla(NumeroMinimo)} al {LimiteNumero}.", campo);
     }
 
     private void ComprobarNumeroLibre(int numero, ParticipanteSorteo? excepto)
     {
         ComprobarNumero(numero, "Numero");
         if (_participantes.FirstOrDefault(p => p.Numero == numero && p != excepto) is { } otro)
-            throw new ReglaDeNegocioException($"El número {numero} ya lo tiene {otro.NombreVisible ?? "otro participante"}.", "Numero");
+            throw new ReglaDeNegocioException($"El número {NumeroEnPantalla(numero)} ya lo tiene {otro.NombreVisible ?? "otro participante"}.", "Numero");
     }
 
     private ExtraccionSorteo Extraer(List<ParticipanteSorteo> candidatos, Func<int, int> azar, string? motivo, DateTime ahora, int? administradorId)
@@ -571,6 +588,17 @@ public sealed class Sorteo
         if (datos.FechaSorteo.Year < 2000)
             throw new ReglaDeNegocioException("Indica cuándo se sortea.", "FechaSorteo");
 
+        if (datos.DosCifras is { } dosCifras && dosCifras != DosCifras)
+        {
+            if (dosCifras && UltimoNumeroOcupado > 100)
+                throw new ReglaDeNegocioException($"La papeleta {UltimoNumeroOcupado} está asignada. Cámbiala antes de activar la numeración del 00 al 99.", "DosCifras");
+
+            var numeroAnterior = dosCifras ? 100 : 0;
+            var papeleta = _participantes.FirstOrDefault(p => p.Numero == numeroAnterior);
+            papeleta?.Cambiar(dosCifras ? 0 : 100, papeleta.Nombre);
+            DosCifras = dosCifras;
+            NumerosHasta = dosCifras ? UltimoDeDosCifras : 100;
+        }
         Titulo = titulo;
         TituloEn = tituloEn;
         Descripcion = descripcion;
@@ -752,7 +780,13 @@ public sealed class ParticipanteSorteo
     public string? NombreVisible => Cliente?.NombreCompleto is { Length: > 0 } nombre ? nombre : Nombre;
 
     /// <summary>«Nº 7 · Ana López» o, sin nombre, «Nº 7».</summary>
-    public string Etiqueta => NombreVisible is { } nombre ? $"Nº {Numero} · {nombre}" : $"Nº {Numero}";
+    public string Etiqueta => EtiquetaPara(false);
+
+    public string EtiquetaPara(bool dosCifras)
+    {
+        var numero = Sorteo.FormatearNumero(Numero, dosCifras);
+        return NombreVisible is { } nombre ? $"Nº {numero} · {nombre}" : $"Nº {numero}";
+    }
 
     internal void Cambiar(int numero, string? nombre)
     {
@@ -812,9 +846,16 @@ public sealed class ExtraccionSorteo
     public int? Numero { get; private set; }
 
     /// <summary>«Nº 7 · Ana López», «Nº 7» (un número sin nombre) o, sin número, el nombre.</summary>
-    public string Etiqueta => Numero is not { } numero ? Ganador
-        : Ganador == NombreSinNombre(numero) ? Ganador
-        : $"Nº {numero} · {Ganador}";
+    public string Etiqueta => EtiquetaPara(Sorteo?.DosCifras ?? false);
+
+    public string EtiquetaPara(bool dosCifras)
+    {
+        if (Numero is not { } numero)
+            return Ganador;
+        var numeroVisible = global::PeluqueriaLucia.Domain.Sorteos.Sorteo.FormatearNumero(numero, dosCifras);
+        var etiqueta = $"Nº {numeroVisible}";
+        return Ganador == NombreSinNombre(numero) ? etiqueta : $"{etiqueta} · {Ganador}";
+    }
 
     public FormaGanador Forma { get; private set; }
 

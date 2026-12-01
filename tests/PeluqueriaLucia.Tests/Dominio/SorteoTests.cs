@@ -56,6 +56,32 @@ public sealed class SorteoTests
     }
 
     [Fact]
+    public void La_numeracion_de_dos_cifras_admite_el_cero_y_conserva_las_papeletas_asignadas()
+    {
+        var sorteo = ConParticipantes("Ana");
+        sorteo.CambiarNumero(1, 100, null, Ahora);
+        var papeleta = Assert.Single(sorteo.Participantes);
+
+        sorteo.Editar(Datos() with { DosCifras = true }, Ahora);
+
+        Assert.Equal((0, 99, 100), (sorteo.NumeroMinimo, sorteo.UltimoNumero, sorteo.TotalPapeletas));
+        Assert.Same(papeleta, Assert.Single(sorteo.Participantes));
+        Assert.Equal("Nº 00 · Ana Pérez", papeleta.EtiquetaPara(sorteo.DosCifras));
+        Assert.Equal(1, sorteo.SiguienteNumeroDisponible());
+        Assert.Throws<ReglaDeNegocioException>(() => sorteo.AgregarNumeros([new(100)], Ahora));
+        Assert.Throws<ReglaDeNegocioException>(() => sorteo.CambiarTalonario(95, Ahora));
+        Assert.Equal(new[] { 0, 1, 2, 3 }, LectorNumerosSorteo.Leer("00-03", dosCifras: true).Select(n => n.Numero));
+        Assert.Throws<ReglaDeNegocioException>(() => LectorNumerosSorteo.Leer("00"));
+
+        sorteo.Editar(Datos() with { DosCifras = false }, Ahora);
+        Assert.Equal(100, papeleta.Numero);
+        sorteo.CambiarNumero(100, 101, null, Ahora);
+        Assert.Equal("DosCifras", Assert.Throws<ReglaDeNegocioException>(() =>
+            sorteo.Editar(Datos() with { DosCifras = true }, Ahora)).Campo);
+        Assert.Equal(101, papeleta.Numero);
+    }
+
+    [Fact]
     public void Lo_que_se_publica_va_en_ingles_tambien()
     {
         var sinTitulo = Assert.Throws<ReglaDeNegocioException>(() => Sorteo.Crear(Datos(tituloEn: " "), Ahora));

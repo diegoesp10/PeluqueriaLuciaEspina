@@ -29,7 +29,7 @@
         <partial name="_TableroContenido" model="Model" />
     </div>
 
-    @if (s.Abierto)
+    @if (s.Abierto && !s.DosCifras)
     {
         <section class="section tablero-talonario">
             <div class="section-head"><h2>Talonario</h2></div>

@@ -203,8 +203,8 @@
                                 </div>
                                 <ul class="combo-lista list" id="combo-lista" role="listbox" data-combo-lista hidden></ul>
                             </div>
-                            <input class="input sorteo-numero-campo" type="number" name="numero" min="1" max="@Sorteo.NumeroMaximo" step="1" inputmode="numeric"
-                                   placeholder="Nº @Model.SiguienteNumero" aria-label="Su número (opcional; si no, el @Model.SiguienteNumero)" title="Su número. Si no escribes ninguno, el siguiente libre (@Model.SiguienteNumero)" />
+                            <input class="input sorteo-numero-campo" type="number" name="numero" min="@s.NumeroMinimo" max="@s.LimiteNumero" step="1" inputmode="numeric"
+                                   placeholder="@(Model.SiguienteNumero is { } siguiente ? $"Nº {siguiente}" : "Nº")" aria-label="Su número (opcional)" />
                         </form>
                         <p class="field-hint sorteo-agregar-pista">Cada participante lleva un número. Si no escribes ninguno, el cliente se lleva el siguiente libre.</p>
                         <details class="sorteo-mas" open="@(Model.TextoNumeros is not null)">
@@ -216,13 +216,13 @@
                                 }
                                 <div class="field">
                                     <label for="numeros">Números</label>
-                                    <textarea class="input" id="numeros" name="numeros" rows="4" required maxlength="@LectorNumerosSorteo.LongitudMaxima" spellcheck="false" placeholder="1-50&#10;51 María López&#10;60, 61, 75 Juan"
+                                    <textarea class="input" id="numeros" name="numeros" rows="4" required maxlength="@LectorNumerosSorteo.LongitudMaxima" spellcheck="false" placeholder="@(s.DosCifras ? "00-09\n10 María López\n21, 22 Juan" : "1-50\n51 María López\n60, 61, 75 Juan")"
                                               autofocus="@(errorNumeros is not null)" aria-invalid="@(errorNumeros is null ? null : "true")" aria-describedby="@(errorNumeros is null ? null : "numeros-error")">@Model.TextoNumeros</textarea>
                                     @if (errorNumeros is not null)
                                     {
                                         <p class="field-validation-error" id="numeros-error">@errorNumeros</p>
                                     }
-                                    <p class="field-hint">Una línea por persona: primero los números, sueltos o en rangos como «1-50», y después, si quieres, el nombre de quien los tiene. No necesitan ficha de cliente. Los números que ya estén en el sorteo se quedan como están.</p>
+                                    <p class="field-hint">Una línea por persona: primero los números, sueltos o en rangos como «@(s.DosCifras ? "00-09" : "1-50")», y después, si quieres, el nombre de quien los tiene. No necesitan ficha de cliente. Los números que ya estén en el sorteo se quedan como están.</p>
                                 </div>
                                 <button class="btn btn-gray"><icono nombre="mas" tamano="17" /> Añadir números</button>
                             </form>
@@ -249,9 +249,10 @@
                         @foreach (var p in participantes)
                         {
                             var c = p.Cliente;
+                            var numeroVisible = s.NumeroEnPantalla(p.Numero);
                             var esGanador = ganador?.Es(p) == true;
                             <div class="row @(esGanador ? "is-ganador" : "")">
-                                <span class="avatar sorteo-numero @(c is null ? "tint-gray" : Formato.Tinte(c.Sexo))" title="Número @p.Numero">@p.Numero</span>
+                                <span class="avatar sorteo-numero @(c is null ? "tint-gray" : Formato.Tinte(c.Sexo))" title="Número @numeroVisible">@numeroVisible</span>
                                 <span class="row-main">
                                     @if (p.ClienteId is { } clienteId)
                                     {
@@ -275,13 +276,13 @@
                                 @if (s.Abierto)
                                 {
                                     <a class="btn btn-gray btn-icono" asp-action="Detalle" asp-route-id="@s.Id" asp-route-editarNumero="@p.Numero" asp-fragment="sorteo-editor-numero"
-                                       data-editar-numero="@p.Numero" data-nombre="@p.NombreVisible" data-numero-manual="@(p.ClienteId is null ? "true" : null)"
-                                       aria-label="Editar el número @p.Numero" aria-haspopup="dialog" title="Editar número">
+                                       data-editar-numero="@p.Numero" data-numero-visible="@numeroVisible" data-nombre="@p.NombreVisible" data-numero-manual="@(p.ClienteId is null ? "true" : null)"
+                                       aria-label="Editar el número @numeroVisible" aria-haspopup="dialog" title="Editar número">
                                         <icono nombre="editar" tamano="15" />
                                     </a>
                                     <form method="post" asp-action="QuitarParticipante" asp-route-id="@s.Id" asp-route-numero="@p.Numero"
-                                          data-confirmar-titulo="¿Quitar del sorteo?" data-confirmar="El número @p.Numero@(p.NombreVisible is { } quien ? $" ({quien})" : "") dejará de participar y quedará libre." data-confirmar-accion="Quitar">
-                                        <button class="btn btn-gray btn-icono" aria-label="Quitar el número @p.Numero (@(p.NombreVisible ?? "sin nombre")) del sorteo" title="Quitar del sorteo"><icono nombre="cerrar" tamano="15" /></button>
+                                          data-confirmar-titulo="¿Quitar del sorteo?" data-confirmar="El número @numeroVisible@(p.NombreVisible is { } quien ? $" ({quien})" : "") dejará de participar y quedará libre." data-confirmar-accion="Quitar">
+                                        <button class="btn btn-gray btn-icono" aria-label="Quitar el número @numeroVisible (@(p.NombreVisible ?? "sin nombre")) del sorteo" title="Quitar del sorteo"><icono nombre="cerrar" tamano="15" /></button>
                                     </form>
                                 }
                             </div>
@@ -314,8 +315,8 @@
                     </form>
                     @if (participantes.Count > 0 && premios.Count > 0)
                     {
-                        <details class="sorteo-mas">
-                            <summary>Prefiero elegir yo al ganador</summary>
+                        <details class="sorteo-mas" open="@s.DosCifras">
+                            <summary>@(s.DosCifras ? "Seleccionar el número ganador" : "Prefiero elegir yo al ganador")</summary>
                             <form class="sorteo-elegir" method="post" asp-action="ElegirGanador" asp-route-id="@s.Id">
                                 <div class="field">
                                     <label for="ganador-elegido">Ganador</label>
@@ -323,10 +324,10 @@
                                         <option value="">Elige un participante</option>
                                         @foreach (var p in participantes)
                                         {
-                                            <option value="@p.Numero">@p.Etiqueta</option>
+                                            <option value="@p.Numero">@p.EtiquetaPara(s.DosCifras)</option>
                                         }
                                     </select>
-                                    <p class="field-hint">¿Has sorteado en otro sitio (papeletas, la lotería…)? Elige aquí el número que ha salido.</p>
+                                    <p class="field-hint">@(s.DosCifras ? "Elige la papeleta que coincida con las dos últimas cifras del resultado." : "¿Has sorteado en otro sitio (papeletas, la lotería…)? Elige aquí el número que ha salido.")</p>
                                 </div>
                                 <div class="field"><label for="motivo-eleccion">Motivo <span class="muted">(opcional)</span></label><input class="input" id="motivo-eleccion" name="motivo" maxlength="@Sorteo.LongitudMotivo" autocomplete="off" placeholder="Sorteo hecho en el salón con papeletas…" /></div>
                                 <button class="btn btn-gray">Elegir ganador</button>
@@ -347,8 +348,8 @@
                 <div class="card card-pad sorteo-ganador" id="ganador" data-revelar="@(Model.Revelar ? "true" : "false")">
                     <div class="sorteo-ganador-contenido" data-ganador-contenido>
                         <p class="etiqueta">¡Tenemos ganador!</p>
-                        <span class="avatar avatar-lg @(fichaGanador is null ? "tint-gray" : Formato.Tinte(fichaGanador.Sexo)) @(ganador.Numero is null ? "" : "sorteo-numero")">@(ganador.Numero?.ToString() ?? fichaGanador?.Iniciales ?? "?")</span>
-                        <h2 tabindex="-1">@ganador.Etiqueta</h2>
+                        <span class="avatar avatar-lg @(fichaGanador is null ? "tint-gray" : Formato.Tinte(fichaGanador.Sexo)) @(ganador.Numero is null ? "" : "sorteo-numero")">@(ganador.Numero is { } numero ? s.NumeroEnPantalla(numero) : fichaGanador?.Iniciales ?? "?")</span>
+                        <h2 tabindex="-1">@ganador.EtiquetaPara(s.DosCifras)</h2>
                         <p class="muted">@SorteosService.Como(ganador) · @SorteosService.Cuando(ganador.Fecha)</p>
                         <p class="muted small">Gana @FormatoSorteos.Premios(s)</p>
                         <div class="sorteo-ganador-estado">
@@ -418,7 +419,7 @@
                                             <option value="">Elige un participante</option>
                                             @foreach (var p in candidatos)
                                             {
-                                                <option value="@p.Numero">@p.Etiqueta</option>
+                                                <option value="@p.Numero">@p.EtiquetaPara(s.DosCifras)</option>
                                             }
                                         </select>
                                     </div>
@@ -559,7 +560,7 @@
                         {
                             <div class="row sorteo-extraccion @(e == ganador ? "" : "is-anterior")">
                                 <span class="row-main">
-                                    <span class="row-title">@e.Etiqueta@(e == ganador ? "" : " · anterior")</span>
+                                    <span class="row-title">@e.EtiquetaPara(s.DosCifras)@(e == ganador ? "" : " · anterior")</span>
                                     <span class="row-sub">@e.Fecha.ToString("dd/MM/yyyy HH:mm") · @SorteosService.Como(e)@(e.Motivo is null ? "" : " · " + e.Motivo) · @FormatoSorteos.Aviso(e)@(e.EntregadoEn is null ? "" : " · " + FormatoSorteos.Entrega(e))</span>
                                 </span>
                             </div>
@@ -574,11 +575,13 @@
 @if (Model.Revelar && ganador is not null)
 {
     // La muestra anima la extracción. El servicio ya ha elegido y guardado el ganador entre todos los candidatos.
+    var papeletaGanadora = participantes.FirstOrDefault(ganador.Es);
+    var nombreGanador = papeletaGanadora is null ? ganador.Ganador : papeletaGanadora.NombreVisible ?? "Papeleta sin nombre";
     var papeletas = System.Text.Json.JsonSerializer.Serialize(candidatos.Concat(participantes.Where(ganador.Es))
         .OrderBy(_ => Random.Shared.Next()).Take(60)
-        .Select(p => new { numero = p.Numero, nombre = p.NombreVisible ?? "Papeleta sin nombre" }));
+        .Select(p => new { numero = s.NumeroEnPantalla(p.Numero), nombre = p.NombreVisible ?? "Papeleta sin nombre" }));
     <dialog class="sorteo-presentacion" data-sorteo-presentacion data-papeletas="@papeletas"
-            data-numero-ganador="@ganador.Numero" data-nombre-ganador="@ganador.Ganador" aria-labelledby="sorteo-presentacion-titulo">
+            data-numero-ganador="@(ganador.Numero is { } numeroGanador ? s.NumeroEnPantalla(numeroGanador) : null)" data-nombre-ganador="@nombreGanador" aria-labelledby="sorteo-presentacion-titulo">
         <div class="sorteo-presentacion-contenido">
             <section class="sorteo-presentacion-extraccion" data-sorteo-extraccion>
                 <h2 id="sorteo-presentacion-titulo" tabindex="-1">Extracción del sorteo</h2>
@@ -599,7 +602,7 @@
                 <div class="sorteo-presentacion-premiado">
                     <span class="sorteo-presentacion-sello" aria-hidden="true"><icono nombre="estrella" tamano="25" /></span>
                     <h2 id="sorteo-presentacion-ganador" tabindex="-1">¡Tenemos ganador!</h2>
-                    <p class="sorteo-presentacion-nombre">@ganador.Etiqueta</p>
+                    <p class="sorteo-presentacion-nombre">@ganador.EtiquetaPara(s.DosCifras)</p>
                     <p class="muted">@FormatoSorteos.Premios(s)</p>
                 </div>
                 <div data-presentacion-aviso></div>
@@ -623,7 +626,7 @@
             open="@(edicion is not null ? "open" : null)">
         <div class="sorteo-editor-contenido">
             <header class="sorteo-editor-cabecera">
-                <span class="avatar sorteo-numero tint-purple" data-numero-actual title="Número actual">@participante?.Numero</span>
+                <span class="avatar sorteo-numero tint-purple" data-numero-actual title="Número actual">@(participante is null ? null : s.NumeroEnPantalla(participante.Numero))</span>
                 <div>
                     <h2 id="sorteo-editor-titulo">Editar número</h2>
                     <p class="muted" id="sorteo-editor-participante">@(participante?.NombreVisible ?? (manual ? "Papeleta sin nombre" : "Cliente"))</p>
@@ -636,7 +639,7 @@
                 <input type="hidden" name="numero" value="@participante?.Numero" />
                 <div class="field">
                     <label for="sorteo-editor-nuevo">Número de papeleta</label>
-                    <input class="input num" type="number" id="sorteo-editor-nuevo" name="nuevo" value="@edicion?.Nuevo" min="1" max="@Sorteo.NumeroMaximo"
+                    <input class="input num" type="number" id="sorteo-editor-nuevo" name="nuevo" value="@(edicion?.Nuevo is { } nuevo ? s.NumeroEnPantalla(nuevo) : null)" min="@s.NumeroMinimo" max="@s.LimiteNumero"
                            step="1" inputmode="numeric" required autofocus aria-invalid="@(errorNumero ? "true" : null)" aria-describedby="@(errorNumero ? "sorteo-editor-error" : null)" />
                 </div>
                 <div class="field" data-editar-nombre hidden="@(!manual)">

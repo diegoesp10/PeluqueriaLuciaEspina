@@ -6,6 +6,7 @@ using PeluqueriaLucia.Domain.Catalogo;
 using PeluqueriaLucia.Domain.Clientes;
 using PeluqueriaLucia.Domain.Comun;
 using PeluqueriaLucia.Domain.Productos;
+using PeluqueriaLucia.Domain.Sorteos;
 using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
@@ -251,6 +252,61 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         Assert.Contains("Sin ficha: avísale por tu cuenta", ganador);
         Assert.Contains("Copiar mensaje", ganador);
         Assert.DoesNotContain("Abrir WhatsApp", ganador);
+    }
+
+    [Fact]
+    public async Task El_cero_cero_se_puede_editar_y_elegir_como_ganador_y_aparece_en_el_tablero_publico()
+    {
+        using var fabrica = new FabricaWeb(fixture.Bd.Cadena);
+        using var admin = fabrica.Cliente();
+        using var publico = fabrica.Cliente();
+        await EntrarAsync(admin);
+        var marca = Guid.NewGuid().ToString("N")[..6];
+        var (id, detalle) = await SorteoConPremioAsync(admin, marca);
+        var editar = $"/admin/Sorteos/Editar/{id}";
+        var tablero = $"/admin/Sorteos/Tablero/{id}";
+        var hoy = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/AgregarNumeros/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("numeros", $"100 Elena{marca}\n1 María")))).StatusCode);
+        await using var db = fixture.Bd.Contexto();
+        var sorteoId = int.Parse(id, CultureInfo.InvariantCulture);
+        var participantes = db.Set<ParticipanteSorteo>().Where(p => p.SorteoId == sorteoId);
+        var papeletaId = await participantes.Where(p => p.Numero == 100).Select(p => p.Id).SingleAsync();
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync(editar, Formulario(await TokenAsync(admin, editar),
+            ("Titulo", $"Navidad {marca}"), ("TituloEn", $"Christmas {marca}"), ("FechaSorteo", $"{hoy}T18:00"), ("DosCifras", "true")))).StatusCode);
+
+        var privado = WebUtility.HtmlDecode(await admin.GetStringAsync(tablero));
+        Assert.Contains("Números del 00 al 99", privado);
+        Assert.Contains("max=\"100\" value=\"2\"", privado);
+        Assert.Contains("id=\"n-0\" data-numero=\"0\" data-numero-visible=\"00\" data-estado=\"is-ocupado\"", privado);
+        Assert.Contains("id=\"n-1\" data-numero=\"1\" data-numero-visible=\"01\"", privado);
+        Assert.DoesNotContain("id=\"n-100\"", privado);
+        Assert.Equal(papeletaId, await participantes.Where(p => p.Numero == 0).Select(p => p.Id).SingleAsync());
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/CambiarNumero/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("numero", "00"), ("nuevo", "00"), ("nombre", $"Elena{marca}")))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/ApuntarNumero/{id}", Formulario(await TokenAsync(admin, tablero),
+            ("numero", "02"), ("nombre", "Marta")))).StatusCode);
+        Assert.Contains($"<option value=\"0\">Nº 00 · Elena{marca}</option>", WebUtility.HtmlDecode(await admin.GetStringAsync(detalle)));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/Anunciar/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("TextoAnuncio", "Elige tus papeletas en el salón."), ("TextoAnuncioEn", "Choose your tickets at the salon."),
+            ("DesdeAnuncio", hoy), ("HastaAnuncio", hoy)))).StatusCode);
+        var anuncioId = await db.AnunciosSorteos.Where(a => a.SorteoId == sorteoId).Select(a => a.Id).SingleAsync();
+        var publicoHtml = WebUtility.HtmlDecode(await publico.GetStringAsync($"/sorteos/{anuncioId}/tablero"));
+        Assert.Contains("Papeletas del 00 al 99", publicoHtml);
+        Assert.Contains("Papeletas libres</dt><dd>97", publicoHtml);
+        Assert.Contains("class=\"is-ocupada\" id=\"papeleta-0\"", publicoHtml);
+        Assert.DoesNotContain($"Elena{marca}", publicoHtml);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/ElegirGanador/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("numero", "00")))).StatusCode);
+        Assert.Contains($"Nº 00 · Elena{marca}", WebUtility.HtmlDecode(await admin.GetStringAsync(detalle)));
+        Assert.Equal(0, await db.Set<ExtraccionSorteo>().Where(e => e.SorteoId == sorteoId).Select(e => e.Numero).SingleAsync());
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/TerminarAnuncio/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("anuncioId", anuncioId.ToString(CultureInfo.InvariantCulture))))).StatusCode);
     }
 
     [Fact]

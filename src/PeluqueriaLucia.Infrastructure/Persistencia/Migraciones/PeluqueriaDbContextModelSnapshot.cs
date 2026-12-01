@@ -1372,7 +1372,7 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
 
                     b.ToTable("ParticipantesSorteos", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ParticipantesSorteos_Numero", "[Numero] BETWEEN 1 AND 99999");
+                            t.HasCheckConstraint("CK_ParticipantesSorteos_Numero", "[Numero] BETWEEN 0 AND 99999");
                         });
                 });
 
@@ -1504,6 +1504,9 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.Property<string>("DescripcionEn")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("DosCifras")
+                        .HasColumnType("bit");
 
                     b.Property<int>("Estado")
                         .HasColumnType("int");

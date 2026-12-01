@@ -18,10 +18,10 @@ public static partial class LectorNumerosSorteo
     /// <summary>Lo más largo que se acepta escribir de una vez.</summary>
     public const int LongitudMaxima = 20_000;
 
-    public static IReadOnlyList<NumeroSorteo> Leer(string? texto)
+    public static IReadOnlyList<NumeroSorteo> Leer(string? texto, bool dosCifras = false)
     {
         if (string.IsNullOrWhiteSpace(texto))
-            throw new ReglaDeNegocioException("Escribe los números: por ejemplo, «1-50» o «12 María».", "Numeros");
+            throw new ReglaDeNegocioException(dosCifras ? "Escribe los números: por ejemplo, «00-09» o «12 María»." : "Escribe los números: por ejemplo, «1-50» o «12 María».", "Numeros");
         if (texto.Length > LongitudMaxima)
             throw new ReglaDeNegocioException($"Escribe como mucho {LongitudMaxima} caracteres de una vez.", "Numeros");
 
@@ -38,8 +38,8 @@ public static partial class LectorNumerosSorteo
                 var trozo = NumeroORango().Match(linea, posicion);
                 if (!trozo.Success || trozo.Index != posicion)
                     break;
-                var desde = Cifra(trozo.Groups["desde"].Value);
-                var hasta = trozo.Groups["hasta"].Success ? Cifra(trozo.Groups["hasta"].Value) : desde;
+                var desde = Cifra(trozo.Groups["desde"].Value, dosCifras);
+                var hasta = trozo.Groups["hasta"].Success ? Cifra(trozo.Groups["hasta"].Value, dosCifras) : desde;
                 if (hasta < desde)
                     (desde, hasta) = (hasta, desde);
                 if (hasta - desde + 1 > Sorteo.MaximoParticipantes - numeros.Count - deLaLinea.Count)
@@ -58,10 +58,14 @@ public static partial class LectorNumerosSorteo
         return numeros;
     }
 
-    private static int Cifra(string cifras) =>
-        int.TryParse(cifras, NumberStyles.None, CultureInfo.InvariantCulture, out var numero) && numero is >= 1 and <= Sorteo.NumeroMaximo
-            ? numero
-            : throw new ReglaDeNegocioException($"Los números van del 1 al {Sorteo.NumeroMaximo}: «{Recortar(cifras)}» no vale.", "Numeros");
+    private static int Cifra(string cifras, bool dosCifras)
+    {
+        var minimo = dosCifras ? 0 : 1;
+        var maximo = dosCifras ? Sorteo.UltimoDeDosCifras : Sorteo.NumeroMaximo;
+        if (int.TryParse(cifras, NumberStyles.None, CultureInfo.InvariantCulture, out var numero) && numero >= minimo && numero <= maximo)
+            return numero;
+        throw new ReglaDeNegocioException($"Los números van del {Sorteo.FormatearNumero(minimo, dosCifras)} al {maximo}: «{Recortar(cifras)}» no vale.", "Numeros");
+    }
 
     private static string Recortar(string texto) => texto.Length > 40 ? texto[..40] + "…" : texto;
 

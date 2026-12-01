@@ -50,6 +50,16 @@
             </div>
 
             <div class="field">
+                <label for="DosCifras">Numeración de las papeletas</label>
+                <select class="input" id="DosCifras" name="DosCifras" aria-describedby="pista-numeracion">
+                    <option value="false" selected="@(f.DosCifras != true)">Desde 1 · talonario configurable</option>
+                    <option value="true" selected="@(f.DosCifras == true)">Dos cifras · 00 a 99</option>
+                </select>
+                <p class="field-hint" id="pista-numeracion">Para un sorteo que se resuelve con dos cifras, elige 00 a 99. La papeleta 100 pasa a ser la 00 y conserva su asignación. Si vuelves al formato desde 1, la 00 pasa a ser la 100.</p>
+                @Html.ValidationMessage("DosCifras")
+            </div>
+
+            <div class="field">
                 <label for="Descripcion">Descripción <span class="muted">(opcional)</span></label>
                 <textarea class="input" id="Descripcion" name="Descripcion" maxlength="@Sorteo.LongitudDescripcion" rows="3" placeholder="Quién participa, cómo se recoge el premio…">@f.Descripcion</textarea>
                 @Html.ValidationMessage("Descripcion")

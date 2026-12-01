@@ -36,12 +36,13 @@ public sealed class SorteoFormulario
 
     [Required(ErrorMessage = "Indica cuándo se sortea.")]
     public DateTime? FechaSorteo { get; set; }
+    public bool? DosCifras { get; set; }
 
-    public DatosSorteo Datos() => new(Titulo, TituloEn, Descripcion, DescripcionEn, FechaSorteo ?? default);
+    public DatosSorteo Datos() => new(Titulo, TituloEn, Descripcion, DescripcionEn, FechaSorteo ?? default, DosCifras);
 
     public static SorteoFormulario Desde(Sorteo s) => new()
     {
-        Titulo = s.Titulo, TituloEn = s.TituloEn, Descripcion = s.Descripcion, DescripcionEn = s.DescripcionEn, FechaSorteo = s.FechaSorteo,
+        Titulo = s.Titulo, TituloEn = s.TituloEn, Descripcion = s.Descripcion, DescripcionEn = s.DescripcionEn, FechaSorteo = s.FechaSorteo, DosCifras = s.DosCifras,
     };
 }
 
@@ -98,7 +99,7 @@ public sealed record SorteoDetalleModelo(Sorteo Sorteo, DateOnly Hoy, AvisoGanad
     public ParticipanteSorteo? DelGanador => Sorteo.Ganador is { } ganador ? Sorteo.Participantes.FirstOrDefault(ganador.Es) : null;
 
     /// <summary>El siguiente número libre, como pista al añadir un cliente.</summary>
-    public int SiguienteNumero => Sorteo.Participantes.Count == 0 ? 1 : Math.Min(Sorteo.Participantes.Max(p => p.Numero) + 1, Sorteo.NumeroMaximo);
+    public string? SiguienteNumero => Sorteo.SiguienteNumeroDisponible() is { } numero ? Sorteo.NumeroEnPantalla(numero) : null;
 }
 
 public sealed record EdicionNumeroSorteo(ParticipanteSorteo Participante, int? Nuevo, string? Nombre, Error? Error = null);
@@ -119,15 +120,15 @@ public sealed record SorteoTableroModelo(Sorteo Sorteo, DateOnly Hoy)
 
     private readonly Dictionary<int, ParticipanteSorteo> _porNumero = Sorteo.Participantes.GroupBy(p => p.Numero).ToDictionary(g => g.Key, g => g.First());
 
-    public int Ultimo { get; } = Sorteo.UltimoNumero;
+    public int Total { get; } = Sorteo.TotalPapeletas;
 
-    public int Celdas => Math.Min(Ultimo, CeldasMaximas);
+    public int Celdas => Math.Min(Total, CeldasMaximas);
 
     public int Ocupados => _porNumero.Count;
 
-    public int Libres => Math.Max(0, Ultimo - Ocupados);
+    public int Libres => Math.Max(0, Total - Ocupados);
 
-    public int PorcentajeOcupado => Ultimo == 0 ? 0 : (int)Math.Round(Ocupados * 100m / Ultimo);
+    public int PorcentajeOcupado => Total == 0 ? 0 : (int)Math.Round(Ocupados * 100m / Total);
 
     /// <summary>Lo que ha salido, del primero al último (el último es el ganador).</summary>
     public IReadOnlyList<ExtraccionSorteo> Sorteados { get; } = Sorteo.Extracciones;
@@ -254,8 +255,8 @@ public static class FormatoSorteos
         if (agregados.Repetidos.Count == 0)
             return texto + ".";
         var repetidos = agregados.Repetidos.Count <= 10
-            ? string.Join(", ", agregados.Repetidos)
-            : string.Join(", ", agregados.Repetidos.Take(10)) + $" y {agregados.Repetidos.Count - 10} más";
+            ? string.Join(", ", agregados.Repetidos.Select(n => Sorteo.FormatearNumero(n, agregados.DosCifras)))
+            : string.Join(", ", agregados.Repetidos.Take(10).Select(n => Sorteo.FormatearNumero(n, agregados.DosCifras))) + $" y {agregados.Repetidos.Count - 10} más";
         return $"{texto}. {(agregados.Repetidos.Count == 1 ? "Ya estaba el" : "Ya estaban los")} {repetidos}: se han dejado como estaban.";
     }
 

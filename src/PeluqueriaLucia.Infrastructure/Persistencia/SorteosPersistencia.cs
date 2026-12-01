@@ -106,7 +106,7 @@ internal sealed class ParticipanteSorteoConfiguracion : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<ParticipanteSorteo> builder)
     {
-        builder.ToTable("ParticipantesSorteos", t => t.HasCheckConstraint("CK_ParticipantesSorteos_Numero", $"[Numero] BETWEEN 1 AND {Sorteo.NumeroMaximo}"));
+        builder.ToTable("ParticipantesSorteos", t => t.HasCheckConstraint("CK_ParticipantesSorteos_Numero", $"[Numero] BETWEEN 0 AND {Sorteo.NumeroMaximo}"));
         builder.Ignore(p => p.NombreVisible);
         builder.Ignore(p => p.Etiqueta);
         builder.Property(p => p.Nombre).HasMaxLength(ParticipanteSorteo.LongitudNombre);
@@ -196,15 +196,16 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
 
     public Task<TableroSorteoPublico?> TableroAnunciadoAsync(int anuncioId, DateOnly dia, int pagina, CancellationToken ct)
     {
-        var desde = (pagina - 1) * TableroSorteoPublico.PapeletasPorPagina + 1;
+        var desde = (pagina - 1) * TableroSorteoPublico.PapeletasPorPagina;
         var hasta = desde + TableroSorteoPublico.PapeletasPorPagina - 1;
         return AnunciosVisibles(dia).Where(a => a.Id == anuncioId)
             .Select(a => new TableroSorteoPublico(a.Id, a.SorteoId, a.Sorteo!.Titulo, a.Sorteo.TituloEn, a.Texto, a.TextoEn,
                 a.Sorteo.Descripcion, a.Sorteo.DescripcionEn, a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado,
-                a.Sorteo.NumerosHasta, a.Sorteo.Participantes.Max(p => (int?)p.Numero) ?? 0, a.Sorteo.Participantes.Count,
+                a.Sorteo.DosCifras, a.Sorteo.NumerosHasta, a.Sorteo.Participantes.Max(p => (int?)p.Numero) ?? 0, a.Sorteo.Participantes.Count,
                 a.Sorteo.Participantes.Where(p => p.ClienteId != null).Select(p => p.ClienteId).Distinct().Count(),
                 a.Sorteo.Participantes.Count(p => p.ClienteId == null), pagina,
-                a.Sorteo.Participantes.Where(p => p.Numero >= desde && p.Numero <= hasta).OrderBy(p => p.Numero).Select(p => p.Numero).ToList(),
+                a.Sorteo.Participantes.Where(p => a.Sorteo.DosCifras ? p.Numero >= desde && p.Numero <= hasta : p.Numero > desde && p.Numero <= hasta + 1)
+                    .OrderBy(p => p.Numero).Select(p => p.Numero).ToList(),
                 a.Sorteo.Fotos.OrderBy(f => f.Orden).Select(f => f.Id).ToList()))
             .AsSplitQuery().SingleOrDefaultAsync(ct);
     }
