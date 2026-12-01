@@ -89,26 +89,45 @@
     }
   }
 
-  // ── Ganador recién sorteado: ruleta y confeti ─────────────────────────────
-  const tarjeta = document.querySelector('[data-revelar="true"]');
-  if (!tarjeta) return;
-
-  const contenido = tarjeta.querySelector('[data-ganador-contenido]');
-  const ruleta = tarjeta.querySelector('[data-ruleta]');
-  const nombre = ruleta.querySelector('[data-ruleta-nombre]');
-  const confeti = tarjeta.querySelector('[data-confeti]');
-  let nombres = [];
-  try {
-    nombres = JSON.parse(tarjeta.dataset.nombres || '[]');
-  } catch {
-    nombres = [];
+  const aviso = document.querySelector('[data-sorteo-aviso]');
+  if (aviso) {
+    const boton = aviso.querySelector('[data-copiar-aviso]');
+    const texto = aviso.querySelector('textarea');
+    const estado = aviso.querySelector('[data-aviso-copiado]');
+    boton.hidden = false;
+    boton.addEventListener('click', async () => {
+      if (!texto.reportValidity()) return;
+      estado.hidden = false;
+      try {
+        await navigator.clipboard.writeText(texto.value);
+        estado.textContent = 'Mensaje copiado. Ya puedes pegarlo donde quieras enviarlo.';
+      } catch {
+        texto.focus();
+        texto.select();
+        estado.textContent = 'Texto seleccionado. Cópialo para enviarlo por tu cuenta.';
+      }
+    });
   }
 
-  const celebrar = () => {
-    tarjeta.classList.add('is-revelado');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // El servidor ya ha guardado la extracción. La ruleta presenta ese resultado.
+  const presentacion = document.querySelector('[data-sorteo-presentacion]');
+  if (!presentacion?.showModal) return;
+  const extraccion = presentacion.querySelector('[data-sorteo-extraccion]');
+  const resultado = presentacion.querySelector('[data-sorteo-resultado]');
+  const confeti = presentacion.querySelector('[data-confeti]');
+  const progreso = extraccion.querySelector('progress');
+  const papeletas = JSON.parse(presentacion.dataset.papeletas);
+  const filas = [...extraccion.querySelectorAll('.sorteo-papeleta')].map((fila) => ({
+    numero: fila.querySelector('[data-papeleta-numero]'), nombre: fila.querySelector('[data-papeleta-nombre]'),
+  }));
+  const toma = document.createComment('Aviso del ganador');
+  const movimientoReducido = matchMedia('(prefers-reduced-motion: reduce)');
+  let espera;
+
+  function celebrar() {
+    if (movimientoReducido.matches) return;
     const colores = ['var(--accent)', 'var(--pink)', 'var(--orange)', 'var(--green)', 'var(--blue)', 'var(--purple)'];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 32; i++) {
       const pieza = document.createElement('i');
       pieza.style.setProperty('--x', `${Math.round(Math.random() * 100)}%`);
       pieza.style.setProperty('--giro', `${Math.round(Math.random() * 720 - 360)}deg`);
@@ -118,36 +137,63 @@
       confeti.append(pieza);
     }
     setTimeout(() => confeti.replaceChildren(), 2600);
-  };
-
-  if (nombres.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    celebrar();
-    return;
   }
 
-  // La ruleta pasa nombres cada vez más despacio y se para en el del ganador
-  contenido.hidden = true;
-  ruleta.hidden = false;
-  tarjeta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  function revelar() {
+    if (!presentacion.open || !resultado.hidden) return;
+    clearTimeout(espera);
+    if (aviso) {
+      aviso.before(toma);
+      resultado.querySelector('[data-presentacion-aviso]').append(aviso);
+    }
+    extraccion.hidden = true;
+    resultado.hidden = false;
+    const titulo = resultado.querySelector('h2');
+    presentacion.setAttribute('aria-labelledby', titulo.id);
+    titulo.focus();
+    celebrar();
+  }
+
+  function cerrarPresentacion() {
+    clearTimeout(espera);
+    presentacion.close();
+    if (aviso && toma.parentNode) toma.replaceWith(aviso);
+    document.querySelector('#ganador h2')?.focus();
+  }
+
+  extraccion.querySelector('[data-ver-resultado]').addEventListener('click', revelar);
+  resultado.querySelector('[data-cerrar-presentacion]').addEventListener('click', cerrarPresentacion);
+  presentacion.addEventListener('cancel', (evento) => {
+    evento.preventDefault();
+    cerrarPresentacion();
+  });
+
+  presentacion.showModal();
+  if (papeletas.length < 2 || movimientoReducido.matches) {
+    revelar();
+    return;
+  }
+  extraccion.querySelector('h2').focus();
+
+  const pasos = 24;
   let paso = 0;
-  let espera = 55;
-  const girar = () => {
-    nombre.textContent = nombres[paso % nombres.length];
-    nombre.classList.remove('is-paso');
-    void nombre.offsetWidth;
-    nombre.classList.add('is-paso');
+  function pintar(fila, papeleta) {
+    fila.numero.textContent = papeleta.numero ? `Nº ${papeleta.numero}` : '';
+    fila.nombre.textContent = papeleta.nombre;
+  }
+
+  function girar() {
+    if (!presentacion.open) return;
+    filas.forEach((fila, i) => pintar(fila, papeletas[(paso + i) % papeletas.length]));
     paso++;
-    espera *= 1.09;
-    if (espera < 420) {
-      setTimeout(girar, espera);
+    progreso.value = paso / pasos * 100;
+    if (paso < pasos) {
+      espera = setTimeout(girar, 44 + 290 * (paso / pasos) ** 3);
       return;
     }
-    nombre.textContent = tarjeta.dataset.ganador;
-    setTimeout(() => {
-      ruleta.hidden = true;
-      contenido.hidden = false;
-      celebrar();
-    }, 650);
-  };
+    pintar(filas[1], { numero: presentacion.dataset.numeroGanador, nombre: presentacion.dataset.nombreGanador });
+    extraccion.querySelector('.sorteo-papeleta-activa').classList.add('sorteo-papeleta-ganadora');
+    espera = setTimeout(revelar, 600);
+  }
   girar();
 })();

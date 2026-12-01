@@ -18,7 +18,8 @@ public interface ISorteoRepositorio
     Task<Sorteo?> ObtenerAsync(int id, CancellationToken ct = default);
     Task<Sorteo?> ObtenerParaTableroAsync(int id, CancellationToken ct = default);
     Task<Sorteo?> ObtenerConParticipantesAsync(int id, CancellationToken ct = default);
-    Task<Sorteo?> ObtenerCabeceraAsync(int id, CancellationToken ct = default);
+    /// <summary>Carga el sorteo y la papeleta ocupada más alta para cambiar el límite del talonario.</summary>
+    Task<Sorteo?> ObtenerParaTalonarioAsync(int id, CancellationToken ct = default);
 
     /// <summary>Los abiertos (por fecha del sorteo) o el historial: realizados y cancelados, lo último primero.</summary>
     Task<IReadOnlyList<Sorteo>> ListarAsync(bool historial, CancellationToken ct = default);
@@ -255,7 +256,7 @@ public sealed class SorteosService(
     /// <summary>Hasta qué número llega el talonario, para el tablero (null: hasta el más alto que haya).</summary>
     public async Task<Resultado> CambiarTalonarioAsync(int id, int? hasta, CancellationToken ct = default)
     {
-        var sorteo = await sorteos.ObtenerCabeceraAsync(id, ct);
+        var sorteo = await sorteos.ObtenerParaTalonarioAsync(id, ct);
         if (sorteo is null)
             return Error.NoEncontrado("El sorteo");
         return await Resultado.ProtegerAsync(async () =>

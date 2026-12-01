@@ -41,9 +41,10 @@ public sealed class SorteosTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task El_tablero_carga_solo_participantes_y_extracciones_y_el_talonario_solo_la_cabecera()
+    public async Task El_tablero_carga_solo_participantes_y_extracciones_y_el_talonario_solo_la_papeleta_mas_alta()
     {
         var id = (await Sorteos().CrearAsync(Datos())).Valor;
+        Assert.True((await Sorteos().AgregarNumerosAsync(id, "5 María\n99 Elena")).Exito);
         var comandos = new List<string>();
         var opciones = new DbContextOptionsBuilder<PeluqueriaDbContext>()
             .UseSqlServer(_bd.Cadena).LogTo(comandos.Add, [RelationalEventId.CommandExecuted]).Options;
@@ -58,9 +59,11 @@ public sealed class SorteosTests : IAsyncLifetime
         Assert.Empty(db.ChangeTracker.Entries());
 
         comandos.Clear();
-        Assert.NotNull(await repositorio.ObtenerCabeceraAsync(id, default));
+        var paraTalonario = await repositorio.ObtenerParaTalonarioAsync(id, default);
+        Assert.NotNull(paraTalonario);
+        Assert.Equal(99, Assert.Single(paraTalonario.Participantes).Numero);
         Assert.Single(comandos);
-        Assert.DoesNotContain("JOIN", comandos[0], StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("[ExtraccionesSorteos]", comandos[0]);
     }
 
     [Fact]

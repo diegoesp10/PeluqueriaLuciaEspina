@@ -319,7 +319,7 @@ public sealed class SorteosController(
     {
         var resultado = ModelState.IsValid
             ? await ProtegerAsync(() => sorteos.CambiarTalonarioAsync(id, hasta, ct))
-            : new Error("Introduce un número entero para el talonario.");
+            : new Error("Introduce un número entero para el talonario.", "hasta");
         var mensaje = hasta is { } n ? $"Talonario guardado: del 1 al {n}." : "Talonario quitado: el tablero llega hasta el número más alto que haya.";
         return await ResponderTableroAsync(id, resultado, mensaje, null, ct);
     }
@@ -339,8 +339,8 @@ public sealed class SorteosController(
     {
         if (Request.Headers["X-Tablero-Parcial"] == "1")
         {
-            if (!resultado.Exito)
-                return UnprocessableEntity(new { mensaje = resultado.Error!.Mensaje });
+            if (resultado.Error is { } error)
+                return UnprocessableEntity(new { mensaje = error.Mensaje, campo = error.Campo });
             var sorteo = await sorteos.ObtenerParaTableroAsync(id, ct);
             return sorteo is null ? NotFound() : PartialView("_TableroContenido", new SorteoTableroModelo(sorteo, sorteos.Hoy) { Mensaje = mensaje });
         }

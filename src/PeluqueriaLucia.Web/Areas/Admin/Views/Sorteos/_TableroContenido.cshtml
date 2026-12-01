@@ -7,7 +7,7 @@
     var celdas = Model.Celdas;
 }
 
-<div class="tablero-contenido" data-tablero-contenido data-mensaje="@Model.Mensaje" data-abierto="@(s.Abierto ? "true" : "false")">
+<div class="tablero-contenido" data-tablero-contenido data-mensaje="@Model.Mensaje" data-hasta="@s.NumerosHasta" data-abierto="@(s.Abierto ? "true" : "false")">
     <section class="tablero-cifras" aria-label="Cómo va el sorteo">
         <div class="tablero-cifra tint-purple"><strong>@Model.Ocupados</strong><span>@(Model.Ocupados == 1 ? "número ocupado" : "números ocupados")</span></div>
         <div class="tablero-cifra tint-gray"><strong>@Model.Libres</strong><span>@(Model.Libres == 1 ? "número libre" : "números libres")</span></div>

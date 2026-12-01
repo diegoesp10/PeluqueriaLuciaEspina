@@ -296,13 +296,20 @@ public sealed class Sorteo
     {
         ComprobarAbierto("cambiar el talonario");
         if (hasta is { } numero)
+        {
             ComprobarNumero(numero, "hasta");
+            var ultimoOcupado = UltimoNumeroOcupado;
+            if (numero < ultimoOcupado)
+                throw new ReglaDeNegocioException($"La papeleta {ultimoOcupado} está ocupada. El talonario debe llegar como mínimo al {ultimoOcupado}.", "hasta");
+        }
         NumerosHasta = hasta;
         ActualizadoEn = ahora;
     }
 
     /// <summary>El número más alto del tablero: el del talonario o, si hay números más altos o no se ha dicho, el mayor.</summary>
-    public int UltimoNumero => Math.Max(NumerosHasta ?? 0, _participantes.Count == 0 ? 0 : _participantes.Max(p => p.Numero));
+    public int UltimoNumero => Math.Max(NumerosHasta ?? 0, UltimoNumeroOcupado);
+
+    private int UltimoNumeroOcupado => _participantes.Count == 0 ? 0 : _participantes.Max(p => p.Numero);
 
     /// <summary>Ha ganado en alguna extracción (también en las de antes de repetir).</summary>
     public bool HaGanado(ParticipanteSorteo participante) => _extracciones.Any(e => e.Es(participante));

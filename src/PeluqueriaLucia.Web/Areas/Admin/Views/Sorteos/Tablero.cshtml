@@ -36,10 +36,11 @@
             <form class="card card-pad tablero-talonario-form" method="post" asp-action="Talonario" asp-route-id="@s.Id" data-tablero-talonario>
                 <div class="field">
                     <label for="hasta">¿Hasta qué número llega?</label>
-                    <input class="input num" type="number" id="hasta" name="hasta" value="@s.NumerosHasta" min="1" max="@Sorteo.NumeroMaximo" step="1" inputmode="numeric" placeholder="Por ejemplo, 100" />
-                    <p class="field-hint">Con un talonario de papeletas (del 1 al 100, por ejemplo), el tablero enseña también los números que aún nadie tiene. Déjalo vacío para llegar solo hasta el número más alto que haya.</p>
+                    <input class="input num" type="number" id="hasta" name="hasta" value="@s.NumerosHasta" min="1" max="@Sorteo.NumeroMaximo" step="1" inputmode="numeric" placeholder="Por ejemplo, 100"
+                           aria-describedby="tablero-talonario-pista tablero-talonario-respuesta" />
+                    <p class="field-hint" id="tablero-talonario-pista">El tablero llega hasta ese número, aunque las últimas papeletas estén libres. Puedes reducirlo hasta la papeleta ocupada más alta o dejarlo vacío para que se ajuste a ella.</p>
                 </div>
-                <p class="tablero-respuesta" data-tablero-mensaje role="status"></p>
+                <p class="tablero-respuesta" id="tablero-talonario-respuesta" data-tablero-mensaje role="status"></p>
                 <button class="btn btn-gray" type="submit">Guardar</button>
             </form>
         </section>

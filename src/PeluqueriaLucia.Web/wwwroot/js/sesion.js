@@ -100,7 +100,8 @@
     window.addEventListener('pagehide', bloquear);
     window.addEventListener('pageshow', (e) => { if (e.persisted) void comprobar(true); });
     setInterval(() => { if (document.visibilityState === 'visible') void comprobar(); }, 15000);
-    // La petición que acaba de entregar el panel ya validó la sesión. Las pestañas restauradas sí se revalidan.
+    // El servidor ya validó la navegación. Comprueba en segundo plano si la sesión cambió entretanto.
+    void comprobar();
   }
 
   if (document.querySelector('[data-sesiones-cambiadas]')) {

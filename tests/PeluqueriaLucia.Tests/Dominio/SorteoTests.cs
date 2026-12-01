@@ -467,6 +467,27 @@ public sealed class SorteoTests
     }
 
     [Fact]
+    public void El_talonario_solo_se_puede_reducir_hasta_la_papeleta_ocupada_mas_alta()
+    {
+        var sorteo = Sorteo.Crear(Datos(), Ahora);
+        sorteo.AgregarNumeros([new NumeroSorteo(99, "María")], Ahora);
+        sorteo.CambiarTalonario(100, Ahora);
+        var error = Assert.Throws<ReglaDeNegocioException>(() => sorteo.CambiarTalonario(95, Ahora));
+        Assert.Equal("hasta", error.Campo);
+        Assert.Contains("La papeleta 99 está ocupada", error.Message);
+        Assert.Equal((100, 100), (sorteo.NumerosHasta, sorteo.UltimoNumero));
+
+        sorteo.CambiarTalonario(101, Ahora);
+        Assert.Equal(101, sorteo.UltimoNumero);
+        sorteo.CambiarTalonario(100, Ahora);
+        Assert.Equal(100, sorteo.UltimoNumero);
+        Assert.Equal(99, Assert.Single(sorteo.Participantes).Numero);
+
+        sorteo.CambiarTalonario(99, Ahora);
+        Assert.Equal(99, sorteo.UltimoNumero);
+    }
+
+    [Fact]
     public void Un_producto_de_sorteo_lleva_nombre_y_descripcion_en_los_dos_idiomas_y_se_elimina_sin_borrarse()
     {
         var cena = ProductoSorteo.Crear(new FichaProductoSorteo(" Cena para dos ", "Dinner for two", "En Casa Ramón", "At Casa Ramón"), Ahora);

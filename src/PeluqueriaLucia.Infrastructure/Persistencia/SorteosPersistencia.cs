@@ -148,7 +148,9 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
     public Task<Sorteo?> ObtenerConParticipantesAsync(int id, CancellationToken ct) => db.Sorteos
         .Include(s => s.Participantes).AsSplitQuery().SingleOrDefaultAsync(s => s.Id == id, ct);
 
-    public Task<Sorteo?> ObtenerCabeceraAsync(int id, CancellationToken ct) => db.Sorteos.SingleOrDefaultAsync(s => s.Id == id, ct);
+    public Task<Sorteo?> ObtenerParaTalonarioAsync(int id, CancellationToken ct) => db.Sorteos
+        .Include(s => s.Participantes.OrderByDescending(p => p.Numero).Take(1))
+        .AsSingleQuery().SingleOrDefaultAsync(s => s.Id == id, ct);
 
     public async Task<IReadOnlyList<Sorteo>> ListarAsync(bool historial, CancellationToken ct) =>
         historial
