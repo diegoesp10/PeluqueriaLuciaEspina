@@ -84,7 +84,7 @@ public sealed class VisitasService(
             if (cita.Origen == OrigenCita.Bloqueo || cita.Estado is not (EstadoCita.Confirmada or EstadoCita.Completada))
                 return new Error("Solo se cobran las citas confirmadas.");
             if (cita.PendienteVinculacion)
-                return new Error("Antes de cobrarla, vincula la cita a la ficha del cliente (arriba, en «Contactos que necesitan revisión»).");
+                return new Error("Antes de cobrarla, vincula la cita a la ficha del cliente. Busca su aviso en «Contactos que necesitan revisión» o en «Avisos ignorados».");
 
             if (await visitas.DeCitaAsync(reservaId, ct) is { } suya)
                 return Resultado.Ok(suya.Id);

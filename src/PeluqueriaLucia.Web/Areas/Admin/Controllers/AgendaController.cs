@@ -129,7 +129,15 @@ public sealed class AgendaController(IAgendaService agenda, ClientesAgendaServic
     public async Task<IActionResult> CorregirFalta(int id, string? motivo, int clienteId, CancellationToken ct)
     { if (ModelState.IsValid) Avisar(await clientesAgenda.CorregirFaltaAsync(id,motivo,AdministradorId,ct),"Falta corregida. Se conserva el registro de la rectificación."); else this.AvisarError("Revisa los datos."); return RedirectToAction("Detalle","Clientes",new { id=clienteId }); }
     [HttpPost("/admin/agenda/vincular-cliente")]
-    public async Task<IActionResult> VincularCliente(Guid id, string version, int clienteId, bool contactoVerificado, CancellationToken ct)
-    { if (ModelState.IsValid) Avisar(await clientesAgenda.ResolverAsync(id,version,clienteId,contactoVerificado,AdministradorId,ct),"Cita vinculada a la ficha revisada."); else this.AvisarError("Revisa los datos."); return RedirectToAction(nameof(Index)); }
+    public async Task<IActionResult> VincularCliente(Guid id, string version, int clienteId, bool contactoVerificado,
+        DateOnly? dia, FiltroCitas? estado, CancellationToken ct)
+    {
+        if (ModelState.IsValid)
+            Avisar(await clientesAgenda.ResolverAsync(id, version, clienteId, contactoVerificado, AdministradorId, ct),
+                "Cita vinculada a la ficha revisada.");
+        else
+            this.AvisarError("Revisa los datos.");
+        return RedirectToAction(nameof(Index), new { dia = dia?.ToString("yyyy-MM-dd"), estado });
+    }
     private void Avisar(Resultado r,string mensaje) { if(r.Exito) this.AvisarExito(mensaje); else this.AvisarError(r.Error!.Mensaje); }
 }

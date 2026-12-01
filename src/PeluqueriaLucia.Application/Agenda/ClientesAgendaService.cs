@@ -41,7 +41,8 @@ public sealed class ClientesAgendaService(IRepositorioAgenda datos, TimeProvider
         {
             var r = await datos.BuscarAsync<ReservaCita>(x => x.Id == id, ct);
             var cliente = await datos.BuscarAsync<Cliente>(x => x.Id == clienteId, ct);
-            if (r is null || cliente is null || !r.PendienteVinculacion || r.AceptadaUtc is null ||
+            if (r is null || cliente is null || !r.PendienteVinculacion ||
+                (r.Estado != EstadoCita.Confirmada && r.AceptadaUtc is null) ||
                 Convert.ToBase64String(r.Version) != version || !contactoVerificado)
                 return new Error("Revisa la ficha y verifica personalmente ambos datos de contacto antes de vincularla.");
             // El administrador resuelve una coincidencia parcial sin modificar contactos ni fusionar fichas.
