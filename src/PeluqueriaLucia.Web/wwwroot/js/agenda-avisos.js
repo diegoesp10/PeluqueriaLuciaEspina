@@ -1,9 +1,15 @@
 (() => {
   const contador = document.querySelector('[data-agenda-contador]');
   if (!contador) return;
-  let ultimo = sessionStorage.getItem('lucia-agenda-ultimo'), aviso, inicializado = false;
+  let ultimo, aviso, plazo, revisando = false, inicializado = false;
+  try { ultimo = sessionStorage.getItem('lucia-agenda-ultimo'); } catch { /* El aviso funciona sin almacenamiento. */ }
+  const programar = (espera) => {
+    clearTimeout(plazo);
+    if (!document.hidden) plazo = setTimeout(revisar, espera);
+  };
   const revisar = async () => {
-    if (document.hidden) return;
+    if (document.hidden || revisando) return;
+    revisando = true;
     try {
       const r = await fetch('/admin/agenda/avisos', { credentials:'same-origin', cache:'no-store', redirect:'error', silencioso:true });
       if (!r.ok) return;
@@ -20,10 +26,14 @@
         document.title = 'Nueva cita · ' + document.title.replace(/^Nueva cita · /,'');
       }
       ultimo=fecha;
+      inicializado=true;
       if(fecha) sessionStorage.setItem('lucia-agenda-ultimo',fecha);
       else sessionStorage.removeItem('lucia-agenda-ultimo');
-      inicializado=true;
     } catch { /* La comprobación de sesión compartida gestiona caducidades y redirecciones. */ }
+    finally { revisando = false; programar(15000); }
   };
-  revisar(); setInterval(revisar,5000); document.addEventListener('visibilitychange',revisar);
+  // La consulta de fondo se separa de la navegación y nunca se solapa con una anterior.
+  window.addEventListener('pageshow', () => programar(1500));
+  window.addEventListener('pagehide', () => clearTimeout(plazo));
+  document.addEventListener('visibilitychange', () => programar(1500));
 })();

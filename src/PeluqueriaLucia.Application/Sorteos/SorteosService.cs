@@ -16,6 +16,9 @@ namespace PeluqueriaLucia.Application.Sorteos;
 public interface ISorteoRepositorio
 {
     Task<Sorteo?> ObtenerAsync(int id, CancellationToken ct = default);
+    Task<Sorteo?> ObtenerParaTableroAsync(int id, CancellationToken ct = default);
+    Task<Sorteo?> ObtenerConParticipantesAsync(int id, CancellationToken ct = default);
+    Task<Sorteo?> ObtenerCabeceraAsync(int id, CancellationToken ct = default);
 
     /// <summary>Los abiertos (por fecha del sorteo) o el historial: realizados y cancelados, lo último primero.</summary>
     Task<IReadOnlyList<Sorteo>> ListarAsync(bool historial, CancellationToken ct = default);
@@ -100,6 +103,8 @@ public sealed class SorteosService(
 
     public Task<Sorteo?> ObtenerAsync(int id, CancellationToken ct = default) => sorteos.ObtenerAsync(id, ct);
 
+    public Task<Sorteo?> ObtenerParaTableroAsync(int id, CancellationToken ct = default) => sorteos.ObtenerParaTableroAsync(id, ct);
+
     /// <summary>Lo que la web enseña hoy.</summary>
     public Task<IReadOnlyList<AnuncioPublico>> AnunciosVisiblesAsync(CancellationToken ct = default) => sorteos.AnunciosVisiblesAsync(Hoy, ct);
 
@@ -147,14 +152,20 @@ public sealed class SorteosService(
     /// Mete números escritos a mano («1-50», «51 María»…), sin ficha de cliente. Devuelve cuántos han entrado y cuáles ya
     /// estaban.
     /// </summary>
-    public async Task<Resultado<NumerosAgregados>> AgregarNumerosAsync(int id, string? texto, CancellationToken ct = default)
+    public Task<Resultado<NumerosAgregados>> AgregarNumerosAsync(int id, string? texto, CancellationToken ct = default) =>
+        AgregarNumerosAsync(id, () => LectorNumerosSorteo.Leer(texto), ct);
+
+    public Task<Resultado<NumerosAgregados>> ApuntarNumeroAsync(int id, int numero, string? nombre, CancellationToken ct = default) =>
+        AgregarNumerosAsync(id, () => [new NumeroSorteo(numero, nombre)], ct);
+
+    private async Task<Resultado<NumerosAgregados>> AgregarNumerosAsync(int id, Func<IReadOnlyList<NumeroSorteo>> numeros, CancellationToken ct)
     {
-        var sorteo = await sorteos.ObtenerAsync(id, ct);
+        var sorteo = await sorteos.ObtenerConParticipantesAsync(id, ct);
         if (sorteo is null)
             return Error.NoEncontrado("El sorteo");
         return await Resultado.ProtegerAsync<NumerosAgregados>(async () =>
         {
-            var agregados = sorteo.AgregarNumeros(LectorNumerosSorteo.Leer(texto), Ahora);
+            var agregados = sorteo.AgregarNumeros(numeros(), Ahora);
             await unidadDeTrabajo.GuardarCambiosAsync(ct);
             return Resultado.Ok(agregados);
         });
@@ -242,8 +253,17 @@ public sealed class SorteosService(
         CambiarAsync(id, s => s.TerminarAnuncio(anuncioId, Ahora), ct);
 
     /// <summary>Hasta qué número llega el talonario, para el tablero (null: hasta el más alto que haya).</summary>
-    public Task<Resultado> CambiarTalonarioAsync(int id, int? hasta, CancellationToken ct = default) =>
-        CambiarAsync(id, s => s.CambiarTalonario(hasta, Ahora), ct);
+    public async Task<Resultado> CambiarTalonarioAsync(int id, int? hasta, CancellationToken ct = default)
+    {
+        var sorteo = await sorteos.ObtenerCabeceraAsync(id, ct);
+        if (sorteo is null)
+            return Error.NoEncontrado("El sorteo");
+        return await Resultado.ProtegerAsync(async () =>
+        {
+            sorteo.CambiarTalonario(hasta, Ahora);
+            await unidadDeTrabajo.GuardarCambiosAsync(ct);
+        });
+    }
 
     /// <summary>El texto que se propone para avisar al ganador y por dónde se le puede avisar. Null si aún no hay ganador.</summary>
     public async Task<AvisoGanador?> AvisoAsync(Sorteo sorteo, CancellationToken ct = default)

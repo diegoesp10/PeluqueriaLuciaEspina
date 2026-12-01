@@ -238,23 +238,11 @@
                                 }
                                 @if (s.Abierto)
                                 {
-                                    <details class="sorteo-cambiar">
-                                        <summary class="btn btn-gray btn-icono" aria-label="Cambiar el número @p.Numero" title="Cambiar el número"><icono nombre="editar" tamano="15" /></summary>
-                                        <form class="sorteo-cambiar-form" method="post" asp-action="CambiarNumero" asp-route-id="@s.Id" asp-route-numero="@p.Numero">
-                                            <div class="field">
-                                                <label for="nuevo-@p.Numero">Número</label>
-                                                <input class="input" type="number" id="nuevo-@p.Numero" name="nuevo" value="@p.Numero" min="1" max="@Sorteo.NumeroMaximo" step="1" inputmode="numeric" required />
-                                            </div>
-                                            @if (p.ClienteId is null)
-                                            {
-                                                <div class="field">
-                                                    <label for="nombre-@p.Numero">Quién lo tiene <span class="muted">(opcional)</span></label>
-                                                    <input class="input" id="nombre-@p.Numero" name="nombre" value="@p.Nombre" maxlength="@ParticipanteSorteo.LongitudNombre" autocomplete="off" />
-                                                </div>
-                                            }
-                                            <button class="btn btn-primary btn-sm">Guardar</button>
-                                        </form>
-                                    </details>
+                                    <a class="btn btn-gray btn-icono" asp-action="Detalle" asp-route-id="@s.Id" asp-route-editarNumero="@p.Numero" asp-fragment="sorteo-editor-numero"
+                                       data-editar-numero="@p.Numero" data-nombre="@p.NombreVisible" data-numero-manual="@(p.ClienteId is null ? "true" : null)"
+                                       aria-label="Editar el número @p.Numero" aria-haspopup="dialog" title="Editar número">
+                                        <icono nombre="editar" tamano="15" />
+                                    </a>
                                     <form method="post" asp-action="QuitarParticipante" asp-route-id="@s.Id" asp-route-numero="@p.Numero"
                                           data-confirmar-titulo="¿Quitar del sorteo?" data-confirmar="El número @p.Numero@(p.NombreVisible is { } quien ? $" ({quien})" : "") dejará de participar y quedará libre." data-confirmar-accion="Quitar">
                                         <button class="btn btn-gray btn-icono" aria-label="Quitar el número @p.Numero (@(p.NombreVisible ?? "sin nombre")) del sorteo" title="Quitar del sorteo"><icono nombre="cerrar" tamano="15" /></button>
@@ -539,6 +527,50 @@
         </section>
     </div>
 </div>
+
+@if (s.Abierto && participantes.Count > 0)
+{
+    var edicion = Model.EdicionNumero;
+    var participante = edicion?.Participante;
+    var manual = participante is { ClienteId: null };
+    var error = edicion?.Error;
+    var errorNumero = error?.Campo == "Numero";
+    var errorNombre = error?.Campo == "Nombre";
+
+    <dialog class="sorteo-editor" id="sorteo-editor-numero" aria-labelledby="sorteo-editor-titulo" aria-describedby="sorteo-editor-participante"
+            open="@(edicion is not null ? "open" : null)">
+        <div class="sorteo-editor-contenido">
+            <header class="sorteo-editor-cabecera">
+                <span class="avatar sorteo-numero tint-purple" data-numero-actual title="Número actual">@participante?.Numero</span>
+                <div>
+                    <h2 id="sorteo-editor-titulo">Editar número</h2>
+                    <p class="muted" id="sorteo-editor-participante">@(participante?.NombreVisible ?? (manual ? "Papeleta sin nombre" : "Cliente"))</p>
+                </div>
+                <a class="btn btn-gray btn-icono" asp-action="Detalle" asp-route-id="@s.Id" asp-fragment="participantes" data-cerrar-editor aria-label="Cerrar edición">
+                    <icono nombre="cerrar" tamano="16" />
+                </a>
+            </header>
+            <form class="sorteo-editor-formulario" method="post" asp-action="CambiarNumero" asp-route-id="@s.Id">
+                <input type="hidden" name="numero" value="@participante?.Numero" />
+                <div class="field">
+                    <label for="sorteo-editor-nuevo">Número de papeleta</label>
+                    <input class="input num" type="number" id="sorteo-editor-nuevo" name="nuevo" value="@edicion?.Nuevo" min="1" max="@Sorteo.NumeroMaximo"
+                           step="1" inputmode="numeric" required autofocus aria-invalid="@(errorNumero ? "true" : null)" aria-describedby="@(errorNumero ? "sorteo-editor-error" : null)" />
+                </div>
+                <div class="field" data-editar-nombre hidden="@(!manual)">
+                    <label for="sorteo-editor-nombre">Quién lo tiene <span class="muted">(opcional)</span></label>
+                    <input class="input" id="sorteo-editor-nombre" name="nombre" value="@edicion?.Nombre" maxlength="@ParticipanteSorteo.LongitudNombre"
+                           autocomplete="off" disabled="@(!manual)" aria-invalid="@(errorNombre ? "true" : null)" aria-describedby="@(errorNombre ? "sorteo-editor-error" : null)" />
+                </div>
+                <p class="field-validation-error" id="sorteo-editor-error" role="alert" hidden="@(error is null)">@error?.Mensaje</p>
+                <footer class="sorteo-editor-acciones">
+                    <a class="btn btn-gray" asp-action="Detalle" asp-route-id="@s.Id" asp-fragment="participantes" data-cerrar-editor>Cancelar</a>
+                    <button class="btn btn-primary" type="submit">Guardar cambios</button>
+                </footer>
+            </form>
+        </div>
+    </dialog>
+}
 
 @section Scripts {
     <script src="~/js/combo-clientes.js" asp-append-version="true"></script>
