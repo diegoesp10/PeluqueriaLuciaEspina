@@ -199,10 +199,30 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         Assert.Contains("Participantes · 5", conNumeros);
         Assert.Contains("Número metido a mano, sin ficha", conNumeros);
         Assert.Contains($"Nº 10 · Ana{marca} Pérez", conNumeros);
+        Assert.Single(Regex.Matches(conNumeros, "<dialog[^>]+id=\"sorteo-editor-numero\""));
+        Assert.Contains("editarNumero=7#sorteo-editor-numero", conNumeros);
+
+        // El enlace de edición también funciona al navegar sin JavaScript.
+        var editor = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle + "?editarNumero=7"));
+        Assert.Matches("<dialog[^>]+id=\"sorteo-editor-numero\"[^>]+open=\"open\"", editor);
+        Assert.Contains("name=\"numero\" value=\"7\"", editor);
+
+        // Si el número está ocupado, el mismo editor conserva lo escrito y muestra el motivo.
+        var ocupado = await admin.PostAsync($"/admin/Sorteos/CambiarNumero/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("numero", "7"), ("nuevo", "10"), ("nombre", "María López Gil")));
+        Assert.Equal(HttpStatusCode.OK, ocupado.StatusCode);
+        var editorConError = WebUtility.HtmlDecode(await ocupado.Content.ReadAsStringAsync());
+        Assert.Matches("<dialog[^>]+id=\"sorteo-editor-numero\"[^>]+open=\"open\"", editorConError);
+        Assert.Contains("name=\"nuevo\" value=\"10\"", editorConError);
+        Assert.Contains("name=\"nombre\" value=\"María López Gil\"", editorConError);
+        Assert.Contains("aria-invalid=\"true\" aria-describedby=\"sorteo-editor-error\"", editorConError);
+        Assert.Contains($"El número 10 ya lo tiene Ana{marca} Pérez.", editorConError);
 
         // Cambiar el 7 por el 70 (con el nombre completo) y quitar el 2
-        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/CambiarNumero/{id}", Formulario(await TokenAsync(admin, detalle),
-            ("numero", "7"), ("nuevo", "70"), ("nombre", "María López Gil")))).StatusCode);
+        var editado = await admin.PostAsync($"/admin/Sorteos/CambiarNumero/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("numero", "7"), ("nuevo", "70"), ("nombre", "María López Gil")));
+        Assert.Equal(HttpStatusCode.Redirect, editado.StatusCode);
+        Assert.EndsWith("#participantes", editado.Headers.Location!.OriginalString);
         Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/QuitarParticipante/{id}", Formulario(await TokenAsync(admin, detalle),
             ("numero", "2")))).StatusCode);
         var cambiado = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle));
@@ -268,6 +288,34 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         await admin.PostAsync($"/admin/Sorteos/ApuntarNumero/{id}", Formulario(await TokenAsync(admin, tablero), ("numero", "12"), ("nombre", "Otra persona")));
         Assert.Contains("El número 12 ya lo tiene alguien.", WebUtility.HtmlDecode(await admin.GetStringAsync(tablero)));
         Assert.Contains("Participantes · 2", WebUtility.HtmlDecode(await admin.GetStringAsync(detalle)));
+
+        async Task<HttpResponseMessage> GuardarParcial(string accion, params (string, string)[] campos)
+        {
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, $"/admin/Sorteos/{accion}/{id}");
+            peticion.Headers.Add("X-Tablero-Parcial", "1");
+            peticion.Headers.Accept.ParseAdd("application/json, text/html");
+            peticion.Content = Formulario(await TokenAsync(admin, tablero), campos);
+            return await admin.SendAsync(peticion);
+        }
+
+        using var talonarioParcial = await GuardarParcial("Talonario", ("hasta", "100"));
+        Assert.Equal(HttpStatusCode.OK, talonarioParcial.StatusCode);
+        var contenido = WebUtility.HtmlDecode(await talonarioParcial.Content.ReadAsStringAsync());
+        Assert.Contains("data-tablero-contenido", contenido);
+        Assert.Contains("id=\"n-100\"", contenido);
+        Assert.DoesNotContain("<html", contenido);
+        Assert.DoesNotContain("__RequestVerificationToken", contenido);
+
+        using var apuntadoParcial = await GuardarParcial("ApuntarNumero", ("numero", "91"), ("nombre", "María Díaz"));
+        Assert.Equal(HttpStatusCode.OK, apuntadoParcial.StatusCode);
+        var conMaria = WebUtility.HtmlDecode(await apuntadoParcial.Content.ReadAsStringAsync());
+        Assert.Contains("Número 91 apuntado para María Díaz.", conMaria);
+        Assert.Contains("aria-label=\"Número 91: ocupado, María Díaz\"", conMaria);
+
+        using var repetidoParcial = await GuardarParcial("ApuntarNumero", ("numero", "91"), ("nombre", "Otra persona"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, repetidoParcial.StatusCode);
+        using var error = System.Text.Json.JsonDocument.Parse(await repetidoParcial.Content.ReadAsStringAsync());
+        Assert.Equal("El número 91 ya lo tiene alguien.", error.RootElement.GetProperty("mensaje").GetString());
     }
 
     [Fact]

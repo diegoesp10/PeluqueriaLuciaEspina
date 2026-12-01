@@ -22,6 +22,73 @@
     });
   }
 
+  const editor = document.getElementById('sorteo-editor-numero');
+  if (editor?.showModal) {
+    const enlaces = [...document.querySelectorAll('[data-editar-numero]')];
+    const formulario = editor.querySelector('form');
+    const numero = formulario.elements.numero;
+    const nuevo = formulario.elements.nuevo;
+    const nombre = formulario.elements.nombre;
+    const campoNombre = editor.querySelector('[data-editar-nombre]');
+    const numeroActual = editor.querySelector('[data-numero-actual]');
+    const participante = editor.querySelector('#sorteo-editor-participante');
+    const error = editor.querySelector('#sorteo-editor-error');
+    let origen;
+    let guardando = false;
+
+    function mostrar(enlace) {
+      origen = enlace;
+      editor.showModal();
+      const campo = nombre.matches('[aria-invalid="true"]') ? nombre : nuevo;
+      campo.focus();
+      campo.select();
+    }
+
+    for (const enlace of enlaces) {
+      enlace.addEventListener('click', (evento) => {
+        if (evento.defaultPrevented || evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+        evento.preventDefault();
+        if (editor.open) return;
+
+        const datos = enlace.dataset;
+        const manual = datos.numeroManual === 'true';
+        numero.value = nuevo.value = numeroActual.textContent = datos.editarNumero;
+        participante.textContent = datos.nombre || (manual ? 'Papeleta sin nombre' : 'Cliente');
+        campoNombre.hidden = nombre.disabled = !manual;
+        nombre.value = manual ? datos.nombre || '' : '';
+        error.hidden = true;
+        for (const campo of [nuevo, nombre]) {
+          campo.removeAttribute('aria-invalid');
+          campo.removeAttribute('aria-describedby');
+        }
+        mostrar(enlace);
+      });
+    }
+
+    editor.addEventListener('click', (evento) => {
+      if (evento.target !== editor && !evento.target.closest('[data-cerrar-editor]')) return;
+      evento.preventDefault();
+      if (!guardando) editor.close();
+    });
+    editor.addEventListener('cancel', (evento) => {
+      if (guardando) evento.preventDefault();
+    });
+    editor.addEventListener('close', () => {
+      if (!editor.open) origen?.focus();
+    });
+    formulario.addEventListener('submit', (evento) => {
+      if (guardando) evento.preventDefault();
+      guardando = true;
+    });
+    window.addEventListener('pageshow', () => { guardando = false; });
+
+    if (editor.open) {
+      // El servidor deja visible el formulario si se abrió vía enlace o hay un error de guardado.
+      editor.close();
+      mostrar(enlaces.find((enlace) => enlace.dataset.editarNumero === numero.value));
+    }
+  }
+
   // ── Ganador recién sorteado: ruleta y confeti ─────────────────────────────
   const tarjeta = document.querySelector('[data-revelar="true"]');
   if (!tarjeta) return;

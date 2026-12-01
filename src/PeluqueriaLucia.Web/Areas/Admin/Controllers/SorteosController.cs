@@ -93,16 +93,16 @@ public sealed class SorteosController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Detalle(int id, CancellationToken ct)
+    public async Task<IActionResult> Detalle(int id, int? editarNumero, CancellationToken ct)
     {
         var sorteo = await sorteos.ObtenerAsync(id, ct);
         if (sorteo is null)
             return NotFound();
 
-        // El anuncio que se propone: desde hoy hasta el día del sorteo (o una semana, si ya pasó)
-        var diaSorteo = DateOnly.FromDateTime(sorteo.FechaSorteo);
-        var anuncio = new AnuncioFormulario { DesdeAnuncio = sorteos.Hoy, HastaAnuncio = diaSorteo >= sorteos.Hoy ? diaSorteo : sorteos.Hoy.AddDays(7) };
-        return View(await ModeloDetalleAsync(sorteo, anuncio, null, TempData[Revelar] is true, ct));
+        var modelo = await ModeloDetalleAsync(sorteo, AnuncioInicial(sorteo), null, TempData[Revelar] is true, ct);
+        if (sorteo.Abierto && editarNumero is { } numero && sorteo.Participantes.FirstOrDefault(p => p.Numero == numero) is { } participante)
+            modelo = modelo with { EdicionNumero = new(participante, participante.Numero, participante.Nombre) };
+        return View(modelo);
     }
 
     /// <summary>Un premio más: servicio, producto de la tienda o producto de sorteo (si ya estaba, suma la cantidad).</summary>
@@ -149,8 +149,20 @@ public sealed class SorteosController(
 
     /// <summary>Cambia el número de un participante y, en los números sin ficha, el nombre de quien lo tiene.</summary>
     [HttpPost]
-    public async Task<IActionResult> CambiarNumero(int id, int numero, int? nuevo, string? nombre, CancellationToken ct) =>
-        Volver(id, await ProtegerAsync(() => sorteos.CambiarNumeroAsync(id, numero, nuevo, nombre, ct)), "Número cambiado.", "participantes");
+    public async Task<IActionResult> CambiarNumero(int id, int numero, int? nuevo, string? nombre, CancellationToken ct)
+    {
+        var resultado = await ProtegerAsync(() => sorteos.CambiarNumeroAsync(id, numero, nuevo, nombre, ct));
+        if (resultado.Exito)
+            return Volver(id, resultado, "Cambios guardados.", "participantes");
+
+        var sorteo = await sorteos.ObtenerAsync(id, ct);
+        if (sorteo is not { Abierto: true } || sorteo.Participantes.FirstOrDefault(p => p.Numero == numero) is not { } participante)
+            return Volver(id, resultado, "", "participantes");
+
+        // Si el número original sigue disponible para editar, conserva los campos y enseña el error en su ventana.
+        var modelo = await ModeloDetalleAsync(sorteo, AnuncioInicial(sorteo), null, false, ct);
+        return View(nameof(Detalle), modelo with { EdicionNumero = new(participante, nuevo, nombre, resultado.Error) });
+    }
 
     /// <summary>Todos los clientes que vinieron entre dos fechas.</summary>
     [HttpPost]
@@ -300,31 +312,44 @@ public sealed class SorteosController(
     /// <summary>Tablero con todos los números del sorteo: libres, ocupados (y por quién) y los que han salido.</summary>
     [HttpGet]
     public async Task<IActionResult> Tablero(int id, CancellationToken ct) =>
-        await sorteos.ObtenerAsync(id, ct) is { } sorteo ? View(new SorteoTableroModelo(sorteo, sorteos.Hoy)) : NotFound();
+        await sorteos.ObtenerParaTableroAsync(id, ct) is { } sorteo ? View(new SorteoTableroModelo(sorteo, sorteos.Hoy)) : NotFound();
 
     [HttpPost]
     public async Task<IActionResult> Talonario(int id, int? hasta, CancellationToken ct)
     {
-        var resultado = await ProtegerAsync(() => sorteos.CambiarTalonarioAsync(id, hasta, ct));
-        if (resultado.Exito)
-            this.AvisarExito(hasta is { } n ? $"Talonario guardado: del 1 al {n}." : "Talonario quitado: el tablero llega hasta el número más alto que haya.");
-        else
-            this.AvisarError(resultado.Error!.Mensaje);
-        return RedirectToAction(nameof(Tablero), new { id });
+        var resultado = ModelState.IsValid
+            ? await ProtegerAsync(() => sorteos.CambiarTalonarioAsync(id, hasta, ct))
+            : new Error("Introduce un número entero para el talonario.");
+        var mensaje = hasta is { } n ? $"Talonario guardado: del 1 al {n}." : "Talonario quitado: el tablero llega hasta el número más alto que haya.";
+        return await ResponderTableroAsync(id, resultado, mensaje, null, ct);
     }
 
     /// <summary>Apunta un número libre desde el tablero, con el nombre de quien lo tiene (opcional).</summary>
     [HttpPost]
     public async Task<IActionResult> ApuntarNumero(int id, int numero, string? nombre, CancellationToken ct)
     {
-        var resultado = await ProtegerAsync(async () => await sorteos.AgregarNumerosAsync(id, $"{numero} {nombre?.Trim()}".Trim(), ct));
-        if (!resultado.Exito)
-            this.AvisarError(resultado.Error!.Mensaje);
-        else if (((Resultado<Domain.Sorteos.NumerosAgregados>)resultado).Valor!.Agregados == 0)
-            this.AvisarError($"El número {numero} ya lo tiene alguien.");
+        var resultado = await ProtegerAsync(async () => await sorteos.ApuntarNumeroAsync(id, numero, nombre, ct));
+        if (resultado is Resultado<Domain.Sorteos.NumerosAgregados> { Exito: true, Valor.Agregados: 0 })
+            resultado = new Error($"El número {numero} ya lo tiene alguien.");
+        var mensaje = string.IsNullOrWhiteSpace(nombre) ? $"Número {numero} apuntado." : $"Número {numero} apuntado para {nombre.Trim()}.";
+        return await ResponderTableroAsync(id, resultado, mensaje, numero, ct);
+    }
+
+    private async Task<IActionResult> ResponderTableroAsync(int id, Resultado resultado, string mensaje, int? numero, CancellationToken ct)
+    {
+        if (Request.Headers["X-Tablero-Parcial"] == "1")
+        {
+            if (!resultado.Exito)
+                return UnprocessableEntity(new { mensaje = resultado.Error!.Mensaje });
+            var sorteo = await sorteos.ObtenerParaTableroAsync(id, ct);
+            return sorteo is null ? NotFound() : PartialView("_TableroContenido", new SorteoTableroModelo(sorteo, sorteos.Hoy) { Mensaje = mensaje });
+        }
+
+        if (resultado.Exito)
+            this.AvisarExito(mensaje);
         else
-            this.AvisarExito(string.IsNullOrWhiteSpace(nombre) ? $"Número {numero} apuntado." : $"Número {numero} apuntado para {nombre.Trim()}.");
-        return Redirect(Url.Action(nameof(Tablero), new { id }) + $"#n-{numero}");
+            this.AvisarError(resultado.Error!.Mensaje);
+        return numero is { } n ? Redirect(Url.Action(nameof(Tablero), new { id }) + $"#n-{n}") : RedirectToAction(nameof(Tablero), new { id });
     }
 
     [HttpPost]
@@ -384,6 +409,13 @@ public sealed class SorteosController(
         ModelState.AddModelError(error.Campo ?? string.Empty, error.Mensaje);
         var modelo = await ModeloDetalleAsync(sorteo, anuncio ?? new AnuncioFormulario { DesdeAnuncio = sorteos.Hoy }, textoAviso, false, ct);
         return View(nameof(Detalle), modelo with { TextoNumeros = numeros });
+    }
+
+    private AnuncioFormulario AnuncioInicial(Domain.Sorteos.Sorteo sorteo)
+    {
+        var hoy = sorteos.Hoy;
+        var diaSorteo = DateOnly.FromDateTime(sorteo.FechaSorteo);
+        return new AnuncioFormulario { DesdeAnuncio = hoy, HastaAnuncio = diaSorteo >= hoy ? diaSorteo : hoy.AddDays(7) };
     }
 
     private async Task<SorteoDetalleModelo> ModeloDetalleAsync(Domain.Sorteos.Sorteo sorteo, AnuncioFormulario anuncio, string? textoAviso, bool revelar, CancellationToken ct)

@@ -1,6 +1,7 @@
 using Comunicaciones.Correo;
 using Comunicaciones.WhatsApp;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using PeluqueriaLucia.Application.Productos;
@@ -37,6 +38,29 @@ public sealed class SorteosTests : IAsyncLifetime
         await _bd.DisposeAsync();
         if (Directory.Exists(_carpeta))
             Directory.Delete(_carpeta, recursive: true);
+    }
+
+    [Fact]
+    public async Task El_tablero_carga_solo_participantes_y_extracciones_y_el_talonario_solo_la_cabecera()
+    {
+        var id = (await Sorteos().CrearAsync(Datos())).Valor;
+        var comandos = new List<string>();
+        var opciones = new DbContextOptionsBuilder<PeluqueriaDbContext>()
+            .UseSqlServer(_bd.Cadena).LogTo(comandos.Add, [RelationalEventId.CommandExecuted]).Options;
+        await using var db = new PeluqueriaDbContext(opciones);
+        var repositorio = new SorteoRepositorio(db);
+
+        Assert.NotNull(await repositorio.ObtenerParaTableroAsync(id, default));
+        Assert.Equal(3, comandos.Count);
+        Assert.Contains(comandos, comando => comando.Contains("[ParticipantesSorteos]"));
+        Assert.Contains(comandos, comando => comando.Contains("[ExtraccionesSorteos]"));
+        Assert.DoesNotContain(comandos, comando => comando.Contains("[PremiosSorteos]") || comando.Contains("[AnunciosSorteos]"));
+        Assert.Empty(db.ChangeTracker.Entries());
+
+        comandos.Clear();
+        Assert.NotNull(await repositorio.ObtenerCabeceraAsync(id, default));
+        Assert.Single(comandos);
+        Assert.DoesNotContain("JOIN", comandos[0], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

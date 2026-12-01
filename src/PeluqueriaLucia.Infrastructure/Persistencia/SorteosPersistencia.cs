@@ -140,6 +140,16 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
 
     public Task<Sorteo?> ObtenerAsync(int id, CancellationToken ct) => Completos.SingleOrDefaultAsync(s => s.Id == id, ct);
 
+    public Task<Sorteo?> ObtenerParaTableroAsync(int id, CancellationToken ct) => db.Sorteos.AsNoTracking()
+        .Include(s => s.Participantes).ThenInclude(p => p.Cliente)
+        .Include(s => s.Extracciones)
+        .AsSplitQuery().SingleOrDefaultAsync(s => s.Id == id, ct);
+
+    public Task<Sorteo?> ObtenerConParticipantesAsync(int id, CancellationToken ct) => db.Sorteos
+        .Include(s => s.Participantes).AsSplitQuery().SingleOrDefaultAsync(s => s.Id == id, ct);
+
+    public Task<Sorteo?> ObtenerCabeceraAsync(int id, CancellationToken ct) => db.Sorteos.SingleOrDefaultAsync(s => s.Id == id, ct);
+
     public async Task<IReadOnlyList<Sorteo>> ListarAsync(bool historial, CancellationToken ct) =>
         historial
             ? await Completos.AsNoTracking().Where(s => s.Estado != EstadoSorteo.Abierto).OrderByDescending(s => s.ActualizadoEn).ThenByDescending(s => s.Id).ToListAsync(ct)

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using PeluqueriaLucia.Application.Comun;
 using PeluqueriaLucia.Application.Sorteos;
 using PeluqueriaLucia.Domain.Agenda;
 using PeluqueriaLucia.Domain.Catalogo;
@@ -87,6 +88,8 @@ public sealed class AnuncioFormulario
 public sealed record SorteoDetalleModelo(Sorteo Sorteo, DateOnly Hoy, AvisoGanador? Aviso, bool CorreoConfigurado, AnuncioFormulario Anuncio,
     OpcionesPremio? Opciones, string? TextoAviso = null, bool Revelar = false, string? TextoNumeros = null)
 {
+    public EdicionNumeroSorteo? EdicionNumero { get; init; }
+
     /// <summary>Por su número.</summary>
     public IReadOnlyList<ParticipanteSorteo> Participantes => [.. Sorteo.Participantes.OrderBy(p => p.Numero)];
 
@@ -97,6 +100,8 @@ public sealed record SorteoDetalleModelo(Sorteo Sorteo, DateOnly Hoy, AvisoGanad
     public int SiguienteNumero => Sorteo.Participantes.Count == 0 ? 1 : Math.Min(Sorteo.Participantes.Max(p => p.Numero) + 1, Sorteo.NumeroMaximo);
 }
 
+public sealed record EdicionNumeroSorteo(ParticipanteSorteo Participante, int? Nuevo, string? Nombre, Error? Error = null);
+
 /// <summary>Cómo está cada número del tablero.</summary>
 public enum EstadoCelda { Libre, Ocupado, Ganador, GanoAntes }
 
@@ -106,12 +111,14 @@ public enum EstadoCelda { Libre, Ocupado, Ganador, GanoAntes }
 /// </summary>
 public sealed record SorteoTableroModelo(Sorteo Sorteo, DateOnly Hoy)
 {
+    public string? Mensaje { get; init; }
+
     /// <summary>Lo más que se pinta: un talonario de papeletas rara vez pasa de unos cientos.</summary>
     public const int CeldasMaximas = 2000;
 
     private readonly Dictionary<int, ParticipanteSorteo> _porNumero = Sorteo.Participantes.GroupBy(p => p.Numero).ToDictionary(g => g.Key, g => g.First());
 
-    public int Ultimo => Sorteo.UltimoNumero;
+    public int Ultimo { get; } = Sorteo.UltimoNumero;
 
     public int Celdas => Math.Min(Ultimo, CeldasMaximas);
 
@@ -122,12 +129,12 @@ public sealed record SorteoTableroModelo(Sorteo Sorteo, DateOnly Hoy)
     public int PorcentajeOcupado => Ultimo == 0 ? 0 : (int)Math.Round(Ocupados * 100m / Ultimo);
 
     /// <summary>Lo que ha salido, del primero al último (el último es el ganador).</summary>
-    public IReadOnlyList<ExtraccionSorteo> Sorteados => Sorteo.Extracciones;
+    public IReadOnlyList<ExtraccionSorteo> Sorteados { get; } = Sorteo.Extracciones;
 
     public ParticipanteSorteo? Participante(int numero) => _porNumero.GetValueOrDefault(numero);
 
     public EstadoCelda Estado(int numero) => Participante(numero) is not { } p ? EstadoCelda.Libre
-        : Sorteo.Ganador?.Es(p) == true ? EstadoCelda.Ganador
+        : Sorteados.LastOrDefault()?.Es(p) == true ? EstadoCelda.Ganador
         : Sorteo.HaGanado(p) ? EstadoCelda.GanoAntes
         : EstadoCelda.Ocupado;
 

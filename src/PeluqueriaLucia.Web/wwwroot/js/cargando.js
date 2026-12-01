@@ -121,7 +121,7 @@
 
   document.addEventListener('submit', (evento) => {
     const form = evento.target;
-    if (evento.defaultPrevented || !form || (form.target && form.target !== '_self') || form.hasAttribute?.('data-sin-cargando')) return;
+    if (evento.defaultPrevented || !form || form.method === 'dialog' || (form.target && form.target !== '_self') || form.hasAttribute?.('data-sin-cargando')) return;
     const boton = evento.submitter;
     if (boton && boton.classList) {
       botonesEsperando.add(boton);
