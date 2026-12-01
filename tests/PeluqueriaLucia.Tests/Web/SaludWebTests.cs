@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
@@ -22,7 +23,9 @@ public sealed class SaludWebTests(SeguridadWebFixture fixture) : IClassFixture<S
     [Fact]
     public async Task Si_a_la_base_le_falta_una_migracion_responde_503_con_el_motivo()
     {
-        await using var bd = await BaseDeDatosPrueba.CrearAsync("20261121134626_EfectivoEntregadoEnElCobro");
+        await using var contexto = fixture.Bd.Contexto();
+        var penultima = contexto.Database.GetMigrations().Reverse().Skip(1).First();
+        await using var bd = await BaseDeDatosPrueba.CrearAsync(penultima);
         using var fabrica = new FabricaWeb(bd.Cadena);
         using var cliente = fabrica.Cliente();
 

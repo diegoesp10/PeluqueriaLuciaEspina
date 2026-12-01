@@ -30,6 +30,12 @@ public interface ISorteoRepositorio
     /// <summary>Anuncios que la web enseña ese día, de sorteos no cancelados, por fecha del sorteo.</summary>
     Task<IReadOnlyList<AnuncioPublico>> AnunciosVisiblesAsync(DateOnly dia, CancellationToken ct = default);
 
+    Task<TableroSorteoPublico?> TableroAnunciadoAsync(int anuncioId, DateOnly dia, int pagina, CancellationToken ct = default);
+    Task<Sorteo?> ObtenerConFotosAsync(int id, CancellationToken ct);
+    Task<IReadOnlyList<Guid>> FotosAsync(int id, CancellationToken ct);
+    Task<bool> TieneFotoAsync(int id, Guid fotoId, CancellationToken ct);
+    Task<bool> FotoAnunciadaAsync(int anuncioId, Guid fotoId, DateOnly dia, CancellationToken ct);
+
     Task<IReadOnlyList<Cliente>> ClientesAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 
     /// <summary>Clientes con alguna visita entre esas fechas (incluidas).</summary>
@@ -60,7 +66,7 @@ public sealed record PremioPublico(TipoPremio Tipo, string Nombre, string? Nombr
 
 /// <summary>Un anuncio de sorteo tal como lo enseña la web (sin datos de los participantes ni del ganador).</summary>
 public sealed record AnuncioPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn,
-    IReadOnlyList<PremioPublico> Premios, DateTime FechaSorteo, bool Realizado, string Texto, string? TextoEn, DateOnly Hasta)
+    IReadOnlyList<PremioPublico> Premios, DateTime FechaSorteo, bool Realizado, string Texto, string? TextoEn, DateOnly Hasta, Guid? FotoPortada = null)
 {
     public string TituloEnIdioma(bool ingles) => ingles && TituloEn is { Length: > 0 } ? TituloEn : Titulo;
 
@@ -70,6 +76,21 @@ public sealed record AnuncioPublico(int AnuncioId, int SorteoId, string Titulo, 
     public string PremiosEnIdioma(bool ingles) => PremioSorteo.Unir(Premios.Select(p => p.TextoEnIdioma(ingles)), ingles);
 
     public string TextoEnIdioma(bool ingles) => ingles && TextoEn is { Length: > 0 } ? TextoEn : Texto;
+}
+
+/// <summary>Disponibilidad pública de un sorteo anunciado, sin nombres, contactos ni datos de la extracción.</summary>
+public sealed record TableroSorteoPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string Texto, string? TextoEn,
+    string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool Realizado, int? NumerosHasta, int UltimaOcupada,
+    int Ocupadas, int PersonasConFicha, int PapeletasSinFicha, int Pagina, IReadOnlyList<int> NumerosOcupados, IReadOnlyList<Guid> Fotos)
+{
+    public const int PapeletasPorPagina = 100;
+    public const int PaginasMaximas = (Sorteo.NumeroMaximo + PapeletasPorPagina - 1) / PapeletasPorPagina;
+
+    public int Ultimo => Math.Max(NumerosHasta ?? 0, UltimaOcupada);
+    public int Libres => Ultimo - Ocupadas;
+    public int Paginas => Math.Max(1, (Ultimo + PapeletasPorPagina - 1) / PapeletasPorPagina);
+    public int Desde => (Pagina - 1) * PapeletasPorPagina + 1;
+    public int Hasta => Math.Min(Ultimo, Desde + PapeletasPorPagina - 1);
 }
 
 /// <summary>El premio elegido en el formulario: un servicio, un producto de la tienda o un producto de sorteo, por su número.</summary>
@@ -88,6 +109,7 @@ public sealed class SorteosService(
     IAzar azar,
     IEnviadorCorreo correo,
     IWhatsAppManual whatsApp,
+    IFotosSorteos fotos,
     TimeProvider reloj,
     IDatosSalon? salon = null)
 {
@@ -108,6 +130,66 @@ public sealed class SorteosService(
 
     /// <summary>Lo que la web enseña hoy.</summary>
     public Task<IReadOnlyList<AnuncioPublico>> AnunciosVisiblesAsync(CancellationToken ct = default) => sorteos.AnunciosVisiblesAsync(Hoy, ct);
+
+    public Task<TableroSorteoPublico?> TableroAnunciadoAsync(int anuncioId, int pagina, CancellationToken ct = default) =>
+        anuncioId < 1 || pagina is < 1 or > TableroSorteoPublico.PaginasMaximas
+            ? Task.FromResult<TableroSorteoPublico?>(null)
+            : sorteos.TableroAnunciadoAsync(anuncioId, Hoy, pagina, ct);
+
+    public Task<IReadOnlyList<Guid>> FotosAsync(int id, CancellationToken ct) => sorteos.FotosAsync(id, ct);
+
+    public async Task<string?> RutaFotoAsync(int sorteoId, Guid fotoId, CancellationToken ct) =>
+        await sorteos.TieneFotoAsync(sorteoId, fotoId, ct) ? fotos.RutaFisica(fotoId) : null;
+
+    public async Task<string?> RutaFotoAnunciadaAsync(int anuncioId, Guid fotoId, CancellationToken ct) =>
+        await sorteos.FotoAnunciadaAsync(anuncioId, fotoId, Hoy, ct) ? fotos.RutaFisica(fotoId) : null;
+
+    public async Task<Resultado> AgregarFotosAsync(int id, IReadOnlyList<ArchivoImagen> archivos, CancellationToken ct)
+    {
+        var sorteo = await sorteos.ObtenerConFotosAsync(id, ct);
+        if (sorteo is null)
+            return Error.NoEncontrado("El sorteo");
+        if (archivos.Any(a => a.Tamano > IFotosSorteos.TamanoMaximo))
+            return new Error("Cada foto puede pesar hasta 5 MB.", "Fotos");
+
+        return await Resultado.ProtegerAsync(async () =>
+        {
+            sorteo.ComprobarCabidaFotos(archivos.Count);
+            var guardadas = new List<Guid>();
+            var confirmado = false;
+            try
+            {
+                foreach (var archivo in archivos)
+                {
+                    var subida = await fotos.GuardarAsync(archivo.Contenido, ct);
+                    if (subida.Error is { } error)
+                        throw new ReglaDeNegocioException(error.Mensaje, error.Campo);
+                    guardadas.Add(subida.Valor);
+                }
+                sorteo.AgregarFotos(guardadas, Ahora);
+                await unidadDeTrabajo.GuardarCambiosAsync(ct);
+                confirmado = true;
+            }
+            finally
+            {
+                if (!confirmado)
+                    guardadas.ForEach(fotos.Eliminar);
+            }
+        });
+    }
+
+    public async Task<Resultado> QuitarFotoAsync(int id, Guid fotoId, CancellationToken ct)
+    {
+        var sorteo = await sorteos.ObtenerConFotosAsync(id, ct);
+        if (sorteo is null)
+            return Error.NoEncontrado("El sorteo");
+        return await Resultado.ProtegerAsync(async () =>
+        {
+            sorteo.QuitarFoto(fotoId, Ahora);
+            await unidadDeTrabajo.GuardarCambiosAsync(ct);
+            fotos.Eliminar(fotoId);
+        });
+    }
 
     /// <summary>Crea el sorteo con sus datos; los premios y los participantes se añaden después.</summary>
     public Task<Resultado<int>> CrearAsync(DatosSorteo datos, CancellationToken ct = default) =>
@@ -230,8 +312,11 @@ public sealed class SorteosService(
         return await Resultado.ProtegerAsync(async () =>
         {
             sorteo.ComprobarQueSePuedeEliminar();
+            var fotosBorradas = await sorteos.FotosAsync(id, ct);
             sorteos.Eliminar(sorteo);
             await unidadDeTrabajo.GuardarCambiosAsync(ct);
+            foreach (var foto in fotosBorradas)
+                fotos.Eliminar(foto);
         });
     }
 

@@ -1316,6 +1316,25 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Sorteos.FotoSorteo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SorteoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SorteoId", "Orden")
+                        .IsUnique();
+
+                    b.ToTable("FotosSorteos", (string)null);
+                });
+
             modelBuilder.Entity("PeluqueriaLucia.Domain.Sorteos.ParticipanteSorteo", b =>
                 {
                     b.Property<int>("Id")
@@ -1884,6 +1903,15 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Sorteo");
                 });
 
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Sorteos.FotoSorteo", b =>
+                {
+                    b.HasOne("PeluqueriaLucia.Domain.Sorteos.Sorteo", null)
+                        .WithMany("Fotos")
+                        .HasForeignKey("SorteoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PeluqueriaLucia.Domain.Sorteos.ParticipanteSorteo", b =>
                 {
                     b.HasOne("PeluqueriaLucia.Domain.Clientes.Cliente", "Cliente")
@@ -1999,6 +2027,8 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Anuncios");
 
                     b.Navigation("Extracciones");
+
+                    b.Navigation("Fotos");
 
                     b.Navigation("Participantes");
 

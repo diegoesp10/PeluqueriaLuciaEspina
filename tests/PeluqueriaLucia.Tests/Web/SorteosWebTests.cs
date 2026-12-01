@@ -408,6 +408,110 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         Assert.DoesNotContain($"Nuevo texto {marca}", WebUtility.HtmlDecode(await publico.GetStringAsync("/sorteos")));
     }
 
+    [Fact]
+    public async Task El_publico_consulta_papeletas_y_fotos_solo_del_anuncio_vigente()
+    {
+        var carpeta = Path.Combine(Path.GetTempPath(), "lucia-fotos-sorteo-" + Guid.NewGuid().ToString("N"));
+        using var fabrica = new FabricaWeb(fixture.Bd.Cadena, new() { ["FotosSorteos:Carpeta"] = carpeta });
+        using var admin = fabrica.Cliente();
+        using var publico = fabrica.Cliente();
+        await EntrarAsync(admin);
+        var marca = Guid.NewGuid().ToString("N")[..6];
+        var (id, detalle) = await SorteoConPremioAsync(admin, marca);
+        var cliente = await ClienteAsync($"ClientePrivado{marca}", "+34611000031");
+        var hoy = DateTime.Today;
+
+        async Task Publicar(DateTime desde, DateTime hasta) => Assert.Equal(HttpStatusCode.Redirect,
+            (await admin.PostAsync($"/admin/Sorteos/Anunciar/{id}", Formulario(await TokenAsync(admin, detalle),
+                ("TextoAnuncio", "Elige tus papeletas en el salón."), ("TextoAnuncioEn", "Choose your tickets at the salon."),
+                ("DesdeAnuncio", desde.ToString("yyyy-MM-dd")), ("HastaAnuncio", hasta.ToString("yyyy-MM-dd"))))).StatusCode);
+
+        async Task SubirFotos(params HttpContent[] imagenes)
+        {
+            using var formulario = new MultipartFormDataContent();
+            formulario.Add(new StringContent(await TokenAsync(admin, detalle)), "__RequestVerificationToken");
+            foreach (var imagen in imagenes)
+                formulario.Add(imagen, "fotos", "premio.png");
+            using var respuesta = await admin.PostAsync($"/admin/Sorteos/AgregarFotos/{id}", formulario);
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        }
+
+        static HttpContent Foto()
+        {
+            using var mapa = new SkiaSharp.SKBitmap(64, 64);
+            mapa.Erase(SkiaSharp.SKColors.Olive);
+            using var imagen = SkiaSharp.SKImage.FromBitmap(mapa);
+            using var png = imagen.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            return new ByteArrayContent(png.ToArray());
+        }
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/AgregarParticipante/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("clienteId", cliente.ToString(CultureInfo.InvariantCulture)), ("numero", "3")))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/AgregarNumeros/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("numeros", $"105 NombrePrivado{marca}")))).StatusCode);
+
+        await SubirFotos(Foto(), new StringContent("no es una foto"));
+        Assert.Contains("Sube una foto JPG, PNG o WebP válida", WebUtility.HtmlDecode(await admin.GetStringAsync(detalle)));
+        Assert.Empty(Directory.GetFiles(carpeta));
+        await SubirFotos(Foto(), Foto());
+        Assert.Contains("Fotos guardadas.", await admin.GetStringAsync(detalle));
+
+        await Publicar(hoy.AddDays(1), hoy.AddDays(2));
+        await Publicar(hoy, hoy);
+        await using var db = fixture.Bd.Contexto();
+        var sorteoId = int.Parse(id, CultureInfo.InvariantCulture);
+        var anuncios = await db.AnunciosSorteos.Where(a => a.SorteoId == sorteoId).OrderBy(a => a.Desde).Select(a => a.Id).ToListAsync();
+        var fotos = await db.Set<PeluqueriaLucia.Domain.Sorteos.FotoSorteo>().Where(f => f.SorteoId == sorteoId)
+            .OrderBy(f => f.Orden).Select(f => f.Id).ToListAsync();
+        Assert.Equal(2, fotos.Count);
+        var ruta = $"/sorteos/{anuncios[0]}";
+        var fotoPublica = $"{ruta}/foto/{fotos[0]}";
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.GetAsync($"/sorteos/{anuncios[1]}/tablero")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.GetAsync($"/sorteos/{anuncios[1]}/foto/{fotos[0]}")).StatusCode);
+        Assert.False((await publico.PostAsync($"{ruta}/tablero", new StringContent(""))).IsSuccessStatusCode);
+
+        var portada = await publico.GetStringAsync("/sorteos");
+        Assert.Contains($"href=\"{ruta}/tablero\"", portada);
+        Assert.Contains($"src=\"{fotoPublica}\"", portada);
+        var respuesta = await publico.GetAsync($"{ruta}/tablero");
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.True(respuesta.Headers.CacheControl!.NoStore);
+        var tablero = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Contains("Elige tus papeletas en el salón.", tablero);
+        Assert.Contains("Participantes con ficha</dt><dd>1", tablero);
+        Assert.Contains("Papeletas asignadas</dt><dd>2", tablero);
+        Assert.Contains("Papeletas libres</dt><dd>103", tablero);
+        Assert.Contains("class=\"is-ocupada\" id=\"papeleta-3\"", tablero);
+        Assert.Contains("class=\"is-libre\" id=\"papeleta-4\"", tablero);
+        Assert.DoesNotContain("id=\"papeleta-105\"", tablero);
+        Assert.DoesNotContain($"ClientePrivado{marca}", tablero);
+        Assert.DoesNotContain("611000031", tablero);
+        Assert.Contains($"src=\"{ruta}/foto/{fotos[1]}\"", tablero);
+        var paginaDos = WebUtility.HtmlDecode(await publico.GetStringAsync($"/en{ruta}/tablero?pagina=2"));
+        Assert.Contains("Choose your tickets at the salon.", paginaDos);
+        Assert.Contains("class=\"is-ocupada\" id=\"papeleta-105\"", paginaDos);
+        Assert.Contains($"/en{ruta}/tablero?pagina=1", paginaDos);
+        Assert.DoesNotContain($"NombrePrivado{marca}", paginaDos);
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.GetAsync($"{ruta}/tablero?pagina=3")).StatusCode);
+        using var fotoDescargada = await publico.GetAsync(fotoPublica);
+        Assert.Equal(HttpStatusCode.OK, fotoDescargada.StatusCode);
+        Assert.Equal("image/jpeg", fotoDescargada.Content.Headers.ContentType!.MediaType);
+        Assert.True(fotoDescargada.Headers.CacheControl!.NoStore);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/QuitarFoto/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("fotoId", fotos[0].ToString())))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.GetAsync(fotoPublica)).StatusCode);
+        Assert.Contains($"src=\"{ruta}/foto/{fotos[1]}\"", await publico.GetStringAsync("/sorteos"));
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/TerminarAnuncio/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("anuncioId", anuncios[0].ToString(CultureInfo.InvariantCulture))))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.GetAsync($"{ruta}/tablero")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.GetAsync($"{ruta}/foto/{fotos[1]}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/Eliminar/{id}", Formulario(await TokenAsync(admin, detalle)))).StatusCode);
+        Assert.Empty(Directory.GetFiles(carpeta));
+        Directory.Delete(carpeta);
+    }
+
     /// <summary>Un sorteo abierto con un servicio de premio, para las pruebas del tablero y del anuncio.</summary>
     private async Task<(string Id, string Detalle)> SorteoConPremioAsync(HttpClient admin, string marca)
     {

@@ -799,6 +799,12 @@
 .sorteo-numeros { display: grid; gap: 14px; }
 .sorteo-numeros > .btn { justify-self: start; }
 .sorteo-numeros textarea { font-variant-numeric: tabular-nums; }
+.sorteo-fotos-panel, .sorteo-subir-fotos { display: grid; gap: 12px; }
+.sorteo-subir-fotos > .btn { justify-self: start; }
+.sorteo-fotos-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sorteo-fotos-admin img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 12px; background: var(--fill); }
+.sorteo-fotos-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; }
+.sorteo-fotos-pie form { margin: 0; }
 .sorteo-editor {
   position: fixed;
   inset: 0;

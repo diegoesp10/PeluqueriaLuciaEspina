@@ -52,6 +52,44 @@
                 }
             </div>
 
+            <section id="fotos-sorteo" class="section" aria-labelledby="fotos-sorteo-titulo">
+                <div class="section-head"><h2 id="fotos-sorteo-titulo">Fotos del sorteo</h2></div>
+                <div class="card card-pad sorteo-fotos-panel">
+                    @if (Model.Fotos.Count > 0)
+                    {
+                        <ul class="sorteo-fotos-admin">
+                            @for (var i = 0; i < Model.Fotos.Count; i++)
+                            {
+                                var foto = Model.Fotos[i];
+                                <li>
+                                    <a asp-action="Foto" asp-route-id="@s.Id" asp-route-fotoId="@foto">
+                                        <img src="@Url.Action("Foto", new { id = s.Id, fotoId = foto })" alt="Foto @(i + 1) del sorteo" loading="lazy" decoding="async" />
+                                    </a>
+                                    <div class="sorteo-fotos-pie">
+                                        <span class="muted small">@(i == 0 ? "Portada" : $"Foto {i + 1}")</span>
+                                        <form method="post" asp-action="QuitarFoto" asp-route-id="@s.Id" asp-route-fotoId="@foto"
+                                              data-confirmar="La foto dejará de mostrarse en el sorteo." data-confirmar-accion="Quitar foto">
+                                            <button class="btn btn-gray btn-icono" aria-label="Quitar la foto @(i + 1)"><icono nombre="cerrar" tamano="15" /></button>
+                                        </form>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (Model.Fotos.Count < Sorteo.MaximoFotos)
+                    {
+                        <form method="post" asp-action="AgregarFotos" asp-route-id="@s.Id" enctype="multipart/form-data" class="sorteo-subir-fotos">
+                            <div class="field">
+                                <label for="fotos-premio">Añadir fotos de los premios</label>
+                                <input class="input" type="file" name="fotos" id="fotos-premio" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="fotos-premio-pista" />
+                                <p class="field-hint" id="fotos-premio-pista">Hasta @Sorteo.MaximoFotos fotos por sorteo, de 5 MB cada una. La primera será la portada mientras el sorteo esté anunciado.</p>
+                            </div>
+                            <button class="btn btn-primary" type="submit">Subir fotos</button>
+                        </form>
+                    }
+                </div>
+            </section>
+
             <div class="section" id="premios">
                 <div class="section-head">
                     <h2>Premios · @premios.Count</h2>

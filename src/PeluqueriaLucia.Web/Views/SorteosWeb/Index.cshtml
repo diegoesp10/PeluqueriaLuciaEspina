@@ -33,7 +33,17 @@
             {
                 var fecha = a.FechaSorteo.ToString(T["d 'de' MMMM 'a las' HH:mm"], cultura);
                 <article class="sorteo-publico @(a.Realizado ? "is-realizado" : "")" id="sorteo-@a.SorteoId">
-                    <span class="sorteo-sello" aria-hidden="true"><icono nombre="regalo" tamano="30" /></span>
+                    @if (a.FotoPortada is { } foto)
+                    {
+                        <a class="sorteo-foto-portada" asp-action="Tablero" asp-route-anuncioId="@a.AnuncioId" asp-fragment="fotos-sorteo"
+                           aria-label="@T.F("Ver fotos de {0}", a.TituloEnIdioma(ingles))">
+                            <img src="@Url.Action("Foto", new { anuncioId = a.AnuncioId, fotoId = foto })" alt="@T["Foto de los premios"]" loading="lazy" decoding="async" />
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="sorteo-sello" aria-hidden="true"><icono nombre="regalo" tamano="30" /></span>
+                    }
                     <p class="etiqueta">@(a.Realizado ? T["SORTEO REALIZADO"] : T["SE SORTEA"])</p>
                     <h2>@a.TituloEnIdioma(ingles)</h2>
                     @if (a.Premios.Count > 0)
@@ -61,6 +71,10 @@
                     {
                         <p class="sorteo-publico-ganador"><icono nombre="estrella" tamano="16" /> @T["¡Ya tenemos ganador! El salón se pone en contacto directamente con quien ha ganado."]</p>
                     }
+                    <a class="btn btn-gray sorteo-consultar" asp-action="Tablero" asp-route-anuncioId="@a.AnuncioId"
+                       aria-label="@T.F("Consultar tablero de {0}", a.TituloEnIdioma(ingles))">
+                        <icono nombre="cuadricula" tamano="18" /> @T["Consultar tablero"]
+                    </a>
                 </article>
             }
         </div>

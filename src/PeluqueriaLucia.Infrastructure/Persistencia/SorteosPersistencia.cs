@@ -46,8 +46,20 @@ internal sealed class SorteoConfiguracion : IEntityTypeConfiguration<Sorteo>
         builder.Navigation(s => s.Extracciones).HasField("_extracciones").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(s => s.Anuncios).WithOne(a => a.Sorteo).HasForeignKey(a => a.SorteoId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(s => s.Anuncios).HasField("_anuncios").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(s => s.Fotos).WithOne().HasForeignKey(f => f.SorteoId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(s => s.Fotos).HasField("_fotos").UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasIndex(s => new { s.Estado, s.FechaSorteo });
+    }
+}
+
+internal sealed class FotoSorteoConfiguracion : IEntityTypeConfiguration<FotoSorteo>
+{
+    public void Configure(EntityTypeBuilder<FotoSorteo> builder)
+    {
+        builder.ToTable("FotosSorteos");
+        builder.Property(f => f.Id).ValueGeneratedNever();
+        builder.HasIndex(f => new { f.SorteoId, f.Orden }).IsUnique();
     }
 }
 
@@ -152,6 +164,14 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
         .Include(s => s.Participantes.OrderByDescending(p => p.Numero).Take(1))
         .AsSingleQuery().SingleOrDefaultAsync(s => s.Id == id, ct);
 
+    public Task<Sorteo?> ObtenerConFotosAsync(int id, CancellationToken ct) => db.Sorteos.Include(s => s.Fotos).SingleOrDefaultAsync(s => s.Id == id, ct);
+
+    public async Task<IReadOnlyList<Guid>> FotosAsync(int id, CancellationToken ct) => await db.Set<FotoSorteo>()
+        .Where(f => f.SorteoId == id).OrderBy(f => f.Orden).Select(f => f.Id).ToListAsync(ct);
+
+    public Task<bool> TieneFotoAsync(int id, Guid fotoId, CancellationToken ct) => db.Set<FotoSorteo>()
+        .AnyAsync(f => f.SorteoId == id && f.Id == fotoId, ct);
+
     public async Task<IReadOnlyList<Sorteo>> ListarAsync(bool historial, CancellationToken ct) =>
         historial
             ? await Completos.AsNoTracking().Where(s => s.Estado != EstadoSorteo.Abierto).OrderByDescending(s => s.ActualizadoEn).ThenByDescending(s => s.Id).ToListAsync(ct)
@@ -160,16 +180,37 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
     public async Task<IReadOnlyList<Sorteo>> AbiertosConProductoSorteoAsync(int productoSorteoId, CancellationToken ct) =>
         await Completos.Where(s => s.Estado == EstadoSorteo.Abierto && s.Premios.Any(p => p.ProductoSorteoId == productoSorteoId)).ToListAsync(ct);
 
+    private IQueryable<AnuncioSorteo> AnunciosVisibles(DateOnly dia) => db.AnunciosSorteos.AsNoTracking()
+        .Where(a => a.Desde <= dia && a.Hasta >= dia && a.Sorteo!.Estado != EstadoSorteo.Cancelado);
+
     public async Task<IReadOnlyList<AnuncioPublico>> AnunciosVisiblesAsync(DateOnly dia, CancellationToken ct) =>
-        await db.AnunciosSorteos.AsNoTracking()
-            .Where(a => a.Desde <= dia && a.Hasta >= dia && a.Sorteo!.Estado != EstadoSorteo.Cancelado)
+        await AnunciosVisibles(dia)
             .OrderBy(a => a.Sorteo!.FechaSorteo).ThenBy(a => a.Id)
             .Select(a => new AnuncioPublico(a.Id, a.SorteoId, a.Sorteo!.Titulo, a.Sorteo.TituloEn, a.Sorteo.Descripcion, a.Sorteo.DescripcionEn,
                 a.Sorteo.Premios.OrderBy(p => p.Id)
                     .Select(p => new PremioPublico(p.Tipo, p.Nombre, p.NombreEn, p.Descripcion, p.DescripcionEn, p.Cantidad)).ToList(),
-                a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado, a.Texto, a.TextoEn, a.Hasta))
+                a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado, a.Texto, a.TextoEn, a.Hasta,
+                a.Sorteo.Fotos.OrderBy(f => f.Orden).Select(f => (Guid?)f.Id).FirstOrDefault()))
             .AsSplitQuery()
             .ToListAsync(ct);
+
+    public Task<TableroSorteoPublico?> TableroAnunciadoAsync(int anuncioId, DateOnly dia, int pagina, CancellationToken ct)
+    {
+        var desde = (pagina - 1) * TableroSorteoPublico.PapeletasPorPagina + 1;
+        var hasta = desde + TableroSorteoPublico.PapeletasPorPagina - 1;
+        return AnunciosVisibles(dia).Where(a => a.Id == anuncioId)
+            .Select(a => new TableroSorteoPublico(a.Id, a.SorteoId, a.Sorteo!.Titulo, a.Sorteo.TituloEn, a.Texto, a.TextoEn,
+                a.Sorteo.Descripcion, a.Sorteo.DescripcionEn, a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado,
+                a.Sorteo.NumerosHasta, a.Sorteo.Participantes.Max(p => (int?)p.Numero) ?? 0, a.Sorteo.Participantes.Count,
+                a.Sorteo.Participantes.Where(p => p.ClienteId != null).Select(p => p.ClienteId).Distinct().Count(),
+                a.Sorteo.Participantes.Count(p => p.ClienteId == null), pagina,
+                a.Sorteo.Participantes.Where(p => p.Numero >= desde && p.Numero <= hasta).OrderBy(p => p.Numero).Select(p => p.Numero).ToList(),
+                a.Sorteo.Fotos.OrderBy(f => f.Orden).Select(f => f.Id).ToList()))
+            .AsSplitQuery().SingleOrDefaultAsync(ct);
+    }
+
+    public Task<bool> FotoAnunciadaAsync(int anuncioId, Guid fotoId, DateOnly dia, CancellationToken ct) => AnunciosVisibles(dia)
+        .AnyAsync(a => a.Id == anuncioId && a.Sorteo!.Fotos.Any(f => f.Id == fotoId), ct);
 
     public async Task<IReadOnlyList<Cliente>> ClientesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
         await db.Clientes.Where(c => ids.Contains(c.Id)).ToListAsync(ct);

@@ -494,7 +494,8 @@ public sealed class SorteosTests : IAsyncLifetime
     {
         var db = _bd.Contexto();
         return new SorteosService(new SorteoRepositorio(db), new ServicioRepositorio(db), new ProductoRepositorio(db), new ProductoSorteoRepositorio(db), db,
-            new AzarFijo(this), _correo, new WhatsAppManual(), TimeProvider.System);
+            new AzarFijo(this), _correo, new WhatsAppManual(),
+            new FotosSorteos(Options.Create(new OpcionesFotosSorteos { Carpeta = _carpeta }), NullLogger<FotosSorteos>.Instance), TimeProvider.System);
     }
 
     private ProductosSorteoService ProductosSorteo()

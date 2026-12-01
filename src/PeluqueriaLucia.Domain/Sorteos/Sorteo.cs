@@ -77,6 +77,7 @@ public sealed class Sorteo
     public const int LongitudMotivo = 300;
     public const int MaximoParticipantes = 5000;
     public const int MaximoPremios = 20;
+    public const int MaximoFotos = 5;
 
     /// <summary>El número más alto que puede llevar un participante.</summary>
     public const int NumeroMaximo = 99999;
@@ -85,6 +86,7 @@ public sealed class Sorteo
     private readonly List<ExtraccionSorteo> _extracciones = [];
     private readonly List<AnuncioSorteo> _anuncios = [];
     private readonly List<PremioSorteo> _premios = [];
+    private readonly List<FotoSorteo> _fotos = [];
 
     private Sorteo()
     {
@@ -124,6 +126,32 @@ public sealed class Sorteo
     public IReadOnlyList<PremioSorteo> Premios => [.. _premios.OrderBy(p => p.Id == 0).ThenBy(p => p.Id)];
 
     public IReadOnlyList<ParticipanteSorteo> Participantes => _participantes;
+
+    public IReadOnlyList<FotoSorteo> Fotos => _fotos;
+
+    public void ComprobarCabidaFotos(int cantidad)
+    {
+        if (cantidad < 1)
+            throw new ReglaDeNegocioException("Selecciona al menos una foto.", "Fotos");
+        if (_fotos.Count + cantidad > MaximoFotos)
+            throw new ReglaDeNegocioException($"Puedes guardar hasta {MaximoFotos} fotos por sorteo.", "Fotos");
+    }
+
+    public void AgregarFotos(IReadOnlyCollection<Guid> ids, DateTime ahora)
+    {
+        ComprobarCabidaFotos(ids.Count);
+        var orden = _fotos.Count == 0 ? 0 : _fotos.Max(f => f.Orden) + 1;
+        foreach (var id in ids)
+            _fotos.Add(new FotoSorteo(id, orden++));
+        ActualizadoEn = ahora;
+    }
+
+    public void QuitarFoto(Guid id, DateTime ahora)
+    {
+        var foto = _fotos.FirstOrDefault(f => f.Id == id) ?? throw new ReglaDeNegocioException("La foto ya no está en este sorteo.", "Fotos");
+        _fotos.Remove(foto);
+        ActualizadoEn = ahora;
+    }
 
     /// <summary>Todas las extracciones, de la primera a la última.</summary>
     public IReadOnlyList<ExtraccionSorteo> Extracciones => [.. _extracciones.OrderBy(e => e.Fecha).ThenBy(e => e.Id)];
