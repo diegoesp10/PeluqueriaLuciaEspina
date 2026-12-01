@@ -3,6 +3,7 @@
 @using PeluqueriaLucia.Web.Models
 @section Scripts {
     <script src="~/js/agenda-navegacion.js" asp-append-version="true"></script>
+    <script src="~/js/agenda-revision-contactos.js" asp-append-version="true"></script>
 }
 @{
     ViewData["Title"] = "Agenda de citas";
@@ -19,9 +20,50 @@
 </header>
 
 @if (nuevos.Count > 0) { <section class="agenda-avisos"><h2>@nuevos.Count fichas pendientes de completar</h2><p>Clientes creados al aceptar su cita. Completa sus datos antes de registrar la visita.</p><div class="agenda-botones">@foreach (var cliente in nuevos) { <a class="btn btn-gray" href="/admin/clientes/Detalle/@cliente.Id">@cliente.NombreCompleto · Completar ficha</a> }</div></section> }
-@if (conflictos.Count > 0) { <section class="agenda-avisos"><h2>Contactos que necesitan revisión</h2><p>Una coincidencia parcial no permite identificar automáticamente al cliente. Revisa las fichas en Clientes y verifica personalmente el teléfono y el correo antes de vincular.</p>
-@foreach (var reserva in conflictos) { <article class="card"><h3>@reserva.Nombre</h3><p>@reserva.Telefono · @reserva.Correo · @reserva.Inicio.ToString("dd/MM/yyyy HH:mm")</p><form method="post" action="/admin/agenda/vincular-cliente">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@reserva.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(reserva.Version)" /><div class="agenda-gestion"><label>Ficha<select name="clienteId" required>@foreach (var c in candidatos.GetValueOrDefault(reserva.Id, [])) { <option value="@c.Id">@c.NombreCompleto · @c.Telefono · @c.Email</option> }</select></label></div><label class="agenda-consentimiento"><input type="checkbox" name="contactoVerificado" value="true" /> He verificado personalmente el teléfono y el correo con el cliente.</label><div class="agenda-botones"><button class="btn btn-primary">Vincular a esta ficha</button></div></form></article> }
-</section> }
+@if (conflictos.Count > 0)
+{
+    <div data-revision-contactos>
+        <section class="agenda-avisos" data-avisos-activos>
+            <h2>Contactos que necesitan revisión</h2>
+            <p>Revisa las fichas en Clientes y verifica personalmente el teléfono y el correo antes de vincular.</p>
+            @foreach (var reserva in conflictos)
+            {
+                <article class="card" data-aviso-contacto="@reserva.Id">
+                    <h3>@reserva.Nombre</h3>
+                    <p>@reserva.Telefono · @reserva.Correo · @reserva.Inicio.ToString("dd/MM/yyyy HH:mm")</p>
+                    <form method="post" action="/admin/agenda/vincular-cliente">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@reserva.Id" />
+                        <input type="hidden" name="version" value="@Convert.ToBase64String(reserva.Version)" />
+                        <input type="hidden" name="dia" value="@dia" />
+                        <input type="hidden" name="estado" value="@Model.Filtro" />
+                        <div class="agenda-gestion agenda-revision-ficha">
+                            <label>Ficha
+                                <select name="clienteId" required>
+                                    @foreach (var c in candidatos.GetValueOrDefault(reserva.Id, []))
+                                    {
+                                        <option value="@c.Id">@c.NombreCompleto · @c.Telefono · @c.Email</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <label class="agenda-consentimiento">
+                            <input type="checkbox" name="contactoVerificado" value="true" required />
+                            He verificado personalmente el teléfono y el correo con el cliente.
+                        </label>
+                        <div class="agenda-botones">
+                            <button class="btn btn-primary">Vincular a esta ficha</button>
+                            <button class="btn btn-gray" type="button" data-ignorar-aviso hidden>Ignorar aviso</button>
+                        </div>
+                    </form>
+                </article>
+            }
+        </section>
+        <details class="agenda-avisos-ignorados" data-avisos-ignorados hidden>
+            <summary>Avisos ignorados</summary>
+        </details>
+    </div>
+}
 
 <div class="calendario-panel">
     <section class="card calendario-tarjeta" aria-label="Calendario del mes">

@@ -12,6 +12,9 @@ using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using PeluqueriaLucia.Web.Seguridad;
 using PeluqueriaLucia.Application.Seguridad;
+using PeluqueriaLucia.Domain.Agenda;
+using PeluqueriaLucia.Domain.Clientes;
+using PeluqueriaLucia.Domain.Comun;
 using PeluqueriaLucia.Infrastructure.Persistencia;
 using PeluqueriaLucia.Tests.Integracion;
 
@@ -118,6 +121,53 @@ public sealed class SeguridadWebTests(SeguridadWebFixture fixture) : IClassFixtu
         using var estado = System.Text.Json.JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
         Assert.Single(estado.RootElement.EnumerateObject());
         return estado.RootElement.GetProperty("sesionId").GetGuid();
+    }
+
+    [Fact]
+    public async Task Vincular_una_cita_confirmada_requiere_verificacion_y_quita_su_aviso()
+    {
+        using var cliente = fixture.Fabrica.Cliente();
+        Assert.Equal(HttpStatusCode.Redirect, (await EntrarAsync(cliente)).StatusCode);
+        await using var db = fixture.Bd.Contexto();
+        var inicio = DateTime.Today.AddDays(40).AddHours(10);
+        var ficha = Cliente.Crear("Lola", "Agenda", "lola@example.test", "698765432", Sexo.Mujer, DateTime.UtcNow);
+        var cita = new ReservaCita
+        {
+            Id = Guid.NewGuid(), SolicitudId = Guid.NewGuid(), Origen = OrigenCita.Web,
+            Nombre = "Lola", Telefono = "+34698765432", Correo = "otro@example.test",
+            Inicio = inicio, Fin = inicio.AddMinutes(30), Estado = EstadoCita.Confirmada,
+            TelefonoValidado = true, PendienteVinculacion = true
+        };
+        db.AddRange(ficha, cita);
+        await db.SaveChangesAsync();
+        var dia = inicio.ToString("yyyy-MM-dd");
+        var agenda = $"/admin/agenda?dia={dia}&estado=Todas";
+        var aviso = $"data-aviso-contacto=\"{cita.Id}\"";
+        var pagina = WebUtility.HtmlDecode(await cliente.GetStringAsync(agenda));
+        Assert.Contains(aviso, pagina);
+        Assert.Contains("name=\"contactoVerificado\" value=\"true\" required", pagina);
+        Assert.Contains("Ignorar aviso", pagina);
+
+        var formulario = new Dictionary<string, string>
+        {
+            ["id"] = cita.Id.ToString(), ["version"] = Convert.ToBase64String(cita.Version),
+            ["clienteId"] = ficha.Id.ToString(), ["dia"] = dia, ["estado"] = "Todas",
+            ["__RequestVerificationToken"] = await TokenAsync(cliente, agenda)
+        };
+        var sinVerificar = await cliente.PostAsync("/admin/agenda/vincular-cliente", new FormUrlEncodedContent(formulario));
+        Assert.Equal(HttpStatusCode.Redirect, sinVerificar.StatusCode);
+        Assert.Contains(aviso, await cliente.GetStringAsync(sinVerificar.Headers.Location!));
+
+        formulario["contactoVerificado"] = "true";
+        var respuesta = await cliente.PostAsync("/admin/agenda/vincular-cliente", new FormUrlEncodedContent(formulario));
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        var destino = respuesta.Headers.Location!.ToString();
+        Assert.Contains($"dia={dia}", destino);
+        Assert.Contains("estado=Todas", destino);
+        var vinculada = WebUtility.HtmlDecode(await cliente.GetStringAsync(destino));
+        Assert.DoesNotContain(aviso, vinculada);
+        Assert.Contains("Cita vinculada a la ficha revisada.", vinculada);
+        Assert.Contains($"/admin/clientes/Detalle/{ficha.Id}", vinculada);
     }
 
     [Fact]

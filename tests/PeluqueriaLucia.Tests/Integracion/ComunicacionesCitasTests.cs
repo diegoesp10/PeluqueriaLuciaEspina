@@ -123,21 +123,37 @@ public sealed class ComunicacionesCitasTests
         Assert.Single(await db.Clientes.AsNoTracking().ToListAsync());
         var ids = await db.ReservasCitas.AsNoTracking().Select(x=>x.ClienteId).ToListAsync(); Assert.NotNull(ids[0]); Assert.Equal(ids[0],ids[1]);
     }
-    [Fact]
-    public async Task Coincidencia_parcial_confirma_sin_duplicar_y_requiere_revision_administrativa()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Coincidencia_parcial_confirma_sin_duplicar_y_requiere_revision_administrativa(bool confirmarDirecto)
     {
         await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
         var existente = PeluqueriaLucia.Domain.Clientes.Cliente.Crear("Otra", "Persona", "otro@example.test", "612345678", PeluqueriaLucia.Domain.Comun.Sexo.Otro, DateTime.UtcNow);
         db.Add(existente); await db.SaveChangesAsync(); var clienteId = existente.Id;
         var (id, token) = await c.ProponerAsync(CanalConfirmacion.WhatsApp);
-        Assert.True((await c.Comunicaciones.AceptarAsync(token, default)).Exito);
+        var admin = await db.Administradores.AsNoTracking().SingleAsync();
+        if (confirmarDirecto)
+        {
+            var propuesta = await db.ReservasCitas.AsNoTracking().SingleAsync();
+            var confirmacion = await c.Agenda.GestionarAsync(new(id, Convert.ToBase64String(propuesta.Version),
+                EstadoCita.Confirmada, 30, true, null, admin.Id, ConfirmarDirecto: true), default);
+            Assert.True(confirmacion.Exito, confirmacion.Error?.Mensaje);
+        }
+        else
+        {
+            Assert.True((await c.Comunicaciones.AceptarAsync(token, default)).Exito);
+        }
         var r = await db.ReservasCitas.AsNoTracking().SingleAsync();
         Assert.Equal(EstadoCita.Confirmada, r.Estado); Assert.Null(r.ClienteId); Assert.True(r.PendienteVinculacion); Assert.Single(await db.Clientes.ToListAsync());
+        Assert.Equal(!confirmarDirecto, r.AceptadaUtc.HasValue);
         var servicio = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj);
-        var admin = await db.Administradores.AsNoTracking().SingleAsync();
         Assert.False((await servicio.ResolverAsync(id,Convert.ToBase64String(r.Version),clienteId,false,admin.Id,default)).Exito);
         Assert.True((await servicio.ResolverAsync(id,Convert.ToBase64String(r.Version),clienteId,true,admin.Id,default)).Exito);
-        Assert.Equal(clienteId,(await db.ReservasCitas.AsNoTracking().SingleAsync()).ClienteId);
+        var vinculada = await db.ReservasCitas.AsNoTracking().SingleAsync();
+        Assert.Equal(clienteId, vinculada.ClienteId);
+        Assert.False(vinculada.PendienteVinculacion);
+        Assert.Equal(r.AceptadaUtc, vinculada.AceptadaUtc);
     }
     [Fact]
     public async Task Falta_solo_despues_de_cita_sin_duplicados_y_correccion_con_auditoria()
