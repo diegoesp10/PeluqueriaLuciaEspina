@@ -46,6 +46,17 @@ test('el panel valida contra el servidor usando cookie y sin cachear; no entrega
   assert.equal(p.almacen.length, 0);
 });
 
+test('comprobar una navegación recién servida no oculta el panel mientras responde', async () => {
+  let responder;
+  const p = panel({ fetch: () => new Promise(resolve => { responder = resolve; }) });
+  assert.equal(p.peticiones.length, 1);
+  assert.equal(p.bloqueado(), false);
+
+  responder(respuesta());
+  await terminar();
+  assert.equal(p.bloqueado(), false);
+});
+
 test('una sesión ausente o revocada expulsa al acceso y oculta todo el panel', async () => {
   for (const codigo of [401, 403]) {
     const p = panel({ fetch: async () => respuesta(codigo) });

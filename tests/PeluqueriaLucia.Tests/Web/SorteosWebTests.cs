@@ -67,6 +67,8 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         var conParticipantes = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle));
         Assert.Contains("Participantes · 2", conParticipantes);
         Assert.Contains($"Ana{marca} Pérez", conParticipantes);
+        Assert.Contains("data-confirmar-accion=\"Proceder con el sorteo\"", conParticipantes);
+        Assert.Contains("data-confirmar-primario", conParticipantes);
 
         var anuncio = await admin.PostAsync($"/admin/Sorteos/Anunciar/{id}", Formulario(await TokenAsync(admin, detalle),
             ("TextoAnuncio", $"Participa con tu visita {marca}"), ("TextoAnuncioEn", $"Join with your visit {marca}"),
@@ -98,8 +100,16 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         var revelado = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle));
         Assert.Contains("¡Tenemos ganador!", revelado);
         Assert.Contains("data-revelar=\"true\"", revelado);
+        Assert.Contains("data-sorteo-presentacion", revelado);
+        Assert.Contains("Extracción del sorteo", revelado);
+        Assert.Contains("¿Cómo quieres avisarle?", revelado);
+        Assert.Contains("Abrir WhatsApp", revelado);
+        Assert.Contains("Copiar mensaje", revelado);
         Assert.Contains("Al azar entre 2 participantes", revelado);
-        Assert.Contains("data-revelar=\"false\"", WebUtility.HtmlDecode(await admin.GetStringAsync(detalle)));
+        var consultado = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle));
+        Assert.Contains("data-revelar=\"false\"", consultado);
+        Assert.DoesNotContain("data-sorteo-presentacion", consultado);
+        Assert.Contains("¿Cómo quieres avisarle?", consultado);
 
         // WhatsApp: se anota el aviso y se abre la conversación con el mensaje
         var whatsApp = await admin.PostAsync($"/admin/Sorteos/AvisarWhatsApp/{id}", Formulario(await TokenAsync(admin, detalle),
@@ -235,10 +245,12 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
             ("numero", "70"), ("motivo", "Ganó en Instagram")))).StatusCode);
         var ganador = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle));
         Assert.Contains("Ganador elegido. Ya puedes avisarle.", ganador);
-        Assert.Contains("<h2>Nº 70 · María López Gil</h2>", ganador);
+        Assert.Contains("<h2 tabindex=\"-1\">Nº 70 · María López Gil</h2>", ganador);
         Assert.Contains("avísale por tu cuenta", ganador);
         Assert.Contains("¡Enhorabuena, María López Gil! Has ganado", ganador);
         Assert.Contains("Sin ficha: avísale por tu cuenta", ganador);
+        Assert.Contains("Copiar mensaje", ganador);
+        Assert.DoesNotContain("Abrir WhatsApp", ganador);
     }
 
     [Fact]
@@ -316,6 +328,30 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         Assert.Equal(HttpStatusCode.UnprocessableEntity, repetidoParcial.StatusCode);
         using var error = System.Text.Json.JsonDocument.Parse(await repetidoParcial.Content.ReadAsStringAsync());
         Assert.Equal("El número 91 ya lo tiene alguien.", error.RootElement.GetProperty("mensaje").GetString());
+
+        using var ultimaOcupada = await GuardarParcial("ApuntarNumero", ("numero", "99"), ("nombre", "Elena"));
+        Assert.Equal(HttpStatusCode.OK, ultimaOcupada.StatusCode);
+        using var ampliado = await GuardarParcial("Talonario", ("hasta", "101"));
+        Assert.Equal(HttpStatusCode.OK, ampliado.StatusCode);
+        var talonarioAmpliado = await ampliado.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"n-101\"", talonarioAmpliado);
+        Assert.Contains("data-hasta=\"101\"", talonarioAmpliado);
+
+        using var reducido = await GuardarParcial("Talonario", ("hasta", "100"));
+        Assert.Equal(HttpStatusCode.OK, reducido.StatusCode);
+        var talonarioReducido = await reducido.Content.ReadAsStringAsync();
+        Assert.Contains("data-hasta=\"100\"", talonarioReducido);
+        Assert.DoesNotContain("id=\"n-101\"", talonarioReducido);
+
+        using var bloqueado = await GuardarParcial("Talonario", ("hasta", "95"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bloqueado.StatusCode);
+        using var errorTalonario = System.Text.Json.JsonDocument.Parse(await bloqueado.Content.ReadAsStringAsync());
+        Assert.Equal("hasta", errorTalonario.RootElement.GetProperty("campo").GetString());
+        Assert.Contains("La papeleta 99 está ocupada", errorTalonario.RootElement.GetProperty("mensaje").GetString());
+        var persistido = await admin.GetStringAsync(tablero);
+        Assert.Contains("data-hasta=\"100\"", persistido);
+        Assert.Contains("id=\"n-99\"", persistido);
+        Assert.DoesNotContain("id=\"n-101\"", persistido);
     }
 
     [Fact]

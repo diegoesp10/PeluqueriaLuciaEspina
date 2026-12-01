@@ -154,7 +154,9 @@
       evento.preventDefault();
       dialogo.querySelector('#dialogo-titulo').textContent = origen.dataset.confirmarTitulo ?? '¿Seguro?';
       dialogo.querySelector('#dialogo-texto').textContent = origen.dataset.confirmar;
-      dialogo.querySelector('#dialogo-aceptar').textContent = origen.dataset.confirmarAccion ?? 'Eliminar';
+      const aceptar = dialogo.querySelector('#dialogo-aceptar');
+      aceptar.textContent = origen.dataset.confirmarAccion ?? 'Eliminar';
+      aceptar.classList.toggle('is-destructive', !origen.hasAttribute('data-confirmar-primario'));
       dialogo.returnValue = '';
       dialogo.showModal();
       dialogo.addEventListener(

@@ -108,15 +108,21 @@
 
   // El mismo POST sirve con y sin JavaScript. Con JavaScript devuelve solo el contenido que ha cambiado.
   for (const formulario of document.querySelectorAll('[data-tablero-talonario], [data-tablero-apuntar]')) {
+    const boton = formulario.querySelector('[type="submit"]');
+    const mensaje = formulario.querySelector('[data-tablero-mensaje]');
+    const hasta = formulario.elements.hasta;
+    hasta?.addEventListener('input', () => {
+      hasta.removeAttribute('aria-invalid');
+      mensaje.textContent = '';
+    });
     formulario.addEventListener('submit', async (evento) => {
       if (evento.defaultPrevented || !window.fetch) return;
       evento.preventDefault();
       if (guardando) return;
       guardando = formulario;
       const datos = new FormData(formulario);
-      const boton = formulario.querySelector('[type="submit"]');
-      const mensaje = formulario.querySelector('[data-tablero-mensaje]');
       mensaje.textContent = '';
+      if (hasta) hasta.readOnly = true;
       boton.disabled = true;
       boton.classList.add('is-cargando');
       boton.setAttribute('aria-busy', 'true');
@@ -131,8 +137,10 @@
           return;
         }
         if (respuesta.status === 422) {
+          const error = await respuesta.json();
           mensaje.classList.add('field-validation-error');
-          mensaje.textContent = (await respuesta.json()).mensaje;
+          mensaje.textContent = error.mensaje;
+          if (hasta && error.campo === 'hasta') hasta.setAttribute('aria-invalid', 'true');
           return;
         }
         if (!respuesta.ok) throw new Error('No se pudo leer el tablero.');
@@ -157,6 +165,8 @@
           const foco = resaltar(id) ? document.getElementById(id) : buscar();
           foco?.focus({ preventScroll: true });
         } else {
+          hasta.value = actualizado.dataset.hasta ?? '';
+          hasta.removeAttribute('aria-invalid');
           mensaje.classList.remove('field-validation-error');
           mensaje.textContent = actualizado.dataset.mensaje;
         }
@@ -165,6 +175,7 @@
         mensaje.textContent = 'No se pudo confirmar el guardado. Recarga el tablero para comprobar el resultado.';
       } finally {
         guardando = null;
+        if (hasta) hasta.readOnly = false;
         boton.disabled = false;
         boton.classList.remove('is-cargando');
         boton.removeAttribute('aria-busy');
