@@ -1,0 +1,182 @@
+/* Galería de resultados: tarjetas y fotos del panel, y galería pública con el comparador de antes y después y el visor.
+   Las fotos llevan encima un velo oscuro fijo (no cambia con el tema) para que las etiquetas se lean sobre cualquier foto. */
+:root {
+  --galeria-velo: rgb(14 8 26 / .62);
+  --galeria-visor: rgb(14 8 26 / .96);
+  --galeria-visor-lienzo: rgb(14 8 26);
+  --galeria-boton: rgb(247 245 251 / .14);
+  --galeria-boton-hover: rgb(247 245 251 / .24);
+  --galeria-sombra: 0 2px 10px rgb(14 8 26 / .35);
+}
+
+/* ── Panel: tarjetas de trabajos (listado y ficha del cliente) ────────────── */
+
+.galeria-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.galeria-tarjeta { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow);
+  color: inherit; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.galeria-tarjeta:hover { transform: translateY(-2px); }
+.galeria-tarjeta:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.galeria-tarjeta-foto { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: var(--fill); color: var(--label-3); }
+.galeria-tarjeta-foto img { width: 100%; height: 100%; object-fit: cover; }
+.galeria-tarjeta-foto.is-pareja { grid-template-columns: 1fr 1fr; gap: 2px; }
+.galeria-tarjeta-momento { position: absolute; bottom: 8px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--galeria-velo); color: var(--cream);
+  font-size: 11px; font-weight: 600; }
+.galeria-tarjeta-momento.is-antes { left: 8px; }
+.galeria-tarjeta-momento.is-despues { right: 8px; }
+.galeria-tarjeta-texto { display: grid; gap: 6px; padding: 14px 16px 16px; }
+.galeria-tarjeta-texto .pill { justify-self: start; }
+.galeria-tarjeta-texto strong { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* ── Panel: detalle del trabajo ────────────────────────────────────────────── */
+
+.galeria-estado { display: grid; gap: 12px; }
+.galeria-estado p { margin: 0; }
+.galeria-estado .acciones { margin: 4px 0 0; }
+
+.galeria-fotos-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.galeria-foto-admin { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: var(--card-shadow);
+  scroll-margin-top: 90px; }
+.galeria-foto-admin-imagen { position: relative; display: block; background: var(--fill); }
+.galeria-foto-admin-imagen img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; transition: opacity .2s; }
+.galeria-foto-admin-imagen .pill { position: absolute; top: 10px; left: 10px; box-shadow: var(--galeria-sombra); background: var(--surface); }
+.galeria-foto-admin-imagen .galeria-foto-oculta { top: auto; bottom: 10px; }
+.galeria-foto-admin.is-oculta img { opacity: .45; }
+.galeria-foto-admin-acciones { display: grid; gap: 8px; padding: 10px; }
+.galeria-foto-momento { display: flex; gap: 6px; margin: 0; }
+.galeria-foto-momento .input { flex: 1; min-height: 44px; }
+.galeria-foto-botones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.galeria-foto-botones form { margin: 0; }
+.galeria-foto-botones .btn-icono { width: 100%; min-height: 44px; border-radius: 12px; }
+
+/* ── Panel: subida de fotos ───────────────────────────────────────────────── */
+
+.galeria-subir { display: grid; gap: 12px; margin-top: 20px; }
+.galeria-subir .field-hint, .galeria-subir .field-validation-error { margin: 0; }
+.galeria-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.galeria-grupo { display: grid; align-content: start; gap: 8px; margin: 0; }
+.galeria-previas { display: flex; flex-wrap: wrap; gap: 8px; }
+.galeria-previas img { width: 64px; height: 64px; border-radius: var(--r-sm); object-fit: cover; background: var(--fill); }
+
+/* ── Web: cabecera, filtro y rejilla ──────────────────────────────────────── */
+
+.galeria-portada { padding-bottom: 20px; }
+.galeria-portada .intro { max-width: 640px; }
+.galeria-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 32px; }
+.galeria-filtro > a { min-height: 44px; padding-inline: 20px; }
+
+.galeria-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 28px; align-items: start; }
+.galeria-trabajo { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); }
+.galeria-trabajo-foto { position: relative; display: block; overflow: hidden; background: var(--fill); }
+.galeria-trabajo-foto img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; transition: transform .6s var(--ease); }
+.galeria-trabajo-foto:hover img { transform: scale(1.03); }
+.galeria-trabajo-foto:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.galeria-contador { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+  border-radius: var(--r-pill); background: var(--galeria-velo); color: var(--cream); font-size: 13px; font-weight: 600; }
+
+.galeria-trabajo-texto { display: grid; gap: 8px; padding: 22px 24px 24px; }
+.galeria-trabajo-texto p { margin: 0; }
+.galeria-trabajo-texto .etiqueta { color: var(--accent); }
+.sitio-publico .galeria-trabajo-texto h3 { margin: 0; font: 400 clamp(1.4rem, 2vw, 1.65rem)/1.2 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.galeria-trabajo-servicio { display: flex; align-items: center; gap: 6px; color: var(--label-2); font-size: 14px; }
+.galeria-trabajo-servicio svg { flex: none; color: var(--accent); }
+.galeria-trabajo-descripcion { color: var(--label-2); font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+.galeria-ver { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 44px; }
+
+.galeria-vacia { display: grid; justify-items: center; gap: 16px; padding: 48px 24px; text-align: center; border-radius: var(--r-card);
+  background: var(--surface); box-shadow: var(--card-shadow); }
+.galeria-vacia p { margin: 0; max-width: 420px; }
+.galeria-publica .pager { margin-top: 36px; }
+
+/* ── Web: «Sobre las fotos», el botón de información y su hoja (como la de «Cómo participar» de los sorteos) ── */
+.galeria-info-boton { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--fill); color: var(--accent); cursor: pointer; transition: background .2s; }
+.galeria-info-boton:hover { background: var(--fill-2); }
+.galeria-info { width: min(460px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 28px;
+  background: var(--surface); color: var(--label); box-shadow: var(--glass-shadow); }
+.galeria-info[open] { animation: pop-in .28s var(--ease); }
+.galeria-info::backdrop { background: rgb(14 8 26 / .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html:has(.galeria-info:modal) { overflow: hidden; }
+/* El relleno va dentro: así un clic en el propio <dialog> es un clic en el fondo, que la cierra */
+.galeria-info-contenido { display: grid; gap: 16px; padding: 24px 24px 28px; }
+.galeria-info-cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.galeria-info-sello { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff;
+  background: linear-gradient(135deg, var(--pink), var(--accent)); box-shadow: 0 10px 22px -12px var(--accent); }
+.galeria-info h2 { margin: 0; font: 400 clamp(1.35rem, 4vw, 1.6rem)/1.15 var(--font-display); letter-spacing: -.02em; }
+.galeria-info-cabecera form { margin: 0; }
+.galeria-info-cerrar { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--fill); color: var(--label-2); cursor: pointer; transition: background .2s; }
+.galeria-info-cerrar:hover { background: var(--fill-2); color: var(--label); }
+.galeria-info p { margin: 0; font-size: 16px; line-height: 1.65; }
+@media (max-width: 520px) {
+  .galeria-info { width: 100%; max-width: none; margin: auto 0 0; border-radius: 28px 28px 0 0; }
+  .galeria-info[open] { animation: galeria-info-sube .34s cubic-bezier(.2, .9, .3, 1); }
+  .galeria-info-contenido { padding: 22px 20px max(28px, env(safe-area-inset-bottom)); }
+}
+@keyframes galeria-info-sube { from { transform: translateY(100%); } }
+
+/* ── Web: comparador de antes y después ───────────────────────────────────── */
+
+.comparador { --posicion: 50%; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--fill);
+  touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.comparador.is-listo { cursor: ew-resize; }
+.comparador-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.comparador-antes { clip-path: inset(0 calc(100% - var(--posicion)) 0 0); }
+.comparador-linea { position: absolute; top: 0; bottom: 0; left: var(--posicion); width: 2px; margin-left: -1px; background: var(--cream);
+  box-shadow: var(--galeria-sombra); pointer-events: none; }
+.comparador-asa { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  margin: -22px 0 0 -22px; border-radius: 50%; background: var(--cream); color: var(--forest); box-shadow: var(--galeria-sombra);
+  transition: transform .2s var(--ease); }
+.comparador.is-arrastrando .comparador-asa { transform: scale(1.12); }
+.comparador:has(.comparador-control:focus-visible) .comparador-asa { outline: 3px solid var(--accent); outline-offset: 3px; }
+.comparador-etiqueta { position: absolute; top: 12px; padding: 4px 11px; border-radius: var(--r-pill); background: var(--galeria-velo); color: var(--cream);
+  font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; pointer-events: none; transition: opacity .2s var(--ease); }
+/* galeria.js la aparta cuando la línea pasaría por encima */
+.comparador-etiqueta.is-tapada { opacity: 0; }
+.comparador-etiqueta.is-antes { left: 12px; }
+.comparador-etiqueta.is-despues { right: 12px; }
+/* El control deslizante solo se usa con teclado y lectores de pantalla: el gesto lo lleva galeria.js */
+.comparador-control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+
+/* ── Web: visor de fotos ──────────────────────────────────────────────────── */
+
+.galeria-visor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: var(--galeria-visor); color: var(--cream); overscroll-behavior: contain; }
+.galeria-visor[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: galeria-aparece .22s ease-out; }
+.galeria-visor::backdrop { background: var(--galeria-visor); }
+/* El hueco reservado para la barra de desplazamiento (scrollbar-gutter: stable) se pinta con el lienzo: que no quede una franja */
+html:has(.galeria-visor:modal) { overflow: hidden; background: var(--galeria-visor-lienzo); }
+.galeria-visor-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 14px 6px 22px; }
+.galeria-visor-cabecera form { margin: 0; }
+.galeria-visor-titulo { margin: 0; overflow: hidden; font: 400 1.15rem/1.3 var(--font-display); white-space: nowrap; text-overflow: ellipsis; }
+.galeria-visor-cuenta { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; opacity: .8; }
+.galeria-visor-boton { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--galeria-boton); color: var(--cream); cursor: pointer; transition: background .2s; }
+.galeria-visor-boton:hover { background: var(--galeria-boton-hover); }
+.galeria-visor-boton:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+.galeria-visor-figura { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; margin: 0;
+  padding: 8px 72px max(20px, env(safe-area-inset-bottom)); touch-action: pan-y pinch-zoom; }
+.galeria-visor-figura img { flex: 0 1 auto; width: auto; max-width: 100%; height: auto; max-height: 100%; min-height: 0; object-fit: contain;
+  border-radius: 14px; -webkit-user-drag: none; }
+.galeria-visor-figura figcaption { flex: none; padding: 4px 12px; border-radius: var(--r-pill); background: var(--galeria-boton);
+  font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.galeria-visor-anterior, .galeria-visor-siguiente { position: absolute; top: 50%; margin-top: -22px; }
+.galeria-visor-anterior { left: 16px; }
+.galeria-visor-siguiente { right: 16px; }
+@keyframes galeria-aparece { from { opacity: 0; } }
+
+@media (max-width: 650px) {
+  .galeria-filtro { display: flex; flex: 1 1 auto; }
+  .galeria-rejilla { gap: 20px; }
+  .galeria-trabajo-texto { padding: 18px 20px 20px; }
+  .galeria-visor-figura { padding-inline: 8px; }
+  /* En el móvil las flechas bajan junto al pie de la foto, donde llega el pulgar; también se puede deslizar */
+  .galeria-visor-anterior, .galeria-visor-siguiente { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); margin-top: 0; }
+  .galeria-visor-figura { padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galeria-tarjeta, .galeria-trabajo-foto img, .comparador-asa, .comparador-etiqueta { transition: none; }
+  .galeria-tarjeta:hover, .galeria-trabajo-foto:hover img { transform: none; }
+  .galeria-visor[open], .galeria-info[open] { animation: none; }
+}

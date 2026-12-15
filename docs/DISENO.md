@@ -36,6 +36,18 @@ Las tarjetas tienen esquinas de 24 px, campos de 14 px y botones de forma ovalad
 
 **Buscadores.** Ninguna búsqueda del panel necesita pulsar un botón. Los listados (clientes, catálogo, servicios de la web, reseñas, comunicaciones) filtran al dejar de escribir con `data-buscar-al-escribir` (`app.js`). Elegir un cliente en Nueva cita y Nueva visita usa el buscador compartido `combo-clientes.js`, que sugiere fichas mientras se escribe; el botón «Buscar» solo aparece sin JavaScript. Cualquier desplegable largo se marca con `data-buscable="texto de ayuda"` y `select-buscable.js` (cargado en todo el panel) lo convierte en un campo donde se escribe y se filtra, sin distinguir mayúsculas ni acentos, con teclado y ratón; el `<select>` sigue siendo el que se envía. En cada opción, el texto antes del primer « · » es el título y lo de después el detalle. Hoy lo usan los servicios y las categorías de Nueva cita, Publicar un servicio y la ficha del catálogo, y el cuidado de la reserva pública. Ahí, además, `data-buscable-libre` permite usar un texto que no está en la lista y `select.buscable.filtrar(fn)` limita las opciones desde fuera (el filtro «¿Para quién?»). Su evento `change` solo salta cuando la elección cambia de verdad.
 
+**Notificaciones del panel.** Tras guardar, borrar o enviar, arriba a la derecha sale un aviso con fondo sólido, igual en los dos temas, para que se vea de un vistazo. En el controlador se elige con `AvisarExito`, `AvisarAdvertencia` o `AvisarError` (`Infraestructura/ControllerExtensions.cs`):
+
+| Tipo | Color | Cuándo | Comportamiento |
+|---|---|---|---|
+| Éxito | Verde `#277346`, texto blanco, icono ✓ | Se ha hecho lo que se pedía | `role="status"`; se va solo a los 7 s (espera mientras el ratón o el foco están encima) o con la ✕ |
+| Advertencia | Amarillo `#f5c542`, texto oscuro, icono triángulo | Se ha hecho, pero hay algo que saber o revisar: se archivó en lugar de borrarse, se guardó sin publicar, el correo del servidor no está configurado… | `role="alert"`; se queda hasta cerrarlo |
+| Error | Rojo `#b8322c`, texto blanco, icono ✕ | No se ha hecho | `role="alert"`; se queda hasta cerrarlo |
+
+Los colores están en `tokens.css` (`--toast-*`) y todos contrastan al menos 5,5:1 con su texto. Un `.toast` sin tipo sale gris (`--toast-neutro`), nunca verde, para que un error no parezca un éxito.
+
+**Números rojos del menú.** Agenda (solicitudes de cita por revisar) y Comunicaciones (avisos a clientes por enviar: pendientes, rechazados o sin confirmar) llevan un globo rojo con el número sobre la esquina del icono; en la barra inferior, la pestaña Menú lleva el de Comunicaciones. `agenda-avisos.js` los pone al día cada 15 s desde `/admin/agenda/avisos`; a cero, no se ven. Los estilos están en `layout.css`.
+
 Los errores se muestran junto al formulario, con mensajes en español. El foco de teclado permanece visible. Se respeta la preferencia de movimiento reducido. El selector Automática/Día/Noche y el script inicial son compartidos y mantienen la misma elección al pasar de la web al panel.
 
 El calendario comparte los campos y colores del resto de la aplicación. Permite elegir mes y año directamente, además del día. El listado y la exportación de visitas ofrecen **Día, Mes, Año y Todo**; el periodo anual incluye del 1 de enero al 31 de diciembre. Los formularios de clientes, visitas y servicios se centran dentro del espacio disponible del panel.
@@ -46,8 +58,14 @@ En pantallas grandes, la foto de portada se limita a 560 px dentro de una compos
 
 - **Web:** fotografía del salón, títulos editoriales, tarjetas de servicios, contacto y reserva.
 - **Login:** logo, bienvenida y formulario en una tarjeta central. Campos alineados a la izquierda y acción principal a todo el ancho.
-- **Panel:** bienvenida con la misma foto, cifras claras y accesos de gestión agrupados. Navegación lateral de tonos suaves desde 1181 px; por debajo (móvil, tableta y portátil pequeño), barra superior con el **menú hamburguesa**, que abre la navegación completa en un cajón lateral (el botón lleva `data-menu-hasta="1180px"`, que lee `app.js`; la web pública cambia a 900 px). No hay barra de solo iconos: un menú siempre enseña sus nombres enteros.
-- **Nada cortado:** en el panel ningún texto acaba en puntos suspensivos. Las filas (`.row-title`, `.row-sub`) bajan de línea y parten las palabras muy largas (un correo); los controles segmentados bajan a otra fila si no caben, cada opción entera. Las ventanas (`<dialog>`) se quedan centradas. Antes de dar por buena una pantalla del panel, comprobarla de 320 a 1440 px sin desplazamiento horizontal ni textos cortados; la prueba `El_panel_pasa_al_menu_hamburguesa_y_no_corta_textos` vigila estas reglas.
+- **Panel:** bienvenida con la misma foto, cifras claras y accesos de gestión agrupados. Navegación lateral de tonos suaves desde 1181 px. Por debajo (móvil, tableta y portátil pequeño), arriba queda solo la marca y abajo hay una **barra de pestañas** como la de Instagram o Facebook: Panel, Agenda, Nueva visita, Clientes y Menú.
+  - Cada pestaña lleva su icono de Font Awesome Free (`<icono-fa>`, de contorno; relleno y de color de acento en la activa) y siempre su nombre debajo: no hay barra de solo iconos.
+  - En Agenda sale el globo de solicitudes pendientes.
+  - **Menú** abre la navegación completa en el cajón lateral. Lleva `data-menu-hasta="1180px"`, que lee `app.js`; la web pública cambia a 900 px, con su hamburguesa. Se marca cuando la pantalla es de una sección que solo está en el menú (Visitas, Galería…).
+  - En el teléfono, al anotar una visita, la barra se aparta para dejar sitio a la del total y Guardar (como el paso de publicar de las redes sociales). En la tableta se queda debajo.
+  - En la tableta las pestañas van juntas en el centro.
+  - El contenido deja abajo el alto de la barra (`--tabbar-h`) y la zona segura del iPhone.
+- **Nada cortado:** en el panel ningún texto acaba en puntos suspensivos. Las filas (`.row-title`, `.row-sub`) bajan de línea y parten las palabras muy largas (un correo); los controles segmentados bajan a otra fila si no caben, cada opción entera. Las ventanas (`<dialog>`) se quedan centradas. Antes de dar por buena una pantalla del panel, comprobarla de 320 a 1440 px sin desplazamiento horizontal ni textos cortados; la prueba `El_panel_pasa_al_menu_hamburguesa_y_no_corta_textos` vigila estas reglas, y `BarraPestanasWebTests`, las de la barra de pestañas.
 - **Clientes, visitas y catálogo:** misma tipografía, botones, tarjetas y paleta; dar prioridad a búsqueda, datos y acciones.
 - **Seguridad:** formularios y listas con los mismos componentes; las sesiones y los errores deben poder leerse en móvil.
 - **Ticket impreso:** papel blanco y tinta negra para que la impresora produzca un recibo legible. Su formato responde al soporte de impresión.

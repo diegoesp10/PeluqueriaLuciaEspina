@@ -94,6 +94,28 @@
   font-weight: 600;
 }
 
+/* Número rojo de lo que espera (solicitudes de cita, comunicaciones por enviar): sobre la esquina del icono, como el globo
+   de notificaciones del móvil. Va detrás del nombre para que se lea «Comunicaciones 3»; vacío, no se ve */
+.nav-item { position: relative; }
+.nav-globo {
+  position: absolute;
+  top: 1px;
+  left: 30px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--toast-error);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--bg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nav-globo:empty { display: none; }
+
 .nav-tile {
   display: grid;
   place-items: center;
@@ -177,10 +199,12 @@
   gap: 12px 16px;
 }
 
-/* ── Hasta 1180 px (móvil, tableta y portátil pequeño): barra superior y menú lateral deslizante.
-   Con menos ancho la barra lateral fija se comería el contenido o tendría que esconder los nombres ── */
+/* ── Hasta 1180 px (móvil, tableta y portátil pequeño): barra superior con la marca, barra de pestañas abajo y la
+   barra lateral como menú deslizante. Con menos ancho la barra lateral fija se comería el contenido o tendría que
+   esconder los nombres ── */
 
 .topbar,
+.tabbar,
 .menu-fondo,
 .sidebar-cerrar {
   display: none;
@@ -188,7 +212,8 @@
 
 @media (max-width: 1180px) {
   :root {
-    --tabbar-h: 0px;
+    --tabbar-h: 58px;
+    --topbar-h: 56px;
     --menu-w: min(320px, 86vw);
   }
 
@@ -273,44 +298,113 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: flex;
     align-items: center;
-    gap: 10px;
     height: calc(var(--topbar-h) + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 12px 0;
+    padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
     border-bottom: 0.5px solid var(--separator);
   }
-
-  .topbar-menu {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    color: var(--label);
-  }
-
-  .topbar-menu:hover,
-  .topbar-menu[aria-expanded="true"] { background: var(--fill); }
 
   .topbar .brand { gap: 10px; padding: 0; min-width: 0; }
 
   .topbar .brand-logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
   }
 
   .topbar .brand-text strong {
     font-size: 22px;
   }
 
-  .topbar-nueva { gap: 6px; white-space: nowrap; }
-
   .main {
     margin-left: 0;
-    padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+    padding: 20px 16px calc(40px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+
+  /* Barra de pestañas: cinco accesos del mismo ancho con el icono y su nombre debajo. Queda por debajo del menú
+     deslizante y de su fondo oscurecido, y quieta al cambiar de pantalla (no se funde con el contenido) */
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    justify-content: center;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
+    border-top: 0.5px solid var(--separator);
+    view-transition-name: barra-pestanas;
+  }
+
+  .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 44px;
+    color: var(--label-2);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.15;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .tab:hover { color: var(--label); }
+  .tab.is-active { color: var(--accent); font-weight: 600; }
+  /* Nueva visita es la acción principal: su icono lleva siempre el color de acento */
+  .tab-nueva .tab-icono { color: var(--accent); }
+
+  .tab:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -4px;
+    border-radius: 16px;
+  }
+
+  .tab-icono {
+    position: relative;
+    display: grid;
+    place-items: center;
+    transition: transform 0.2s var(--ease);
+  }
+
+  .tab:active .tab-icono { transform: scale(0.88); }
+
+  /* Solicitudes de cita pendientes, como el globo de notificaciones de las redes sociales: sobre la esquina superior
+     derecha del icono, que va centrado en la pestaña */
+  .tab-contador {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 2px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: var(--r-pill);
+    background: var(--red);
+    color: var(--surface);
+    box-shadow: 0 0 0 2px var(--bg);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tab-contador:empty { display: none; }
+
+  .tab-texto {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  /* El aviso de solicitud nueva sale por encima de la barra */
+  .sitio-admin .agenda-notificacion {
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
   }
 
   .page-head h1 {
@@ -318,25 +412,31 @@
   }
 }
 
+/* Teléfonos: al anotar una visita la barra se aparta y deja sitio a la del total y Guardar, como en el paso de
+   publicar de las redes sociales */
+@media (max-width: 760px) {
+  .sitio-admin:has(.barra-total) { --tabbar-h: 0px; }
+  .sitio-admin:has(.barra-total) .tabbar { display: none; }
+}
+
 /* Tableta y portátil pequeño: el contenido respira más que en el teléfono */
 @media (min-width: 761px) and (max-width: 1180px) {
   .main {
-    padding: 28px 32px calc(56px + env(safe-area-inset-bottom));
+    padding: 28px 32px calc(56px + var(--tabbar-h) + env(safe-area-inset-bottom));
   }
 
   .topbar {
-    padding-inline: 20px;
+    padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right));
   }
-}
 
-/* Teléfonos estrechos: «Nueva visita» queda como botón redondo con el icono */
-@media (max-width: 420px) {
-  .topbar-nueva { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
-  .topbar-nueva > span { display: none; }
+  /* En la tableta las pestañas no se estiran de lado a lado: quedan juntas en el centro, con el nombre algo mayor */
+  .tabbar { grid-template-columns: repeat(5, minmax(0, 132px)); }
+  .tab { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .menu-fondo { transition: none !important; }
+  .tab-icono { transition: none; }
 }
 
 /* ── Notificaciones ───────────────────────────────────────────────────────── */
@@ -352,19 +452,40 @@
   pointer-events: none;
 }
 
+/* Fondo sólido del color del aviso para que se vea de un vistazo sobre cualquier pantalla: verde con ✓ si se ha hecho,
+   amarillo con triángulo si se ha hecho con algo que revisar y rojo con ✕ si no se ha hecho. Sin tipo, gris: nunca
+   parece un éxito. El icono y la ✕ usan el color del texto: blanco sobre verde, rojo y gris; oscuro sobre amarillo */
 .toast {
+  --toast-fondo: var(--toast-neutro);
+  --toast-texto: #fff;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 12px 12px 16px;
-  border-radius: 16px;
-  border: 0.5px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow);
-  font-size: 14.5px;
-  font-weight: 500;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / .18);
+  background: linear-gradient(180deg, rgb(255 255 255 / .12), transparent 60%), var(--toast-fondo);
+  color: var(--toast-texto);
+  box-shadow: 0 16px 36px -14px var(--toast-fondo), 0 6px 18px rgb(0 0 0 / .14);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
   pointer-events: auto;
   animation: toast-in 0.4s var(--ease) both;
   transition: opacity 0.3s, transform 0.3s var(--ease);
+}
+
+.toast-exito {
+  --toast-fondo: var(--toast-exito);
+}
+
+.toast-advertencia {
+  --toast-fondo: var(--toast-advertencia);
+  --toast-texto: var(--toast-advertencia-texto);
+}
+
+.toast-error {
+  --toast-fondo: var(--toast-error);
 }
 
 .toast.is-leaving {
@@ -378,20 +499,33 @@
 
 .toast-icon {
   display: grid;
-  color: var(--tint);
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
 .toast-close {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  flex: none;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  color: var(--label-2);
+  color: inherit;
+  opacity: .85;
 }
 
 .toast-close:hover {
-  background: var(--fill);
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.toast-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 @media (max-width: 1180px) {

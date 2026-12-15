@@ -23,12 +23,18 @@ public sealed class PeluqueriaDbContext(DbContextOptions<PeluqueriaDbContext> op
     public DbSet<PeluqueriaLucia.Domain.Agenda.TramoAgenda> TramosAgenda => Set<PeluqueriaLucia.Domain.Agenda.TramoAgenda>();
     public DbSet<PeluqueriaLucia.Domain.Agenda.CierreAgenda> CierresAgenda => Set<PeluqueriaLucia.Domain.Agenda.CierreAgenda>();
     public DbSet<PeluqueriaLucia.Domain.Agenda.MensajeCita> MensajesCitas => Set<PeluqueriaLucia.Domain.Agenda.MensajeCita>();
+    public DbSet<PeluqueriaLucia.Domain.Agenda.AjusteAvisoConfirmaciones> AjustesAvisoConfirmaciones => Set<PeluqueriaLucia.Domain.Agenda.AjusteAvisoConfirmaciones>();
+    public DbSet<PeluqueriaLucia.Domain.Agenda.AvisoSalon> AvisosSalon => Set<PeluqueriaLucia.Domain.Agenda.AvisoSalon>();
 
     public DbSet<Servicio> Servicios => Set<Servicio>();
 
     public DbSet<Visita> Visitas => Set<Visita>();
 
     public DbSet<LineaVisita> LineasVisita => Set<LineaVisita>();
+
+    public DbSet<ServicioDeBono> ServiciosDeBonos => Set<ServicioDeBono>();
+
+    public DbSet<PeluqueriaLucia.Domain.Bonos.BonoCliente> BonosClientes => Set<PeluqueriaLucia.Domain.Bonos.BonoCliente>();
 
     public DbSet<LineaProductoVisita> ProductosVisitas => Set<LineaProductoVisita>();
 

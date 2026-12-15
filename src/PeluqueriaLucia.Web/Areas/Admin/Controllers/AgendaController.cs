@@ -9,7 +9,8 @@ using PeluqueriaLucia.Web.Models;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-public sealed class AgendaController(IAgendaService agenda, ClientesAgendaService clientesAgenda, ClientesService clientes, VisitasService visitas) : AdminController
+public sealed class AgendaController(IAgendaService agenda, ClientesAgendaService clientesAgenda, ClientesService clientes, VisitasService visitas,
+    PeluqueriaLucia.Application.Bonos.BonosService bonos) : AdminController
 {
     /// <summary>Calendario del mes con el detalle del día elegido. «estado» filtra el día: abiertas, canceladas, completadas o todas.</summary>
     [HttpGet("/admin/agenda")]
@@ -32,8 +33,8 @@ public sealed class AgendaController(IAgendaService agenda, ClientesAgendaServic
             dias.Add(new(dd, citas.Count(c => AgendaCalendario.GrupoDe(c, utc) == FiltroCitas.Abiertas), citas.Count(c => AgendaCalendario.GrupoDe(c, utc) == FiltroCitas.Canceladas),
                 citas.Count(c => AgendaCalendario.GrupoDe(c, utc) == FiltroCitas.Completadas), bloqueos, cierres.GetValueOrDefault(dd)));
         }
-        var delDia = porDia.GetValueOrDefault(d, []).Where(c => estado == FiltroCitas.Todas || c.Origen == OrigenCita.Bloqueo && estado == FiltroCitas.Abiertas || AgendaCalendario.GrupoDe(c, utc) == estado)
-            .OrderBy(c => c.Inicio).ToList();
+        var todasDelDia = porDia.GetValueOrDefault(d, []);
+        var delDia = todasDelDia.Where(c => AgendaCalendario.Coincide(c, estado, utc)).OrderBy(c => c.Inicio).ToList();
         var pendientes = (await agenda.PendientesAsync(ct)).Where(c => DateOnly.FromDateTime(c.Inicio) != d).OrderBy(c => c.Inicio).ToList();
         ViewData["ClientesPendientes"] = await clientesAgenda.PendientesAsync(ct);
         var conflictos = await clientesAgenda.ConflictosAsync(ct);
@@ -44,7 +45,8 @@ public sealed class AgendaController(IAgendaService agenda, ClientesAgendaServic
         // Las visitas del día dicen qué citas confirmadas ya se han abierto para cobrar o están cobradas
         var visitasDia = await visitas.DelDiaAsync(d, ct);
         return View(new AgendaCalendario(d, agenda.Hoy, dias, delDia, pendientes, estado, await agenda.AvisosAsync(ct), utc, visitasDia,
-            await agenda.HorariosAsync(ct)));
+            await agenda.HorariosAsync(ct), todasDelDia,
+            await bonos.QuedanPorClienteAsync(delDia.Select(c => c.ClienteId).OfType<int>().Distinct().ToList(), ct)));
     }
     [HttpPost("/admin/agenda/eliminar")]
     public async Task<IActionResult> Eliminar(Guid id, DateOnly? dia, FiltroCitas estado, CancellationToken ct)

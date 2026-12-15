@@ -56,4 +56,6 @@ public sealed class ServicioFormulario
 public sealed record ServicioEdicionModelo(int? Id, ServicioFormulario Formulario, string? ImagenActual, bool Activo = true,
     IReadOnlyList<Domain.Publico.CategoriaTratamiento>? Categorias = null);
 
-public sealed record CatalogoIndiceModelo(IReadOnlyList<Servicio> Activos, IReadOnlyList<Servicio> Archivados, Sexo? Sexo, string? Texto = null);
+/// <param name="Bonos">Bonos activos que coinciden con el filtro; los archivados van con los servicios archivados.</param>
+public sealed record CatalogoIndiceModelo(IReadOnlyList<Servicio> Activos, IReadOnlyList<Servicio> Archivados, Sexo? Sexo, string? Texto = null,
+    IReadOnlyList<Servicio>? Bonos = null);

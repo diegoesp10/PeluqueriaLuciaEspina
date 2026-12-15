@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Comunicaciones.Correo;
 using PeluqueriaLucia.Application.Agenda;
 
@@ -25,8 +26,9 @@ public sealed class ConfiguracionCorreo : IConfiguracionSmtp
     }
 }
 /// <summary>Por defecto los correos de citas se revisan y envían a mano desde Comunicaciones; PELUQUERIA_CORREO_AUTOMATICO=true los envía la cola.</summary>
-internal sealed class AjustesComunicaciones : IAjustesComunicaciones
+internal sealed class AjustesComunicaciones(IConfiguration configuracion) : IAjustesComunicaciones
 {
+    public string? CorreoAvisos => configuracion["Negocio:CorreoAvisos"];
     public bool EnvioAutomatico => Environment.GetEnvironmentVariable("PELUQUERIA_CORREO_AUTOMATICO") == "true";
 }
 internal sealed class UrlPublica : IUrlPublica

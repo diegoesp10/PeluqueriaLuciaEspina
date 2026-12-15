@@ -1,38 +1,116 @@
 # Peluquería Lucía
 
-Aplicación de gestión interna de la Peluquería Ecológica Lucía Espina: visitas y cobros del día, clientes con su historial, catálogo de servicios con precios, productos de la tienda con su stock, tickets de caja y exportación a Excel para la gestoría.
+Web pública y gestión interna de **Lucía Peluquería Ecológica**: reserva de citas, agenda, visitas y cobros, clientes, catálogo de servicios, tienda con su stock, gastos, galería de trabajos, sorteos y opiniones.
 
-Web pública del salón y gestión privada con contraseña y Authenticator obligatorio. Corre con ASP.NET Core 10 y SQL Server, en el ordenador de la peluquería o en su servidor IIS.
-
-- `/`: presentación del salón, logo, foto de la fachada, contacto y reserva de citas en la agenda propia.
-- `/servicios`: servicios y precios publicados, almacenados en SQL y editables desde administración.
-- `/opiniones`: reseñas con estrellas y fotos opcionales, verificadas mediante un código de ticket cobrado.
-- `/admin`: dashboard, visitas, clientes, catálogo, cobros y exportaciones. Requiere una sesión válida.
-- Las visitas y sus exportaciones se pueden filtrar por día, mes, año o todas las fechas. El calendario permite cambiar directamente de mes y año.
-- `/admin/Seguridad`: sesiones, contraseña con MFA, cambio de Authenticator, intentos de acceso y llamadas por IP.
-- `/admin/Tratamientos`: categorías, duración, orden y publicación de servicios elegidos del catálogo común.
-- `/admin/Resenas`: revisión, publicación, retirada y respuesta a las opiniones.
-- `/admin/Productos`: inventario de la tienda con referencias, categorías, fotos, stock e historial; los productos se venden en las visitas y se descuentan al cobrar. Las categorías (`/admin/Productos/Categorias`) se crean, renombran y eliminan con borrado lógico: sus productos se archivan con su stock hasta recuperarlas.
-
-La separación de capas existente se conserva; la gestión se ha trasladado al área MVC `Areas/Admin`. Ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md) para activar o recuperar el acceso.
+- **Versión actual:** 1.0.0. Qué cambia en cada versión: [CHANGELOG.md](CHANGELOG.md). Cada versión publicada está en las [releases](https://github.com/diegoesp10/PeluqueriaLuciaEspina/releases).
+- **Tecnología:** ASP.NET Core 10 (MVC y Razor) con SQL Server y EF Core. En producción corre en Azure App Service, con Azure SQL y Key Vault, detrás de Cloudflare.
+- **Acceso:** la web es pública, en español y en inglés (`/en/…`). La gestión está en `/admin`, solo en español, y pide contraseña y Authenticator. No hay registro público ni contraseña por defecto.
 
 ## Qué hace
 
-- **Visitas**: registro de lo que se le hace a cada cliente, por día, por mes o histórico completo, con lo facturado, lo cobrado (efectivo y tarjeta) y lo pendiente.
-- **Cobro** en efectivo, con tarjeta o mixto. En el mixto, al escribir una parte se completa la otra y no deja cobrar si no cuadra. Hasta cobrar, la visita se edita: precios de cada línea, servicios y productos.
-- **Calculadora del cambio** en el cobro en efectivo (o en la parte en efectivo del mixto): se escribe lo que da el cliente, o se suma con botones de billetes y monedas (+1 € … +100 €, *Justo*, *Borrar*), y dice cuánto devolver y con qué piezas («20 € + 2 € + 50 cts»), o cuánto falta. Recalcula si cambian los precios. Si se escribe lo que da el cliente, se guarda al cobrar (tiene que llegar a lo que paga en efectivo) y sale en el ticket con el cambio; vacío, no se apunta.
-- **Gastos** del salón (personal, cuota de autónomos, dietas, viajes, alquiler…) con su tipo, importe y forma de pago. Los **tipos de gasto se editan** (añadir, renombrar, archivar, borrar los que no se usan). Salen en el panel principal (gastos de hoy y del mes por tipo), en el listado de visitas, en su día y con signo menos, y en el Excel, donde facturado, cobrado y gastos van separados y en su color. Ver [docs/GASTOS.md](docs/GASTOS.md).
-- **Citas que se cobran desde la agenda**: una cita confirmada ya es su visita; «Cobrar» la abre con el servicio de la cita y, al cobrarla, la cita queda completada. Ver [docs/AGENDA.md](docs/AGENDA.md).
-- **Ticket** de caja imprimible (factura simplificada). Los datos fiscales salen de la sección `Negocio` de `appsettings.json`. En efectivo y en mixto dice cómo se pagó: lo que fue con tarjeta, lo que fue en efectivo y, si se escribió en la calculadora del cambio, lo entregado y el cambio (también en la impresora térmica y en la ficha de la visita).
-- **Impresora térmica de tickets** del salón: el botón Imprimir del ticket manda el ticket en ESC/POS (logo, tildes con CP850, corte de papel) directamente por USB desde el navegador con **WebUSB**, sin diálogo de impresión, también con la web publicada en Azure. Se configura en la sección `ImpresoraTickets` de `appsettings.json` (`Vid`/`Pid` USB de la impresora, 32 caracteres y 384 puntos para papel de 58 mm). Requiere Chrome o Edge, la web en HTTPS (o `localhost`) y la impresora con el driver WinUSB que instala Zadig; la primera vez el navegador pide elegir la impresora. El botón «Navegador» imprime con el diálogo normal.
-- **Clientes** con buscador, ficha, historial de visitas y total gastado.
-- **Catálogo** con fotos. Cambiar un precio no altera las visitas ya registradas, porque cada visita guarda el nombre y el precio de cada servicio. Un servicio que aparece en visitas se archiva en lugar de borrarse.
-- **Productos de la tienda** con referencia, código de barras (también con lector), fotos y stock. Se añaden a las visitas y al ticket vendidos o usados en el servicio (incluidos, a 0,00 €; se pregunta si se han terminado para descontarlos), y el stock se descuenta al cobrar (si se acaba, queda en negativo para reponerlo). Entradas, usos y recuentos quedan en el historial de cada producto. Ver [docs/PRODUCTOS.md](docs/PRODUCTOS.md).
-- **Dualidad de servicio**: una casilla del catálogo permite dar otras citas a la misma hora que ese servicio (un tinte mientras actúa). Ver [docs/AGENDA.md](docs/AGENDA.md).
-- **Preferencia de aviso del cliente** (correo o WhatsApp): si la ficha la tiene, los avisos de sus citas van siempre por ese canal, se den en el salón o se pidan en la web; si no, se elige en cada cita. Ver [docs/AGENDA.md](docs/AGENDA.md).
-- **Exportación a Excel** del periodo que se está viendo: una hoja de resumen (facturado, cobrado, gastos y resultado, cada uno en su color), las visitas con lo facturado, lo cobrado y lo pendiente bien separados, y las hojas de productos vendidos y de gastos si los hay.
-- **Coste de compra de cada producto con su historial** («en enero me costó 100, en febrero 120»), anotado al dar de alta, al editar, al recibir mercancía o a mano. Ver [docs/PRODUCTOS.md](docs/PRODUCTOS.md).
-- **Sorteos** de un lote de premios (servicios, productos de la tienda y **productos de sorteo** con nombre y descripción, como una cena o unas entradas) entre los clientes que elige el salón, cada uno con su número (también números metidos a mano, sin ficha, para seguir un sorteo que ya está en marcha en otro sitio): ganador al azar (o elegido por el salón por su número), aviso por correo o WhatsApp, entrega del premio, historial de qué se sorteó, quién ganó, cuándo y cómo, anuncios en la web (aviso flotante y página `/sorteos`) entre las fechas que se elijan, que se cambian o se dejan de mostrar en cualquier momento, y un **tablero** con todos los números (libres, ocupados y por quién, y los que han salido), a pantalla completa para enseñarlo en el salón. Ver [docs/SORTEOS.md](docs/SORTEOS.md).
+### Web pública
+
+| Ruta | Qué hay |
+| --- | --- |
+| `/` | Presentación del salón: logo, fachada, contacto, mapa y acceso a la reserva. |
+| `/servicios` | Servicios y precios publicados desde el catálogo, por categorías. |
+| `/citas` | **Reserva de citas** en la agenda propia del salón (ver abajo). |
+| `/galeria` | **Galería de resultados**: fotos de trabajos que el salón publica, con el consentimiento de la clienta y sin ningún dato suyo. |
+| `/opiniones` | Reseñas con estrellas y fotos opcionales, verificadas con el código de un ticket cobrado y moderadas desde el panel. |
+| `/sorteos` | Sorteos en marcha: premios, cómo participar y un tablero con los números. También salen como aviso flotante en la web. |
+| `/privacidad`, `/terminos` | Textos legales con el titular, el NIF y el correo de `contenido-publico.json`. |
+
+**Reserva de citas.**
+
+- El calendario solo deja pulsar los días con alguna hora libre para el cuidado elegido.
+- Las horas ocupadas salen tachadas y no se pueden elegir.
+- Cambiar de día, mes o cuidado no recarga la página, y lo escrito se conserva.
+- El formulario pide nombre, apellidos, móvil y, si se quiere, correo. Dice al momento si ya eres cliente (solo sí o no, sin enseñar datos).
+- Un **servicio del catálogo dentro del horario** se confirma en el momento con el botón «Confirmar cita», y su hora queda guardada diez minutos.
+- **Una consulta, o una cita que pasa de la hora de cierre**, la revisa antes el salón, que envía una propuesta para aceptar.
+- La confirmación llega por correo o, sin correo (o si el correo falla), por WhatsApp.
+
+Detalle en [docs/AGENDA.md](docs/AGENDA.md).
+
+**Buscadores e idiomas.** Hay `robots.txt`, `sitemap.xml` en los dos idiomas, URL canónicas y datos estructurados ([docs/SEO.md](docs/SEO.md)). Lo que el salón escribe para la web (servicios, galería, sorteos, respuestas a reseñas) se guarda en español y en inglés ([docs/IDIOMA.md](docs/IDIOMA.md)).
+
+### Panel de gestión (`/admin`)
+
+- **Panel principal**:
+  - lo facturado, cobrado y pendiente de hoy, y los gastos del día;
+  - cobros y gastos del mes por tipo, y productos por reponer;
+  - actividad de la web en la última hora.
+- **Avisos por correo** (en el panel principal):
+  - con el check **«Confirmación de citas»** marcado, cada cita que un cliente confirma en la web llega por correo con quién, cuándo y qué cuidado;
+  - el correo se elige en la misma tarjeta. Hasta entonces se usa el destino privado configurado en el servidor.
+- **Agenda** (`/admin/agenda`):
+  - calendario mensual con las citas de cada día y las solicitudes de la web;
+  - horarios por tramos con su intervalo, y días de cierre;
+  - citas dadas en el salón y bloqueos de tiempo, con confirmación directa de lo acordado por teléfono;
+  - servicios más largos que el tramo y **dualidad de servicio** (otra cita a la vez, por ejemplo mientras actúa un tinte);
+  - faltas de asistencia y vinculación de la cita con la ficha del cliente.
+- **Comunicaciones**:
+  - avisos a clientes por correo, con la plantilla del salón, o por WhatsApp manual;
+  - se revisan antes de enviarlos;
+  - cada ficha puede tener su canal preferido.
+- **Visitas y cobros**:
+  - por día, mes, año o histórico, con lo facturado, cobrado (efectivo y tarjeta) y pendiente;
+  - cobro en efectivo, tarjeta o mixto, con **calculadora del cambio**;
+  - una cita confirmada se cobra desde la agenda;
+  - hasta cobrar, se editan los precios, servicios y productos de la visita.
+- **Ticket** de caja (factura simplificada) con el NIF fiscal de la configuración privada [del entorno](docs/AZURE.md#configuración-privada-antes-de-la-primera-publicación):
+  - se imprime en el navegador, o directo a la **impresora térmica** por USB con WebUSB (ESC/POS, sin diálogo; configuración en `ImpresoraTickets`);
+  - la impresora necesita Chrome o Edge en HTTPS, y el driver WinUSB que instala Zadig.
+- **Gastos**:
+  - del salón, con tipos editables y forma de pago;
+  - salen en el panel, en el listado de visitas y en el Excel. Ver [docs/GASTOS.md](docs/GASTOS.md).
+- **Exportación a Excel** del periodo que se ve: resumen, visitas, productos vendidos y gastos, cada cosa en su color.
+- **Clientes**: buscador, ficha, historial de visitas, total gastado, preferencia de aviso, sus bonos y sus fotos de la galería.
+- **Bonos**:
+  - paquetes de servicios del catálogo, con huecos que se pueden elegir después;
+  - se dan desde la ficha al precio sugerido (lo que costarían por separado) o a otro, y se cobran con su visita;
+  - en cada visita se paga con ellos y llevan la cuenta de lo que queda de cada servicio;
+  - la ficha, la lista de clientes (filtro «Con bono»), la agenda y la visita lo muestran. Ver [docs/BONOS.md](docs/BONOS.md).
+- **Catálogo de servicios**:
+  - fotos, duración, categoría pública, textos en los dos idiomas y publicación en la web;
+  - cambiar un precio no altera las visitas ya hechas;
+  - un servicio con visitas se archiva en vez de borrarse.
+- **Productos de la tienda**:
+  - referencia, código de barras (también con lector), categorías, fotos y stock;
+  - el historial de movimientos explica siempre el stock;
+  - coste de compra con su historial;
+  - se venden o se usan en las visitas, y el stock se descuenta al cobrar. Ver [docs/PRODUCTOS.md](docs/PRODUCTOS.md).
+- **Galería**:
+  - trabajos con fotos de antes, después y resultado, consentimiento de la clienta, textos en los dos idiomas y publicación en la web;
+  - en la web solo se enseña el resultado. Ver [docs/GALERIA.md](docs/GALERIA.md).
+- **Sorteos**:
+  - un lote de premios (servicios, productos de la tienda y productos de sorteo, como una cena o unas entradas) y participantes con su número;
+  - ganador al azar con ruleta, o elegido por el salón;
+  - aviso al ganador, entrega del premio e historial;
+  - anuncios en la web entre fechas y tablero a pantalla completa. Ver [docs/SORTEOS.md](docs/SORTEOS.md).
+- **Reseñas**: revisión, publicación, retirada y respuesta a las opiniones. Ver [docs/CONTENIDO-Y-MFA.md](docs/CONTENIDO-Y-MFA.md#opiniones-con-ticket).
+- **Contacto de la web**: los teléfonos que se ven en la web y en los avisos.
+- **Seguridad**: sesiones activas y cierre de las demás, cambio de contraseña, cambio de Authenticator con códigos de recuperación, intentos de acceso y llamadas por IP. Ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
+
+## Versiones y cambios
+
+La aplicación lleva versión desde la **1.0.0**. Cada versión que llega a producción queda publicada como release de GitHub (`vX.Y.Z`), con sus notas y el paquete publicado. Los bugs corregidos y los cambios se apuntan en [CHANGELOG.md](CHANGELOG.md).
+
+- **Qué número subir** (versionado semántico):
+  - **1.0.1** si solo corrige errores;
+  - **1.1.0** si añade o cambia algo compatible con lo anterior;
+  - **2.0.0** si es un cambio grande que obliga a trabajar distinto o a cambiar los datos.
+- **Mientras se trabaja en `develop`:** cada cambio o bug corregido se anota en la sección **Sin publicar** del CHANGELOG, en su apartado (*Añadido*, *Cambiado*, *Corregido*, *Eliminado*, *Seguridad*).
+- **Para publicar una versión:**
+  1. En el CHANGELOG, **Sin publicar** pasa a ser `## [X.Y.Z] - AAAA-MM-DD` y se deja otra vacía encima.
+  2. Se sube `<Version>` en `Directory.Build.props` a esa misma X.Y.Z.
+  3. Se abre la PR de `develop` a `main`. Su comprobación **«Comprobar versión y notas»** dice si saldrá una release y enseña las notas.
+- **Al fusionar en `main`:**
+  - «Pruebas y despliegue en Azure» publica la web y comprueba `/salud`;
+  - si todo va bien, [`.github/workflows/release.yml`](.github/workflows/release.yml) crea la release `vX.Y.Z` en ese commit, con la sección del CHANGELOG como notas y el paquete Linux x64.
+- **Si la versión ya estaba publicada**, no se crea ninguna; una PR que no sube versión publica la web igual.
+- **Si la release falló** con el despliegue bien hecho, se lanza a mano: *Actions → Release → Run workflow* sobre `main`.
+- **Los errores y mejoras se anotan como issues**, con los formularios *Error* y *Mejora*, que piden la versión. El repositorio es **público**: nunca se escriben datos de clientes ni contraseñas.
 
 ## Arquitectura
 
@@ -40,32 +118,54 @@ Capas al estilo de una arquitectura limpia. Cada capa solo conoce a la de debajo
 
 ```
 src/
-  PeluqueriaLucia.Domain/          Entidades y reglas del negocio (Cliente, Servicio, Visita, LineaVisita, Producto,
-                                   MovimientoStock). Sin dependencias.
-  PeluqueriaLucia.Application/     Casos de uso (ClientesService, CatalogoService, VisitasService, ProductosService) y los contratos que
-                                   necesitan (repositorios, almacén de imágenes, exportador). Devuelven Resultado, no excepciones.
-  PeluqueriaLucia.Infrastructure/  EF Core + SQL Server, migraciones, fotos en disco y Excel (ClosedXML).
+  PeluqueriaLucia.Domain/          Entidades y reglas del negocio (clientes, visitas, agenda, productos, gastos, galería,
+                                   sorteos…). Sin dependencias.
+  PeluqueriaLucia.Application/     Casos de uso (servicios de aplicación) y los contratos que necesitan: repositorios,
+                                   almacén de fotos, exportador, correo. Devuelven Resultado, no excepciones.
+  PeluqueriaLucia.Infrastructure/  EF Core + SQL Server, migraciones, fotos en disco, Excel (ClosedXML) y credenciales.
   PeluqueriaLucia.Web/             ASP.NET Core MVC: web pública y área Admin protegida, vistas Razor, CSS y JS propios.
                                    Program.cs solo arranca; Startup.cs registra las capas y Configuracion/ tiene el detalle.
+  Comunicaciones.Correo/           Biblioteca independiente de envío SMTP (MailKit).
+  Comunicaciones.WhatsApp/         Biblioteca independiente de enlaces de WhatsApp manual.
 tests/
-  PeluqueriaLucia.Tests/           Dominio, formato web e integración contra SQL Server (incluida la migración con datos).
+  PeluqueriaLucia.Tests/           Dominio, integración contra SQL Server (incluidas las migraciones), flujos HTTP con
+                                   WebApplicationFactory y pruebas de JavaScript con node --test.
 ```
 
 Decisiones importantes:
 
-- **Base de datos con datos reales.** Las tablas conservan sus nombres de la versión 1 (`ServiciosClientes`, `ServiciosGenericos`…) y las entidades se mapean a ellas. Las migraciones solo añaden. Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
-- **Sin dependencias de internet.** La versión 1 cargaba Bootstrap, jQuery, Select2, Flatpickr y Font Awesome desde CDN: si se caía la conexión de la peluquería, la aplicación se rompía. Ahora todo (estilos, iconos y scripts) va dentro de la aplicación.
-- **Carga rápida.** CSS y JS se sirven comprimidos (Brotli) y con caché de un año gracias a la huella en la URL; al arrancar se prepara la conexión con la base de datos, y la publicación va compilada con ReadyToRun. El panel y sus fotos se sirven con `Cache-Control: no-store`.
-- **Acceso al backend.** Cada acceso crea un token aleatorio de 256 bits en una cookie cifrada y HttpOnly; SQL guarda solo su hash. Cada petición comprueba caducidad y revocación. Hay protección CSRF, bloqueo de cuenta y límites por IP.
-- **Importes independientes del idioma de Windows.** Los formularios aceptan `12,50` y `12.50`. La aplicación fija la cultura `es-ES` para fechas e importes.
+- **Base de datos con datos reales.**
+  - Las tablas conservan sus nombres de la versión anterior (`ServiciosClientes`, `ServiciosGenericos`…) y las entidades se mapean a ellas.
+  - Las migraciones solo añaden y se aplican a mano antes de publicar. Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) y [docs/AZURE.md](docs/AZURE.md).
+- **Sin dependencias de internet en la página.** Estilos, iconos, fuentes y scripts (incluidos Lenis y GSAP) van dentro de la aplicación, sin CDN.
+- **Carga rápida.**
+  - CSS y JS se sirven comprimidos (Brotli), con caché de un año gracias a la huella en la URL.
+  - Al arrancar se prepara la conexión con la base de datos, y la publicación va compilada con ReadyToRun.
+  - El panel y sus fotos se sirven con `Cache-Control: no-store`.
+- **Acceso al panel.**
+  - Cada acceso crea un token aleatorio de 256 bits en una cookie cifrada y HttpOnly; SQL guarda solo su hash.
+  - Cada petición comprueba caducidad y revocación.
+  - Hay protección CSRF, bloqueo de cuenta y límites por IP, también en los formularios públicos.
+- **Sin secretos en el repositorio.** La conexión SQL y el SMTP se leen de Key Vault en Azure, o del Administrador de credenciales de Windows en local. Ver [docs/CONEXION-Y-ERRORES.md](docs/CONEXION-Y-ERRORES.md).
+- **Importes independientes del idioma de Windows.** Los formularios aceptan `12,50` y `12.50`, y la aplicación fija `es-ES` para fechas e importes.
 
 ## Diseño
 
-Una identidad compartida para la web, el login y la administración: morado en tono Visual Studio, con fondos lila claros de día y berenjena de noche, tipografía Source Serif 4 en toda la aplicación. Conserva las superficies agrupadas, los controles segmentados y la suavidad del panel inspirado en Apple, adaptados a la marca del salón. El login se presenta en una tarjeta centrada y las pantallas de contenido aprovechan todo el ancho. Día, noche y automático comparten la misma elección entre ambas capas; en móvil, las opciones de cuenta y apariencia están en el menú Cuenta. Los tokens y componentes comunes están en `wwwroot/css/tokens.css` y `componentes.css`. Criterios para futuras pantallas en [docs/DISENO.md](docs/DISENO.md). Avisos legales en [NOTICE.md](NOTICE.md).
+Una identidad compartida para la web, el acceso y el panel:
+
+- morado en tono Visual Studio, con fondos lila claros de día y berenjena de noche;
+- tipografía Source Serif 4 en toda la aplicación;
+- superficies agrupadas y controles segmentados al estilo Apple, adaptados a la marca del salón;
+- modo día, noche o automático.
+
+Los tokens y componentes comunes están en `wwwroot/css/tokens.css` y `componentes.css`. Criterios para nuevas pantallas en [docs/DISENO.md](docs/DISENO.md). Avisos legales en [NOTICE.md](NOTICE.md).
 
 ## Desarrollo
 
-Requisitos: SDK de .NET 10 (fijado en `global.json`, el mismo que usa GitHub Actions: aunque el equipo tenga instalada una versión preliminar más nueva, se compila con la 10) y SQL Server local (la cadena de desarrollo está en `appsettings.Development.json`: `localhost`, base de datos `PeluqueriaLuciaDb`, autenticación de Windows).
+Requisitos:
+
+- **SDK de .NET 10**, fijado en `global.json`. Es el mismo que usa GitHub Actions.
+- **SQL Server local.** En Development, sin credencial guardada, usa `localhost`, base `PeluqueriaLuciaDb` y autenticación de Windows.
 
 ```powershell
 dotnet tool restore
@@ -74,38 +174,64 @@ dotnet run --project src/PeluqueriaLucia.Web -- administrador
 dotnet run --project src/PeluqueriaLucia.Web
 ```
 
-El comando `administrador` pide usuario y contraseña en consola, sin mostrarla. Crea el usuario o restablece su contraseña revocando sus sesiones. No hay contraseña por defecto ni registro público.
+- **`administrador`** pide usuario y contraseña en consola, sin mostrarla. Crea el usuario o restablece su contraseña revocando sus sesiones.
+- **Primer acceso:** escanea el QR con Microsoft Authenticator (**Añadir cuenta → Otra cuenta**), confirma el código y guarda los diez códigos de recuperación.
+- **Recuperación excepcional desde el servidor:** `dotnet run --project src/PeluqueriaLucia.Web -- recuperar-mfa`. Ver [docs/CONTENIDO-Y-MFA.md](docs/CONTENIDO-Y-MFA.md).
+- **Otros comandos:** `configurar-conexion` guarda la cadena SQL ([docs/CONEXION-Y-ERRORES.md](docs/CONEXION-Y-ERRORES.md)), y el correo SMTP se configura como indica [docs/AGENDA.md](docs/AGENDA.md).
+- **Cuidado con la base local:** puede tener clientes reales, y enviar un aviso desde ella escribe de verdad.
 
-Pruebas (crean y borran bases temporales aisladas en SQL Server; otro servidor con `PELUQUERIA_PRUEBAS_SQL`). Incluyen migraciones, dominio y flujos HTTP de seguridad:
+Pruebas: crean y borran bases temporales aisladas en SQL Server (otro servidor con `PELUQUERIA_PRUEBAS_SQL`). GitHub Actions solo compila, así que se pasan en local antes de cada PR:
 
 ```powershell
-dotnet test
+dotnet test tests/PeluqueriaLucia.Tests -c Release
+node --test tests/PeluqueriaLucia.Tests/Web/*.test.cjs
 ```
 
-El contacto y las reservas se editan en `src/PeluqueriaLucia.Web/contenido-publico.json`. **Catálogo** es la fuente común de nombres y precios: todos los servicios de la web se pueden seleccionar al registrar visitas, y se pueden crear servicios internos sin publicarlos. La ficha del catálogo permite publicar, categorizar y describir cada servicio; **Servicios de la web** permite elegir uno ya existente. Cambiar un precio no altera visitas ni cobros anteriores. Para precios por definir, se introduce el importe acordado en la visita. Las reseñas proceden de tickets reales y se moderan desde **Reseñas** (pendientes, publicadas con su fecha, ocultas y rechazadas; ver [docs/CONTENIDO-Y-MFA.md](docs/CONTENIDO-Y-MFA.md#opiniones-con-ticket)). Logo y foto se sirven desde archivos locales.
-
-En el primer acceso, escanea el QR con Microsoft Authenticator (**Añadir cuenta → Otra cuenta**) y confirma el código de seis dígitos. Guarda los diez códigos de recuperación que se muestran una sola vez. En accesos posteriores se exigen contraseña y código. Para recuperar un móvil perdido utiliza un código de reserva y **Seguridad → Vincular otro Authenticator**. La recuperación excepcional desde el servidor es `dotnet run --project src/PeluqueriaLucia.Web -- recuperar-mfa`; pide la contraseña y revoca todas las sesiones, sin abrir acceso sin MFA. Detalles y endpoints en [docs/CONTENIDO-Y-MFA.md](docs/CONTENIDO-Y-MFA.md).
+Los datos del salón para la web (nombre, dirección, teléfono, mapa y comodidades) y los del titular para los textos legales (`Titular`, `Nif`, `Correo`: rellénalos si aún están vacíos) se editan en `src/PeluqueriaLucia.Web/contenido-publico.json`; los textos en inglés de las vistas, en `Publico/textos.en.json`.
 
 ### Cambios en la base de datos
 
-1. Cambia la entidad y su configuración en `Infrastructure/Persistencia/Configuraciones.cs`.
+1. Cambia la entidad y su configuración en `Infrastructure/Persistencia` (`Configuraciones.cs` o el archivo de su módulo, como `AgendaConfiguracion.cs`).
 2. Crea la migración:
 
    ```powershell
    dotnet ef migrations add NombreDelCambio --project src/PeluqueriaLucia.Infrastructure --startup-project src/PeluqueriaLucia.Web --output-dir Persistencia/Migraciones
    ```
 
-3. **Revisa el código generado.** Nada de `DropTable`, `DropColumn` ni `RenameColumn` sobre datos existentes. Una columna nueva obligatoria lleva valor por defecto o un `UPDATE` que la rellene. Ese `UPDATE` va dentro de `EXEC(N'…')`, para que se compile cuando las columnas nuevas ya existen.
-4. `dotnet test`: la prueba `El_modelo_coincide_con_las_migraciones` falla si se te olvida el paso 2, y las de `MigracionTests` comprueban la actualización desde la versión anterior.
-
-## Agenda y conexión
-
-La rama agenda incorpora reservas públicas en /citas y su gestión en /admin/agenda. Consulta [docs/AGENDA.md](docs/AGENDA.md) para horarios, correo SMTP, WhatsApp manual y bibliotecas reutilizables, y [docs/CONEXION-Y-ERRORES.md](docs/CONEXION-Y-ERRORES.md) para el servicio SQL del almacén de credenciales de Windows, reconstrucción del catálogo y errores genéricos.
-
-## Web pública: idiomas, movimiento y páginas legales
-
-La web pública está en español y en inglés (`/en/…`); el panel, solo en español. Lo que el salón escribe para la web (servicios, categorías y respuestas a reseñas) se guarda en los dos idiomas: obligatorio al crear, opcional en lo anterior al inglés, que se muestra en español hasta traducirlo. El contrato `language` que envían formularios y llamadas, y las reglas del contenido bilingüe, están en [docs/IDIOMA.md](docs/IDIOMA.md). Para los buscadores, la app sirve `robots.txt`, `sitemap.xml` en los dos idiomas, canónicas y datos estructurados; el alta en Google Search Console y Bing está en [docs/SEO.md](docs/SEO.md). El movimiento (scroll suave con Lenis y animaciones con GSAP, servidos desde `wwwroot/lib`) se describe en [docs/DISENO.md](docs/DISENO.md). La política de privacidad (`/privacidad`) y los términos (`/terminos`) toman el titular, el NIF y el correo de `contenido-publico.json`: rellena `Titular`, `Nif` y `Correo` antes de publicar la web.
+3. **Revisa el código generado.**
+   - Nada de `DropTable`, `DropColumn` ni `RenameColumn` sobre datos existentes.
+   - Una columna nueva obligatoria lleva valor por defecto o un `UPDATE` que la rellene. Ese `UPDATE` va dentro de `EXEC(N'…')`, para que se compile cuando las columnas nuevas ya existen.
+4. Ejecuta `dotnet test`:
+   - `El_modelo_coincide_con_las_migraciones` falla si se te olvida el paso 2;
+   - `MigracionTests` comprueba la actualización desde la versión anterior.
+5. Anótala en el CHANGELOG. Antes de fusionar en `main` se aplica en Azure SQL: si falta, `/salud` lo dice y el despliegue falla.
 
 ## Publicación en Azure
 
-La web se publica en Azure App Service (Linux) con Azure SQL y Key Vault, detrás de Cloudflare. GitHub Actions (`.github/workflows/azure.yml`) prueba cada push y publica al subir a `main`. Configuración, migraciones contra Azure y dominio en [docs/AZURE.md](docs/AZURE.md).
+La web se publica en Azure App Service (Linux) con Azure SQL y Key Vault, detrás de Cloudflare. [`.github/workflows/azure.yml`](.github/workflows/azure.yml) hace esto:
+
+- **En cada PR a `main`** compila toda la solución. `main` solo acepta PR con esa comprobación en verde.
+- **Al fusionar**, publica con identidad federada (sin contraseñas) y comprueba en `/salud` que la base responde y tiene todas las migraciones.
+- **Si el despliegue va bien**, [`release.yml`](.github/workflows/release.yml) publica la release de la versión.
+
+Configuración, migraciones contra Azure y dominio en [docs/AZURE.md](docs/AZURE.md).
+
+## Documentación
+
+| Documento | Trata de |
+| --- | --- |
+| [AGENDA.md](docs/AGENDA.md) | Reserva pública, agenda, horarios, avisos por correo y WhatsApp, aviso al salón, cobro de citas. |
+| [AZURE.md](docs/AZURE.md) | Recursos de Azure, configuración, migraciones en producción y dominio. |
+| [BONOS.md](docs/BONOS.md) | Bonos de servicios: crearlos, darlos, gastarlos y su base de datos. |
+| [CONEXION-Y-ERRORES.md](docs/CONEXION-Y-ERRORES.md) | Conexión SQL, credenciales de Windows, reconstrucción del catálogo y páginas de error. |
+| [CONTENIDO-Y-MFA.md](docs/CONTENIDO-Y-MFA.md) | Authenticator, catálogo público y opiniones con ticket. |
+| [DESPLIEGUE.md](docs/DESPLIEGUE.md) | Despliegue en un equipo propio con IIS y copias de seguridad. |
+| [DISENO.md](docs/DISENO.md) | Identidad visual, componentes y movimiento. |
+| [GALERIA.md](docs/GALERIA.md) | Galería de resultados y consentimiento. |
+| [GASTOS.md](docs/GASTOS.md) | Gastos, tipos y su reflejo en el panel y el Excel. |
+| [IDIOMA.md](docs/IDIOMA.md) | Web en dos idiomas y contenido bilingüe. |
+| [IMPORTACION-BACKUP.md](docs/IMPORTACION-BACKUP.md) | Importar un backup de la versión anterior. |
+| [PRODUCTOS.md](docs/PRODUCTOS.md) | Tienda, stock, costes y fotos. |
+| [SEGURIDAD.md](docs/SEGURIDAD.md) | Acceso, sesiones y límites del panel. |
+| [SEO.md](docs/SEO.md) | Buscadores, sitemap y alta en Search Console. |
+| [SORTEOS.md](docs/SORTEOS.md) | Sorteos, premios, participantes y tablero. |

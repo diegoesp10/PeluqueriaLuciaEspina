@@ -3,10 +3,10 @@
 //   ([data-reserva-calendario]), la fecha y las horas ([data-reserva-huecos]); el formulario se queda como está. La
 //   dirección se actualiza, así que recargar enseña lo mismo. Sin JavaScript, o si la petición falla, se navega como siempre.
 // · Las horas se ponen al día solas cada minuto y al volver a la pestaña; si la hora elegida se ocupa, se avisa.
-// · Lo escrito (móvil, correo, nombre, apellidos, canal, para quién, el día, el cuidado y la hora elegida) se guarda en
-//   sessionStorage: es solo de esta pestaña y desaparece al cerrarla. Si la página se recarga, o se vuelve a /citas desde
-//   el menú, vuelve. Se borra al enviar la solicitud (/citas/recibida, [data-cita-recibida]). El consentimiento no se
-//   guarda: se marca cada vez.
+// · Lo escrito (nombre, apellidos, móvil, correo, para quién, el día, el cuidado y la hora elegida) se guarda en
+//   sessionStorage: es solo de esta pestaña y desaparece al cerrarla. Si la página se recarga, se vuelve a /citas desde
+//   el menú o desde «Cambiar mis datos» de la confirmación, vuelve. Se borra cuando la cita queda confirmada o enviada al
+//   salón (/citas/aceptada y /citas/recibida, [data-cita-recibida]). El consentimiento no se guarda: se marca cada vez.
 // · Simulador ([data-simulador]): con un cuidado elegido, a qué hora acabaría la cita y, si pasa del cierre del tramo,
 //   cuánto (las horas «alargadas», que el salón acepta o no).
 'use strict';
@@ -46,7 +46,7 @@
   const busqueda = document.querySelector('form.agenda-servicio');
   if (!reserva || !busqueda) return;
 
-  const CAMPOS = ['Formulario.Telefono', 'Formulario.Correo', 'Formulario.Nombre', 'Formulario.Apellido'];
+  const CAMPOS = ['Formulario.Nombre', 'Formulario.Apellido', 'Formulario.Telefono', 'Formulario.Correo'];
   const campo = (nombre) => reserva.elements.namedItem(nombre);
   const valor = (nombre) => campo(nombre)?.value ?? '';
   const huecos = () => reserva.querySelector('[data-reserva-huecos]');
@@ -63,7 +63,7 @@
 
   // ── Lo escrito se guarda en esta pestaña ──
   const guardar = () => {
-    const datos = { consulta: location.search, dia: valor('Formulario.Dia'), hora: horaElegida()?.value ?? '', canal: valor('Formulario.Canal'), para: para() };
+    const datos = { consulta: location.search, dia: valor('Formulario.Dia'), hora: horaElegida()?.value ?? '', para: para() };
     CAMPOS.forEach((nombre) => (datos[nombre] = valor(nombre)));
     almacen.escribir(datos);
   };
@@ -75,11 +75,6 @@
       // Lo que trae la página (al volver con algún error) manda sobre lo guardado
       if (control && !control.value && typeof datos[nombre] === 'string') control.value = datos[nombre];
     });
-    const canal = campo('Formulario.Canal');
-    if (canal instanceof RadioNodeList && !canal.value && datos.canal) {
-      const radio = [...canal].find((r) => r.value === datos.canal && !r.disabled);
-      if (radio) radio.checked = true;
-    }
     if (!para() && datos.para) {
       // Con change, agenda-publica.js filtra la lista y rellena el sexo de la reserva como si se hubiera pulsado
       const radio = busqueda.querySelector(`input[name="para"][value="${CSS.escape(datos.para)}"]`);
@@ -155,6 +150,15 @@
     bloque.prepend(nota);
   };
 
+  // En escritorio el formulario se desplaza dentro de su tarjeta (agenda.css, «Escena de la reserva»): si al cambiar de
+  // día o de cuidado sus horas han quedado por encima de lo que se ve, vuelve a ellas sin mover la página
+  const mostrarHoras = () => {
+    const bloque = huecos();
+    if (!bloque || reserva.scrollTop === 0 || bloque.getBoundingClientRect().top >= reserva.getBoundingClientRect().top) return;
+    const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reserva.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' });
+  };
+
   // ── Cambiar de día, mes o cuidado sin recargar ──
   let peticion = null;
 
@@ -212,6 +216,7 @@
       if (horaAntes && valor('Formulario.Dia') === diaAntes && !elegirHora(horaAntes)) avisarHoraPerdida();
       else if (recuperar?.hora && recuperar.dia === valor('Formulario.Dia') && !horaElegida()) elegirHora(recuperar.hora);
       history.replaceState(history.state, '', destino.pathname + destino.search);
+      if (!silencioso) mostrarHoras();
       simular();
       guardar();
       document.dispatchEvent(new CustomEvent('agenda-actualizada'));

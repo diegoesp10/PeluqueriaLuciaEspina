@@ -1,4 +1,4 @@
-# Compilación en cada pull request a main y publicación en Azure App Service (WebAppLuciaPeluqueria) al fusionar en main.
+# Compilación en cada pull request a main y publicación en Azure App Service al fusionar en main.
 # Las pruebas NO se pasan aquí (tardaban unos 3 minutos con su SQL Server temporal): se pasan en local antes de subir
 # (dotnet test tests/PeluqueriaLucia.Tests -c Release, y node --test tests/PeluqueriaLucia.Tests/Web/*.test.cjs). A main solo llega código por pull request con «Compilar y
 # probar» en verde (ruleset «Proteger main», sin excepciones; el nombre se conserva porque el ruleset lo exige así).
@@ -72,7 +72,8 @@ jobs:
       contents: read
       id-token: write
     env:
-      ORIGEN: https://webappluciapeluqueria-a9dycjgph4f0etaz.spaincentral-01.azurewebsites.net
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -86,16 +87,29 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       - name: Publicar para Linux
         run: dotnet publish src/PeluqueriaLucia.Web -c Release -r linux-x64 --self-contained false -o publicacion
+      - name: Comprobar que el paquete no contiene configuración privada
+        run: python3 .github/scripts/verificar-publicacion.py publicacion
       - name: Entrar en Azure (OIDC, sin contraseñas)
         uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Verificar la configuración fiscal antes de desplegar
+        run: |
+          set -euo pipefail
+          : "${AZURE_RESOURCE_GROUP:?Falta AZURE_RESOURCE_GROUP}" "${AZURE_WEBAPP_NAME:?Falta AZURE_WEBAPP_NAME}"
+          recurso=(-g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME")
+          az webapp config appsettings list "${recurso[@]}" --only-show-errors -o json |
+            jq -e 'any(.[]; .name == "Negocio__Nif" and (.value | strings | test("[^[:space:]]")))' >/dev/null ||
+            { echo "::error::Falta Negocio__Nif o no se ha podido validar. Despliegue cancelado."; exit 1; }
+          dominio=$(az webapp show "${recurso[@]}" --query defaultHostName -o tsv)
+          [[ "$dominio" == *.azurewebsites.net ]] || exit 1
+          echo "ORIGEN=https://$dominio" >> "$GITHUB_ENV"
       - name: Desplegar en App Service
         uses: azure/webapps-deploy@v3
         with:
-          app-name: WebAppLuciaPeluqueria
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
           package: publicacion
       # Cloudflare desafía a las IP de centros de datos (como la de este runner) y devuelve 403, y la Web App solo
       # admite tráfico de Cloudflare. Para comprobar el origen se abre paso a la IP del runner solo durante este job.
@@ -104,7 +118,7 @@ jobs:
         run: |
           ip=$(curl -s https://api.ipify.org)
           echo "ip=$ip" >> "$GITHUB_OUTPUT"
-          az webapp config access-restriction add -g rg-lucia-prod -n WebAppLuciaPeluqueria \
+          az webapp config access-restriction add -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" \
             --rule-name "github-${{ github.run_id }}" --action Allow --priority 50 --ip-address "$ip/32" -o none
       # Mientras arranca, App Service retiene la petición o responde 502/503 con su propia página: se reintenta cada
       # 5 s hasta 6 minutos. Si es la aplicación la que dice que faltan migraciones, se para enseguida.
@@ -126,7 +140,7 @@ jobs:
           exit 1
       - name: Cerrar el paso al runner
         if: always() && steps.paso.outcome == 'success'
-        run: az webapp config access-restriction remove -g rg-lucia-prod -n WebAppLuciaPeluqueria --rule-name "github-${{ github.run_id }}" -o none
+        run: az webapp config access-restriction remove -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" --rule-name "github-${{ github.run_id }}" -o none
       - name: Comprobar por Cloudflare (informativo)
         run: |
           codigo=$(curl -s -o /dev/null -w "%{http_code}" -A "Mozilla/5.0 (compatible; despliegue-lucia)" https://luciapeluqueriaecologica.com/)

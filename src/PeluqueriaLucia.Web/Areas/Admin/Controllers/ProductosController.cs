@@ -171,7 +171,7 @@ public sealed class ProductosController(ProductosService productos) : AdminContr
 
             if (resultado.Valor == Eliminacion.Archivado)
             {
-                this.AvisarExito("El producto aparece en visitas, así que se ha archivado en lugar de borrarse: sus tickets no cambian.");
+                this.AvisarAdvertencia("El producto aparece en visitas, así que se ha archivado en lugar de borrarse: sus tickets no cambian.");
                 return RedirectToAction(nameof(Ficha), new { id });
             }
 

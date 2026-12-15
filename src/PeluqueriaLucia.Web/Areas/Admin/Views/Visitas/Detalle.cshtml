@@ -24,6 +24,10 @@
                 <h1>@(cliente?.NombreCompleto ?? "Sin cliente")</h1>
                 <p class="subtitle">@Formato.FechaLarga(DateOnly.FromDateTime(v.Fecha)) · @Formato.Hora(v.Fecha)@if (Model.Cita is { } cita)
                     {<text> · </text><a class="enlace" href="/admin/agenda?dia=@cita.Inicio.ToString("yyyy-MM-dd")&amp;estado=Todas">Cita de la agenda</a>}</p>
+                @if (cliente is not null && Model.QuedanEnBonos > 0)
+                {
+                    <p class="subtitle"><a class="pill tint-purple pill-bono" asp-controller="Clientes" asp-action="Detalle" asp-route-id="@cliente.Id" asp-fragment="bonos"><icono nombre="bono" tamano="13" /> Con bono · @FormatoBonos.Quedan(Model.QuedanEnBonos)</a></p>
+                }
             </div>
         </div>
         <div class="acciones">
@@ -57,7 +61,17 @@
                     @foreach (var linea in v.Lineas)
                     {
                         <div class="row row-kv">
-                            <span class="row-title">@linea.Nombre</span>
+                            <span class="row-main">
+                                <span class="row-title">@linea.Nombre</span>
+                                @if (linea.ConBono)
+                                {
+                                    <span class="row-sub"><icono nombre="bono" tamano="13" /> Pagado con @(Model.BonoDe(linea)?.Bono.Nombre ?? "un bono")</span>
+                                }
+                                else if (Model.BonoVendido(linea) is { } vendido)
+                                {
+                                    <span class="row-sub">Bono de @FormatoBonos.Servicios(vendido.Bono.Total)</span>
+                                }
+                            </span>
                             <span class="row-amount">@Formato.Euros(linea.Precio)</span>
                         </div>
                     }
@@ -135,15 +149,43 @@
                     @foreach (var linea in v.Lineas)
                     {
                         var campo = $"PreciosServicios[{linea.Id}]";
-                        <div class="row linea-visita">
+                        var vendido = Model.BonoVendido(linea);
+                        var paraPagar = Model.BonoParaPagar(linea);
+                        <div class="row linea-visita @(linea.ConBono ? "linea-con-bono" : "")">
                             <span class="row-main">
                                 <span class="row-title">@linea.Nombre</span>
-                                <span class="row-sub">Servicio</span>
+                                @if (linea.ConBono)
+                                {
+                                    <span class="row-sub"><icono nombre="bono" tamano="13" /> Pagado con @(Model.BonoDe(linea)?.Bono.Nombre ?? "un bono") ·
+                                        <button class="enlace boton-enlace" asp-action="QuitarBono" asp-route-id="@v.Id" asp-route-lineaId="@linea.Id">Cobrarlo aparte</button></span>
+                                }
+                                else if (vendido is not null)
+                                {
+                                    <span class="row-sub">Bono de @FormatoBonos.Servicios(vendido.Bono.Total): desde hoy puede pagar con él</span>
+                                }
+                                else
+                                {
+                                    <span class="row-sub">Servicio</span>
+                                }
+                                @if (paraPagar is not null)
+                                {
+                                    <button class="btn btn-sm btn-bono" asp-action="PagarConBono" asp-route-id="@v.Id" asp-route-lineaId="@linea.Id" asp-route-bonoId="@paraPagar.Bono.Id"
+                                            title="Lo paga con «@paraPagar.Bono.Nombre»: no se cobra">
+                                        <icono nombre="bono" tamano="15" /> Pagar con bono · @FormatoBonos.Quedan(paraPagar.QuedanDe(linea.ServicioId))
+                                    </button>
+                                }
                             </span>
-                            <span class="importe-visita">
-                                <input class="input num" name="@campo" value="@VisitaDetalleModelo.Valor(estado, campo, linea.Precio)" inputmode="decimal" autocomplete="off"
-                                       aria-label="Precio de @linea.Nombre" aria-invalid="@(VisitaDetalleModelo.NoVale(estado, campo) ? "true" : null)" data-precio-linea data-cantidad="1" /><span>€</span>
-                            </span>
+                            @if (linea.ConBono)
+                            {
+                                <span class="row-amount linea-incluida" title="Pagado con bono: no se cobra">@Formato.Euros(0)</span>
+                            }
+                            else
+                            {
+                                <span class="importe-visita">
+                                    <input class="input num" name="@campo" value="@VisitaDetalleModelo.Valor(estado, campo, linea.Precio)" inputmode="decimal" autocomplete="off"
+                                           aria-label="Precio de @linea.Nombre" aria-invalid="@(VisitaDetalleModelo.NoVale(estado, campo) ? "true" : null)" data-precio-linea data-cantidad="1" /><span>€</span>
+                                </span>
+                            }
                             <button class="btn btn-gray btn-icono" asp-action="QuitarServicio" asp-route-id="@v.Id" asp-route-lineaId="@linea.Id"
                                     aria-label="Quitar @linea.Nombre de la visita" title="Quitar de la visita"><icono nombre="cerrar" tamano="15" /></button>
                         </div>

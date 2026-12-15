@@ -87,7 +87,7 @@ La migración `VisitasDeCitasYProductosDelServicio` también **solo añade**:
 
 La migración `SorteosYCostesDeProductos` añade la tabla `CostesProductos` (producto, `Coste`, `Desde` (date), nota, cuándo y quién lo anotó; se borra con el producto, que solo se borra si nunca se ha vendido) y empieza el historial de cada producto que ya tenía coste con ese coste, desde el día de su alta (nota «Coste anterior al historial»). No cambia el coste de ningún producto. Los sorteos que añade la misma migración están en [SORTEOS.md](SORTEOS.md).
 
-Estado: `ControlDeProductos` y `DualidadDeServicios` (ver [AGENDA.md](AGENDA.md)) aplicadas en la base **local** el 22-oct-2026, y `CategoriasDeProductos` también, con copia previa `PeluqueriaLuciaDb_antes_CategoriasDeProductos_20261022.bak` en la carpeta de copias de SQL Server. **En producción**, las cuatro (`ControlDeProductos`, `DualidadDeServicios`, `PreferenciaDeAviso` y `CategoriasDeProductos`) se aplicaron el 22-oct-2026, y `FotosProductos__Carpeta` ya está en la Web App.
+Estado: `ControlDeProductos` y `DualidadDeServicios` (ver [AGENDA.md](AGENDA.md)) aplicadas en la base **local** el 22-oct-2026, y `CategoriasDeProductos` también, con copia de seguridad previa. **En producción**, las cuatro (`ControlDeProductos`, `DualidadDeServicios`, `PreferenciaDeAviso` y `CategoriasDeProductos`) se aplicaron el 22-oct-2026, y `FotosProductos__Carpeta` ya está en la Web App.
 
 ## Puesta en producción
 

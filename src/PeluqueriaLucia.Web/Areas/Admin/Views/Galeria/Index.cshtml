@@ -1,0 +1,102 @@
+@using PeluqueriaLucia.Application.Galeria
+@model GaleriaIndiceModelo
+@{
+    ViewData["Title"] = "Galería";
+    var r = Model.Resumen;
+    var f = Model.Filtro;
+    var p = Model.Pagina;
+    var estados = new (EstadoGaleria Estado, string Texto)[]
+    {
+        (EstadoGaleria.Todos, "Todos"), (EstadoGaleria.EnLaWeb, "En la web"), (EstadoGaleria.SinPublicar, "Sin publicar"), (EstadoGaleria.SinConsentimiento, "Sin consentimiento"),
+    };
+}
+
+<div>
+    <header class="page-head">
+        <div>
+            <h1>Galería</h1>
+            <p class="subtitle">Fotos de los trabajos de cada cliente: antes, después y resultado. Tú decides cuáles se ven en la web, y allí nunca aparece de quién son.</p>
+        </div>
+        <div class="acciones acciones-ajustadas">
+            <a class="btn btn-gray" href="/galeria" target="_blank" rel="noopener"><icono nombre="web" tamano="18" /> Ver la galería de la web</a>
+            <a class="btn btn-primary" asp-action="Nuevo"><icono nombre="mas" tamano="18" /> Nuevo trabajo</a>
+        </div>
+    </header>
+
+    <section class="stats" aria-label="Resumen de la galería">
+        <div class="stat tint-purple">
+            <span class="stat-label"><icono nombre="imagen" tamano="16" /> Trabajos</span>
+            <span class="stat-value">@r.Trabajos</span>
+            <span class="stat-foot">@FormatoGaleria.Fotos(r.Fotos) en total</span>
+        </div>
+        <a class="stat stat-enlace tint-green" asp-action="Index" asp-route-estado="@EstadoGaleria.EnLaWeb">
+            <span class="stat-label"><icono nombre="web" tamano="16" /> En la web</span>
+            <span class="stat-value">@r.EnLaWeb</span>
+            <span class="stat-foot">Publicados con consentimiento</span>
+        </a>
+        <a class="stat stat-enlace @(r.SinConsentimiento > 0 ? "tint-orange" : "tint-blue")" asp-action="Index" asp-route-estado="@EstadoGaleria.SinConsentimiento">
+            <span class="stat-label"><icono nombre="alerta" tamano="16" /> Sin consentimiento</span>
+            <span class="stat-value">@r.SinConsentimiento</span>
+            <span class="stat-foot">Solo en el panel</span>
+        </a>
+    </section>
+
+    <form class="filtros-productos campos-marcados" method="get" asp-action="Index" role="search">
+        <div class="filtros-productos-campos">
+            <div class="filtro">
+                <label class="filtro-etiqueta" for="buscar-galeria">Buscar</label>
+                <label class="search">
+                    <icono nombre="buscar" tamano="17" />
+                    <input class="input" id="buscar-galeria" type="search" name="q" value="@f.Texto" placeholder="Cliente, teléfono, título o servicio"
+                           autocomplete="off" data-buscar-al-escribir />
+                </label>
+            </div>
+        </div>
+        <div class="filtros-productos-pie">
+            <div class="segmented" role="radiogroup" aria-label="Estado en la web">
+                @foreach (var (estado, texto) in estados)
+                {
+                    <label><input type="radio" name="estado" value="@estado" checked="@(f.Estado == estado)" data-enviar-al-cambiar /> @texto</label>
+                }
+            </div>
+            @if (Model.Filtrando)
+            {
+                <a class="btn btn-gray btn-sm" asp-action="Index"><icono nombre="cerrar" tamano="15" /> Quitar filtros</a>
+            }
+        </div>
+    </form>
+
+    @if (p.TotalElementos == 0)
+    {
+        <div class="estado-vacio">
+            <span class="estado-icono tint-purple"><icono nombre="imagen" tamano="30" /></span>
+            @if (Model.Filtrando)
+            {
+                <h2>Ningún trabajo con ese filtro</h2>
+                <p>Prueba con otras palabras o con otro estado.</p>
+                <div class="acciones"><a class="btn btn-gray" asp-action="Index">Ver todos</a></div>
+            }
+            else
+            {
+                <h2>Todavía no hay fotos</h2>
+                <p>Sube las fotos de un trabajo (el antes, el después y otras del resultado) en la ficha de su cliente. Cuando tengas su consentimiento, podrás enseñarlo en la galería de la web.</p>
+                <div class="acciones"><a class="btn btn-primary" asp-action="Nuevo"><icono nombre="mas" tamano="18" /> Nuevo trabajo</a></div>
+            }
+        </div>
+    }
+    else
+    {
+        <section class="section">
+            <div class="section-head">
+                <h2>@p.TotalElementos @(p.TotalElementos == 1 ? "trabajo" : "trabajos")</h2>
+            </div>
+            <div class="galeria-tarjetas">
+                @foreach (var trabajo in p.Elementos)
+                {
+                    <partial name="_TarjetaTrabajo" model="trabajo" />
+                }
+            </div>
+            <partial name="_Paginacion" model="@(new PaginacionModelo(p.Numero, p.TotalPaginas, p.TotalElementos, n => Url.Action("Index", new { q = f.Texto, estado = f.Estado, pagina = n })!))" />
+        </section>
+    }
+</div>

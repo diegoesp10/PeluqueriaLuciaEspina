@@ -34,15 +34,21 @@ public sealed class SorteoFormulario
     [StringLength(Sorteo.LongitudDescripcion, ErrorMessage = "Máximo {1} caracteres.")]
     public string? DescripcionEn { get; set; }
 
+    // Sin [StringLength]: el dominio cuenta cada salto de línea como un carácter, igual que el contador del navegador
+    public string? ComoParticipar { get; set; }
+
+    public string? ComoParticiparEn { get; set; }
+
     [Required(ErrorMessage = "Indica cuándo se sortea.")]
     public DateTime? FechaSorteo { get; set; }
     public bool? DosCifras { get; set; }
 
-    public DatosSorteo Datos() => new(Titulo, TituloEn, Descripcion, DescripcionEn, FechaSorteo ?? default, DosCifras);
+    public DatosSorteo Datos() => new(Titulo, TituloEn, Descripcion, DescripcionEn, FechaSorteo ?? default, DosCifras, ComoParticipar, ComoParticiparEn);
 
     public static SorteoFormulario Desde(Sorteo s) => new()
     {
-        Titulo = s.Titulo, TituloEn = s.TituloEn, Descripcion = s.Descripcion, DescripcionEn = s.DescripcionEn, FechaSorteo = s.FechaSorteo, DosCifras = s.DosCifras,
+        Titulo = s.Titulo, TituloEn = s.TituloEn, Descripcion = s.Descripcion, DescripcionEn = s.DescripcionEn,
+        ComoParticipar = s.ComoParticipar, ComoParticiparEn = s.ComoParticiparEn, FechaSorteo = s.FechaSorteo, DosCifras = s.DosCifras,
     };
 }
 

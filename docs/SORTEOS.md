@@ -14,7 +14,7 @@ También se pueden crear desde el propio sorteo («Nuevo producto de sorteo» ju
 
 ## Cómo se usa
 
-1. **Nuevo sorteo**: el título y, si se quiere, una descripción, **en español y en inglés** (se ven en la web), y cuándo se sortea. Al crearlo lleva a añadir los premios.
+1. **Nuevo sorteo**: el título y, si se quiere, una descripción y **cómo participar**, **en español y en inglés** (se ven en la web), y cuándo se sortea. Al crearlo lleva a añadir los premios.
 2. **Premios**: mientras el sorteo está abierto se añaden con un buscador que agrupa *Productos de sorteo*, *Servicios del catálogo* y *Productos de la tienda*, con una **cantidad** (1 a 99; añadir otra vez el mismo premio suma la cantidad). Hasta 20 premios por sorteo, y se pueden quitar. **Quien gana se lleva el lote entero.** Se guarda el nombre (y la descripción) del momento: si luego se borra el servicio, el producto o el producto de sorteo, el sorteo lo conserva.
 3. **Participantes**: **cada participante lleva un número**, único en su sorteo (del 1 al 99.999), y la lista se ordena por número. Se añaden de tres formas:
    - Con el **buscador de clientes** (nombre, teléfono o correo). Al lado hay un campo para **su número**: si se deja vacío, se lleva el siguiente al más alto (o el 1 si no hay ninguno).
@@ -50,8 +50,9 @@ El botón **Tablero** del sorteo (y «Ver el tablero» en sus participantes) abr
 
 Cada sorteo puede tener **anuncios**: un texto en español y en inglés que la web enseña **entre las fechas que se elijan** (incluidas). Mientras haya alguno vigente:
 
-- Sale un **aviso flotante** abajo a la izquierda, en todas las páginas de la web pública, con el título, los premios y la fecha del sorteo (o «¡Ya tenemos ganador!» si ya se hizo). Quien lo cierra no lo vuelve a ver para ese anuncio (se recuerda en su navegador).
-- El menú enseña **Sorteos** (`/sorteos` y `/en/sorteos`), una página con cada sorteo anunciado: la lista de premios (con la descripción de los productos de sorteo), la fecha, el texto y la descripción.
+- Sale un **aviso flotante** abajo a la izquierda, en todas las páginas de la web pública. Es un resumen corto: el título, el primer premio («Secador y 3 premios más» si hay más) y la fecha del sorteo (o «¡Ya tenemos ganador!» si ya se hizo), con los botones *Ver sorteo* y, si está escrito, *Cómo participar*. La lista entera de premios está en la página de sorteos. Quien lo cierra no lo vuelve a ver para ese anuncio (se recuerda en su navegador).
+- El menú enseña **Sorteos** (`/sorteos` y `/en/sorteos`), una página con cada sorteo anunciado: la lista de premios (con la descripción de los productos de sorteo), la fecha, el texto y la descripción, y los botones *Consultar tablero* y *Cómo participar*.
+- **Cómo participar** es un texto opcional de cada sorteo, en español y en inglés, que se escribe al crear o editar el sorteo (hasta 2.000 caracteres; respeta los saltos de línea). Mientras el sorteo no se ha hecho, el aviso flotante y la tarjeta de la página de sorteos llevan el botón *Cómo participar*, que abre una hoja con ese texto sin salir de la página: centrada en el ordenador y desde abajo en el móvil; se cierra con Escape, con la ✕ o tocando fuera, y el foco vuelve al botón. Sin JavaScript, el botón lleva al apartado «Cómo participar» del tablero público, que también lo enseña. Si el texto está vacío, el botón no aparece.
 
 En el detalle del sorteo, la sección **Anuncio en la web** cambia según su estado:
 
@@ -77,10 +78,10 @@ Migraciones:
 - `SorteosYCostesDeProductos` creó los sorteos (y el historial de costes de [PRODUCTOS.md](PRODUCTOS.md)). Aplicada en producción el 29-oct-2026.
 - `ProductosDeSorteoYVariosPremios` solo **añade**: las tablas `ProductosSorteo` y `PremiosSorteos`, la columna `ExtraccionesSorteos.EntregadoEn`, y deja admitir nulos a `Sorteos.TipoPremio` y `Sorteos.Premio`. Copia el premio de cada sorteo que ya hubiera como su primer premio en `PremiosSorteos`, sin tocar las columnas antiguas. La vuelta atrás devuelve a esas columnas el primer premio de los sorteos creados después (un producto de sorteo queda como producto sin enlace, con su nombre; un sorteo sin premios, «Sin premio»).
 
-  Estado: aplicada en la base **local** (`PeluqueriaLuciaDb`, copia previa `PeluqueriaLuciaDb_antes_ProductosDeSorteo_20261105.bak`) y en `PeluqueriaLucia_VistaPrevia`, probada también hacia atrás con datos. **Aplicada en producción** el 5-nov-2026 (antes de publicar el código, que es compatible con el esquema anterior y con el nuevo).
+  Se comprobó la reversión con datos en una base de prueba. **Aplicada en producción** el 5-nov-2026 (antes de publicar el código, que es compatible con el esquema anterior y con el nuevo).
 - `GastosYNumerosDeSorteo` solo **añade**: la tabla `Gastos` (ver [GASTOS.md](GASTOS.md)), las columnas `Numero` y `Nombre` de `ParticipantesSorteos` (con `ClienteId` ya admitiendo nulos y sus índices únicos por número y por cliente) y `ExtraccionesSorteos.Numero`. A los participantes que ya había les da los números 1, 2, 3… dentro de cada sorteo, en el orden en que se añadieron, y a cada extracción, el número de su ganador si sigue en el sorteo. No borra nada.
 
   **Ojo con la vuelta atrás**: borra la tabla `Gastos` (con los gastos anotados) y los participantes sin ficha, que no caben en el esquema anterior. Antes de deshacerla en una base con datos, hay que exportar los gastos.
 
-  Estado: aplicada en la base **local** (`PeluqueriaLuciaDb`, copia previa `PeluqueriaLuciaDb_antes_GastosYNumerosDeSorteo_20261121.bak`) y en `PeluqueriaLucia_VistaPrevia`, probada también hacia atrás con datos; la prueba `La_migracion_numera_a_los_participantes_que_ya_habia…` la repite con datos en cada ejecución. **Pendiente en producción**: el código nuevo necesita las columnas y la tabla nuevas, así que se aplica **antes** de publicar (`/salud` responde 503 mientras falte).
-- `TiposDeGastoTableroYResenas` solo **añade** la columna `Sorteos.NumerosHasta` (admite nulos: los sorteos que ya hay quedan sin talonario y su tablero llega hasta el número más alto), además de los tipos de gasto editables ([GASTOS.md](GASTOS.md#base-de-datos)) y las fechas de las reseñas. Aplicada en `PeluqueriaLucia_VistaPrevia` y probada también hacia atrás; **pendiente en producción**, después de las dos anteriores (ver [AZURE.md](AZURE.md)).
+  Se comprobó la reversión con datos en una base de prueba; la prueba `La_migracion_numera_a_los_participantes_que_ya_habia…` la repite con datos en cada ejecución. Ver [AZURE.md](AZURE.md).
+- `TiposDeGastoTableroYResenas` solo **añade** la columna `Sorteos.NumerosHasta` (admite nulos: los sorteos que ya hay quedan sin talonario y su tablero llega hasta el número más alto), además de los tipos de gasto editables ([GASTOS.md](GASTOS.md#base-de-datos)) y las fechas de las reseñas. Probada también hacia atrás en una base de prueba. Ver [AZURE.md](AZURE.md).

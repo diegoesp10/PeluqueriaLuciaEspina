@@ -1,15 +1,39 @@
 @model AceptacionPagina
-@{ ViewData["Title"] = T["Confirmar tu cita"]; }
+@using PeluqueriaLucia.Domain.Agenda
+@{
+    ViewData["Title"] = T["Confirmar tu cita"];
+    var madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+    // +34612345678 → 612 345 678
+    static string Movil(string? m) => m is { Length: 12 } && m.StartsWith("+34") ? $"{m[3..6]} {m[6..9]} {m[9..]}" : m ?? "";
+}
+@* La cita espera a que el cliente la confirme: recién pedida en la web (el hueco se guarda unos minutos) o propuesta por el
+   salón con un enlace. Abrir la página no la confirma: solo el botón (POST con antifalsificación). A dónde irá el aviso
+   solo se enseña al navegador que acaba de pedirla, para que pueda corregir un correo mal escrito; nunca el correo de su ficha. *@
 <section class="seccion-publica agenda-recibida">
     <img src="~/Img/Icono.jpg" alt="Lucía Peluquería Ecológica" width="120" height="120" data-flotar />
     <p class="etiqueta" data-anima="subir">@T["TU PRÓXIMO CUIDADO"]</p>
     @if (Model.Propuesta is { } p)
     {
+        var caduca = TimeZoneInfo.ConvertTimeFromUtc(p.CaducaUtc, madrid);
         <h1 data-dividir>@T["Tu momento,"]<br /><em>@T["listo para confirmar."]</em></h1>
         <p class="intro">@p.Servicio</p><p><strong>@p.Inicio.ToString(Textos.EnIngles ? "dddd d MMMM yyyy" : "dddd d 'de' MMMM yyyy") · @p.Inicio.ToString("HH:mm")–@p.Fin.ToString("HH:mm")</strong></p>
-        <p>@T.F("Duración: {0} minutos. Pulsa el botón para aceptar la cita.", (int)(p.Fin - p.Inicio).TotalMinutes)</p>
-        <form method="post" action="@Url.Action("Aceptar", "Agenda", new { token = Model.Token })">@Html.AntiForgeryToken()<button class="btn btn-primary" type="submit">@T["Aceptar cita"]</button></form>
-        <p class="nota">@T.F("Propuesta válida hasta {0}. Si necesitas cambios, contacta con el equipo.", TimeZoneInfo.ConvertTimeFromUtc(p.CaducaUtc, TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")).ToString("dd/MM/yyyy HH:mm"))</p>
+        <p>@T.F("Duración: {0} minutos. Pulsa el botón para confirmar la cita.", (int)(p.Fin - p.Inicio).TotalMinutes)</p>
+        @if (Model.RecienPedida)
+        {
+            <p class="agenda-confirmar-aviso" data-confirmar-aviso>@(p.Aviso == CanalConfirmacion.WhatsApp
+                ? T.F("Te enviaremos la confirmación por WhatsApp al {0}.", Movil(p.Destino))
+                : p.Destino is { } correo ? T.F("Te enviaremos la confirmación a {0}.", correo) : T["Te enviaremos la confirmación al correo de tu ficha."])</p>
+        }
+        <div class="agenda-confirmar-botones">
+            <form method="post" action="@Url.Action("Aceptar", "Agenda", new { token = Model.Token })">@Html.AntiForgeryToken()<button class="btn btn-primary" type="submit">@T["Confirmar cita"]</button></form>
+            @if (Model.RecienPedida)
+            {
+                <form method="post" action="@Url.Action("Cambiar", "Agenda", new { token = Model.Token })">@Html.AntiForgeryToken()<button class="btn btn-gray" type="submit">@T["Cambiar mis datos"]</button></form>
+            }
+        </div>
+        <p class="nota">@(Model.RecienPedida
+            ? T.F("Te guardamos esta hora hasta las {0}: si no la confirmas, quedará libre.", caduca.ToString("HH:mm"))
+            : T.F("Confírmala antes del {0} a las {1}. Si necesitas cambios, contacta con el equipo.", caduca.ToString("dd/MM/yyyy"), caduca.ToString("HH:mm")))</p>
     }
     else
     {

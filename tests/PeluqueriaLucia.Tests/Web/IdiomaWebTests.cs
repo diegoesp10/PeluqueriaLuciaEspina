@@ -38,7 +38,7 @@ public sealed class IdiomaWebTests
         var citas = await cliente.GetStringAsync("/en/citas");
         Assert.Contains("Request my appointment", citas);
         Assert.Contains("name=\"language\" value=\"en\"", citas);
-        Assert.Contains("data-url-solicitar=\"/en/citas/contacto/solicitar\"", citas);
+        Assert.Contains("data-url-reconocer=\"/en/citas/cliente\"", citas);
         Assert.Contains("name=\"language\" value=\"es\"", await cliente.GetStringAsync("/citas"));
 
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/en/admin")).StatusCode);
@@ -59,8 +59,8 @@ public sealed class IdiomaWebTests
         }));
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         var errores = await respuesta.Content.ReadAsStringAsync();
-        Assert.Contains("Please enter your email address.", errores);
-        Assert.DoesNotContain("Escribe tu correo electrónico.", errores);
+        Assert.Contains("Please enter your first name or nickname.", errores);
+        Assert.DoesNotContain("Escribe tu nombre o apodo.", errores);
     }
 
     [Theory]

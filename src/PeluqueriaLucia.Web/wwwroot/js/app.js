@@ -36,6 +36,15 @@
   );
   aplicarTema(leerTema());
 
+  // ── Alto de la cabecera de la web pública en --alto-cabecera: las pantallas que caben justo bajo ella (la reserva de
+  //    citas) lo restan del alto de la ventana. Cambia con el ancho y el menú, así que se vuelve a medir al cambiar ──
+  const cabecera = document.querySelector('[data-cabecera]');
+  if (cabecera && 'ResizeObserver' in window) {
+    new ResizeObserver(() =>
+      document.documentElement.style.setProperty('--alto-cabecera', `${cabecera.offsetHeight}px`),
+    ).observe(cabecera, { box: 'border-box' });
+  }
+
   // ── Ruedita de ajustes de la web pública (details): se cierra al pulsar fuera o con Escape ──
   const ajustes = document.querySelector('[data-ajustes]');
   if (ajustes) {
@@ -71,8 +80,11 @@
     const marcar = (estado) => {
       raiz.classList.toggle('menu-abierto', estado);
       botonMenu.setAttribute('aria-expanded', String(estado));
+      // El botón con icono solo (hamburguesa) cambia su texto oculto; la pestaña «Menú» del panel lleva su nombre a la
+      // vista y le basta aria-expanded
+      const oculto = botonMenu.querySelector('.sr-only');
       const etiqueta = estado ? 'Cerrar menú' : 'Abrir menú';
-      botonMenu.querySelector('.sr-only').textContent = textos[etiqueta] ?? etiqueta;
+      if (oculto) oculto.textContent = textos[etiqueta] ?? etiqueta;
       // El scroll suave de la web pública (movimiento.js) se detiene mientras el menú está abierto
       document.dispatchEvent(new CustomEvent('menu-cambio', { detail: { abierto: estado } }));
     };
@@ -128,19 +140,33 @@
     window.addEventListener('pageshow', () => marcar(false));
   }
 
-  // ── Notificaciones: las de éxito se ocultan solas; las de error se quedan hasta cerrarlas ──
+  // ── Notificaciones: las de éxito se ocultan solas; las de advertencia y error se quedan hasta cerrarlas ──
   const cerrarToast = (toast) => {
     toast.classList.add('is-leaving');
     toast.addEventListener('transitionend', () => toast.remove(), { once: true });
   };
 
+  // El éxito se va solo a los 7 s (con la ✕ se quita antes). Con el ratón o el foco encima espera, y al salir da 3 s más
+  const DURACION_TOAST = 7000;
+  const PROLONGACION_TOAST = 3000;
   document.querySelectorAll('.toast').forEach((toast) => {
     toast.querySelector('[data-cerrar-toast]')?.addEventListener('click', () => cerrarToast(toast));
-    if (!toast.hasAttribute('data-persistente')) setTimeout(() => cerrarToast(toast), 4500);
+    if (toast.dataset.persistente === 'true') return;
+    let temporizador = setTimeout(() => cerrarToast(toast), DURACION_TOAST);
+    const esperar = () => clearTimeout(temporizador);
+    const seguir = () => {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(() => cerrarToast(toast), PROLONGACION_TOAST);
+    };
+    toast.addEventListener('pointerenter', esperar);
+    toast.addEventListener('pointerleave', seguir);
+    toast.addEventListener('focusin', esperar);
+    toast.addEventListener('focusout', seguir);
   });
 
   // ── Confirmación antes de quitar o borrar algo: <form data-confirmar="texto"> o, en un formulario con varios botones,
-  //    <button data-confirmar="texto"> en el que la necesita. Opcionales: data-confirmar-titulo y data-confirmar-accion.
+  //    <button data-confirmar="texto"> en el que la necesita. Opcionales: data-confirmar-titulo, data-confirmar-accion y
+  //    data-confirmar-volver (el botón que no hace nada, «Cancelar» si no se indica).
   //    Va en la fase de captura: el aviso de carga y el bloqueo del doble envío no se activan hasta confirmar. ──
   const dialogo = document.getElementById('dialogo-confirmar');
   document.addEventListener(
@@ -157,6 +183,7 @@
       const aceptar = dialogo.querySelector('#dialogo-aceptar');
       aceptar.textContent = origen.dataset.confirmarAccion ?? 'Eliminar';
       aceptar.classList.toggle('is-destructive', !origen.hasAttribute('data-confirmar-primario'));
+      dialogo.querySelector('[value="cancelar"]').textContent = origen.dataset.confirmarVolver ?? 'Cancelar';
       dialogo.returnValue = '';
       dialogo.showModal();
       dialogo.addEventListener(

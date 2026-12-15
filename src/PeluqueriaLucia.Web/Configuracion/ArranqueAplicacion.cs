@@ -7,6 +7,12 @@ public static class ArranqueAplicacion
         if (args.FirstOrDefault() == "configurar-conexion") return await HerramientaConexion.ConfigurarAsync();
         if (args.FirstOrDefault() == "configurar-correo") return HerramientaCorreo.Configurar();
         var builder = WebApplication.CreateBuilder(args);
+        if (builder.Environment.IsDevelopment())
+        {
+            // Solo en el equipo de desarrollo. Las variables de entorno tienen prioridad.
+            builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true)
+                .AddEnvironmentVariables().AddCommandLine(args);
+        }
 
         // Textos y datos de la web pública (horario, servicios, contacto): se editan sin recompilar
         builder.Configuration.AddJsonFile("contenido-publico.json", optional: false, reloadOnChange: true);

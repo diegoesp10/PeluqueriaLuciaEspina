@@ -92,6 +92,41 @@ public sealed class SorteoTests
     }
 
     [Fact]
+    public void Como_participar_es_opcional_respeta_los_parrafos_y_se_publica_en_los_dos_idiomas()
+    {
+        var sorteo = Sorteo.Crear(Datos() with
+        {
+            ComoParticipar = "  Elige tu número en el salón.\r\nCada número cuesta 3 €.  ",
+            ComoParticiparEn = "Pick your number at the salon.\r\nEach number costs €3.",
+        }, Ahora);
+
+        Assert.Equal("Elige tu número en el salón.\nCada número cuesta 3 €.", sorteo.ComoParticipar);
+        Assert.Equal("Pick your number at the salon.\nEach number costs €3.", sorteo.ComoParticiparEnIdioma(true));
+        Assert.Equal(sorteo.ComoParticipar, sorteo.ComoParticiparEnIdioma(false));
+
+        // Vaciarlo lo quita de la web; sin él, el resto del sorteo no cambia
+        sorteo.Editar(Datos() with { ComoParticipar = " ", ComoParticiparEn = null }, Ahora);
+        Assert.Equal((null, null, "Sorteo de Navidad"), (sorteo.ComoParticipar, sorteo.ComoParticiparEn, sorteo.Titulo));
+        Assert.Null(sorteo.ComoParticiparEnIdioma(true));
+    }
+
+    [Fact]
+    public void Como_participar_exige_el_ingles_y_no_pasa_de_su_longitud()
+    {
+        var sinIngles = Assert.Throws<ReglaDeNegocioException>(() => Sorteo.Crear(Datos() with { ComoParticipar = "En el salón" }, Ahora));
+        var largo = new string('a', Sorteo.LongitudComoParticipar + 1);
+        var demasiado = Assert.Throws<ReglaDeNegocioException>(() => Sorteo.Crear(Datos() with { ComoParticipar = largo, ComoParticiparEn = "At the salon" }, Ahora));
+        var demasiadoEn = Assert.Throws<ReglaDeNegocioException>(() => Sorteo.Crear(Datos() with { ComoParticipar = "En el salón", ComoParticiparEn = largo }, Ahora));
+
+        Assert.Equal(("ComoParticiparEn", "ComoParticipar", "ComoParticiparEn"), (sinIngles.Campo, demasiado.Campo, demasiadoEn.Campo));
+
+        // Cada salto de línea del formulario («\r\n») cuenta como un carácter, igual que en el contador del navegador
+        var lineas = string.Join("\r\n", Enumerable.Repeat(new string('a', 99), Sorteo.LongitudComoParticipar / 100));
+        var justo = Sorteo.Crear(Datos() with { ComoParticipar = lineas, ComoParticiparEn = lineas }, Ahora);
+        Assert.Equal(Sorteo.LongitudComoParticipar - 1, justo.ComoParticipar!.Length);
+    }
+
+    [Fact]
     public void Un_sorteo_puede_tener_varios_premios_de_la_peluqueria_y_productos_de_sorteo()
     {
         var sorteo = Sorteo.Crear(Datos(), Ahora);

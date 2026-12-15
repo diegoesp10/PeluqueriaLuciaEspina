@@ -16,7 +16,7 @@
         </div>
     </header>
 
-    <nav class="segmented segmented-lg segmented-block" aria-label="Tipo de anotación">
+    <nav class="segmented segmented-lg segmented-block nueva-tipo" aria-label="Tipo de anotación">
         <a href="/admin/agenda/nueva?dia=@dia&hora=@hora" class="@(f.Bloqueo ? null : "is-active")" aria-current="@(f.Bloqueo ? null : "page")">Cita con cliente</a>
         <a href="/admin/agenda/nueva?dia=@dia&hora=@hora&bloqueo=true" class="@(f.Bloqueo ? "is-active" : null)" aria-current="@(f.Bloqueo ? "page" : null)">Bloquear tiempo</a>
     </nav>

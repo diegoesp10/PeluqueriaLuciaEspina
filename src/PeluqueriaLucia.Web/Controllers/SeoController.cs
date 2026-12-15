@@ -20,6 +20,7 @@ public sealed class SeoController(IConfiguration configuracion) : Controller
     [
         ("/", "weekly", "1.0"),
         ("/servicios", "weekly", "0.9"),
+        ("/galeria", "weekly", "0.7"),
         ("/citas", "monthly", "0.8"),
         ("/opiniones", "weekly", "0.7"),
         ("/privacidad", "yearly", "0.2"),
@@ -37,6 +38,7 @@ public sealed class SeoController(IConfiguration configuracion) : Controller
             .AppendLine("Disallow: /citas/confirmar/")
             .AppendLine("Disallow: /citas/disponibilidad")
             .AppendLine("Disallow: /opiniones/foto/")
+            .AppendLine("Disallow: /galeria/foto/")
             .AppendLine()
             .AppendLine("Sitemap: " + Base() + "/sitemap.xml")
             .ToString();

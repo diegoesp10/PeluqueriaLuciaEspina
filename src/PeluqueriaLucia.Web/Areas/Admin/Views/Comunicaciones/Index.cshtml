@@ -99,13 +99,19 @@
                     @if (correo)
                     {
                         <button class="btn btn-primary" type="submit" disabled="@(!Model.CorreoConfigurado)">@(m.Estado == EstadoNotificacion.Error ? "Reenviar correo" : "Enviar correo")</button>
-                        <button class="btn btn-gray" type="submit" formaction="/admin/comunicaciones/texto">Guardar sin enviar</button>
                     }
                     else
                     {
                         <button class="btn btn-gray" type="submit">Guardar texto</button>
                         @if (m.WhatsApp is not null) { <a class="btn btn-primary" href="@m.WhatsApp.AbsoluteUri" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Abrir en WhatsApp</a> }
                     }
+                    @* Sin validar el texto: no se envía. Si es la confirmación de una cita por llegar, la cita se borra con él *@
+                    <button class="btn btn-gray btn-destructive" type="submit" formaction="/admin/comunicaciones/cancelar" formnovalidate
+                            data-confirmar="@(m.CancelarBorraCita && m.CitaInicio is { } cita
+                                ? $"Si borras este mensaje de confirmación, se borra la cita {Formato.Cita(cita)} porque no se ha confirmado. Su hora queda libre y no se puede deshacer."
+                                : "El cliente no recibirá este aviso. La cita se queda como está en la agenda.")"
+                            data-confirmar-titulo="¿Cancelar el envío?" data-confirmar-accion="@(m.CancelarBorraCita ? "Borrar la cita" : "No enviarlo")"
+                            data-confirmar-volver="Volver">Cancelar el envío</button>
                 </div>
             </form>
             @if (!correo && m.WhatsApp is not null)

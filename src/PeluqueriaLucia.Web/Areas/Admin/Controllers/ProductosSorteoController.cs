@@ -49,7 +49,7 @@ public sealed class ProductosSorteoController(ProductosSorteoService productos, 
                     return Redirect(Url.Action(nameof(SorteosController.Detalle), "Sorteos", new { id = destino.Id }) + "#premios");
                 }
 
-                this.AvisarError($"«{nombre}» se ha creado, pero no se ha podido añadir al sorteo: {agregado.Error!.Mensaje}");
+                this.AvisarAdvertencia($"«{nombre}» se ha creado, pero no se ha podido añadir al sorteo: {agregado.Error!.Mensaje}");
                 return RedirectToAction(nameof(Ficha), new { id = resultado.Valor });
             }
 
@@ -109,12 +109,12 @@ public sealed class ProductosSorteoController(ProductosSorteoService productos, 
             return RedirectToAction(nameof(Ficha), new { id });
         }
 
-        this.AvisarExito(resultado.Valor switch
-        {
-            0 => "Eliminado: ya no se ofrece como premio. Los sorteos en los que estuvo lo conservan en su historial.",
-            1 => "Eliminado: ya no se ofrece como premio. Sigue en 1 sorteo en marcha; quítalo de allí si ya no se sortea.",
-            var n => $"Eliminado: ya no se ofrece como premio. Sigue en {n} sorteos en marcha; quítalo de allí si ya no se sortea.",
-        });
+        // Si sigue en sorteos en marcha hay algo que revisar, así que el aviso es una advertencia
+        var enMarcha = resultado.Valor;
+        if (enMarcha == 0)
+            this.AvisarExito("Eliminado: ya no se ofrece como premio. Los sorteos en los que estuvo lo conservan en su historial.");
+        else
+            this.AvisarAdvertencia($"Eliminado: ya no se ofrece como premio. Sigue en {(enMarcha == 1 ? "1 sorteo" : $"{enMarcha} sorteos")} en marcha; quítalo de allí si ya no se sortea.");
         return RedirectToAction(nameof(Index));
     }
 

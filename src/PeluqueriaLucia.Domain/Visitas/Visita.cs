@@ -1,3 +1,4 @@
+using PeluqueriaLucia.Domain.Bonos;
 using PeluqueriaLucia.Domain.Catalogo;
 using PeluqueriaLucia.Domain.Clientes;
 using PeluqueriaLucia.Domain.Comun;
@@ -79,6 +80,8 @@ public sealed class Visita
             throw new ReglaDeNegocioException("Elige al menos un servicio o un producto.", "Servicios");
         if (servicios.FirstOrDefault(s => !s.Activo) is { } archivado)
             throw new ReglaDeNegocioException($"«{archivado.Nombre}» está archivado y ya no se ofrece.", "Servicios");
+        if (servicios.FirstOrDefault(s => s.EsBono) is { } bono)
+            throw new ReglaDeNegocioException(SoloDesdeLaFicha(bono), "Servicios");
         ComprobarFormaPago(formaPago);
 
         var visita = new Visita
@@ -112,10 +115,20 @@ public sealed class Visita
             FormaPago = FormaPago.Efectivo,
             Estado = EstadoVisita.Pendiente,
         };
-        if (servicio is { Activo: true, Precio: > 0 })
+        if (servicio is { Activo: true, Precio: > 0, EsBono: false })
             visita._lineas.Add(LineaVisita.Desde(servicio));
         return visita;
     }
+
+    /// <summary>Una visita vacía para cobrar la venta de un bono (ver <see cref="BonoCliente.Dar"/>).</summary>
+    internal static Visita AbrirVenta(Cliente cliente, DateTime fecha) => new()
+    {
+        Cliente = cliente,
+        ClienteId = cliente.Id,
+        Fecha = fecha,
+        FormaPago = FormaPago.Efectivo,
+        Estado = EstadoVisita.Pendiente,
+    };
 
     /// <summary>Enlaza con su cita una visita que se registró aparte, para que la agenda la reconozca.</summary>
     public void VincularCita(Guid reservaId)
@@ -132,10 +145,51 @@ public sealed class Visita
         ComprobarPendiente("añadir servicios", "Servicios");
         if (!servicio.Activo)
             throw new ReglaDeNegocioException($"«{servicio.Nombre}» está archivado y ya no se ofrece.", "Servicios");
+        if (servicio.EsBono)
+            throw new ReglaDeNegocioException(SoloDesdeLaFicha(servicio), "Servicios");
 
         var linea = LineaVisita.Desde(servicio, precio);
         _lineas.Add(linea);
         return linea;
+    }
+
+    /// <summary>
+    /// La venta de un bono a su cliente, al precio acordado: una línea más de la visita, que se cobra como las demás. Solo la
+    /// usa <see cref="BonoCliente.Dar"/>, que crea a la vez el bono del cliente.
+    /// </summary>
+    internal LineaVisita VenderBono(Servicio bono, decimal precio)
+    {
+        ComprobarPendiente("añadir un bono", "Bono");
+        var linea = LineaVisita.Desde(bono, precio);
+        _lineas.Add(linea);
+        return linea;
+    }
+
+    /// <summary>
+    /// Paga un servicio de la visita con un bono de su cliente: pasa a 0,00 € y cuenta como gastado del bono.
+    /// <paramref name="usados"/> son los servicios iguales ya gastados de ese bono, en esta y en otras visitas.
+    /// </summary>
+    public void PagarConBono(int lineaId, BonoCliente bono, int usados)
+    {
+        ArgumentNullException.ThrowIfNull(bono);
+        ComprobarPendiente("pagar con un bono", "Servicios");
+        var linea = _lineas.FirstOrDefault(l => l.Id == lineaId)
+            ?? throw new ReglaDeNegocioException("Ese servicio ya no está en la visita.", "Servicios");
+        if (linea.ConBono)
+            throw new ReglaDeNegocioException($"«{linea.Nombre}» ya se paga con un bono.", "Servicios");
+        if (bono.ClienteId != ClienteId)
+            throw new ReglaDeNegocioException("Ese bono es de otro cliente.", "Servicios");
+        bono.ComprobarDisponible(linea.ServicioId, linea.Nombre, usados);
+        linea.PagarConBono(bono.Id);
+    }
+
+    /// <summary>Un servicio pagado con bono vuelve a cobrarse, al <paramref name="precio"/> indicado; el bono lo recupera.</summary>
+    public void QuitarBono(int lineaId, decimal precio)
+    {
+        ComprobarPendiente("cambiar cómo se paga", "Servicios");
+        var linea = _lineas.FirstOrDefault(l => l.Id == lineaId && l.ConBono)
+            ?? throw new ReglaDeNegocioException("Ese servicio ya no se paga con bono.", "Servicios");
+        linea.QuitarBono(precio);
     }
 
     /// <summary>Quita un servicio de una visita pendiente. La visita no puede quedarse vacía.</summary>
@@ -158,7 +212,7 @@ public sealed class Visita
     {
         var deServicios = (servicios ?? new Dictionary<int, decimal>())
             .Select(p => (Linea: _lineas.FirstOrDefault(l => l.Id == p.Key), Precio: p.Value))
-            .Where(p => p.Linea is not null)
+            .Where(p => p.Linea is { ConBono: false })
             .ToList();
         var deProductos = (productos ?? new Dictionary<int, decimal>())
             .Select(p => (Linea: _productos.FirstOrDefault(l => l.Id == p.Key), Precio: p.Value))
@@ -314,4 +368,7 @@ public sealed class Visita
     }
 
     private static decimal Redondear(decimal importe) => decimal.Round(importe, 2, MidpointRounding.AwayFromZero);
+
+    private static string SoloDesdeLaFicha(Servicio bono) =>
+        $"«{bono.Nombre}» es un bono: se da desde la ficha del cliente, con «Dar un bono».";
 }

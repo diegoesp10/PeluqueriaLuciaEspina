@@ -16,8 +16,10 @@ public static class LimitesDePeticiones
     public const string Acceso = "acceso";
     public const string Resenas = "resenas";
     public const string Reservas = "reservas";
-    public const string ContactoPublico = "contacto-publico";
-    public const string VerificacionContacto = "verificacion-contacto";
+    /// <summary>Fotos de la galería pública: una página carga muchas a la vez, así que tienen su propio cupo, más amplio.</summary>
+    public const string FotosGaleria = "fotos-galeria";
+    /// <summary>La web comprueba si quien pide cita ya tiene ficha (solo sí o no) mientras escribe sus datos.</summary>
+    public const string ReconocerCliente = "reconocer-cliente";
 
     public static IServiceCollection AddLimitesDePeticiones(this IServiceCollection services)
     {
@@ -33,9 +35,9 @@ public static class LimitesDePeticiones
             o.AddPolicy(Publico, c => PorIp(c, Publico, limites.PublicoPorMinuto, TimeSpan.FromMinutes(1)));
             o.AddPolicy(Panel, c => PorIp(c, Panel, limites.PanelPorMinuto, TimeSpan.FromMinutes(1)));
             o.AddPolicy(Resenas, c => PorIp(c, Resenas, 6, TimeSpan.FromHours(1)));
-            o.AddPolicy(ContactoPublico, c => PorIp(c, ContactoPublico, 5, TimeSpan.FromHours(1)));
-            o.AddPolicy(VerificacionContacto, c => PorIp(c, VerificacionContacto, 30, TimeSpan.FromMinutes(15)));
+            o.AddPolicy(ReconocerCliente, c => PorIp(c, ReconocerCliente, 20, TimeSpan.FromMinutes(15)));
             o.AddPolicy(Reservas, c => PorIp(c, Reservas, 5, TimeSpan.FromHours(1)));
+            o.AddPolicy(FotosGaleria, c => PorIp(c, FotosGaleria, limites.PublicoPorMinuto * 4, TimeSpan.FromMinutes(1)));
             o.AddPolicy(Acceso, c => HttpMethods.IsPost(c.Request.Method)
                 ? PorIp(c, Acceso, limites.AccesoPorCuartoDeHora, TimeSpan.FromMinutes(15))
                 : PorIp(c, Publico, limites.PublicoPorMinuto, TimeSpan.FromMinutes(1)));

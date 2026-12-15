@@ -18,13 +18,9 @@
     // Textos que necesitan los scripts (avisos de formularios, calendario…)
     var textosJs = new Dictionary<string, string>
     {
-        ["contactoError"] = T["No se ha podido verificar el contacto. Puedes completar tus datos manualmente."],
-        ["contactoEnviado"] = T["Si tu móvil o tu correo corresponden a una ficha, recibirás un código en el correo de esa ficha. Escríbelo y tus datos se rellenarán solos; también puedes seguir rellenándolos tú."],
-        ["contactoCodigo"] = T["Introduce el código de seis dígitos recibido por correo."],
-        ["contactoVerificado"] = T["Contacto verificado. Tus datos se han completado; revísalos antes de solicitar la cita."],
+        ["fichaReconocida"] = T["Ya eres cliente del salón: guardaremos la cita en tu ficha."],
+        ["fichaNueva"] = T["No te encontramos con estos datos: si es tu primera cita, crearemos tu ficha al confirmarla."],
         ["sinConexion"] = T["No hay conexión con el salón. Revisa tu conexión a internet y vuelve a intentarlo."],
-        ["canalPreferidoCorreo"] = T["Te avisaremos por correo electrónico, el canal que tienes indicado en el salón."],
-        ["canalPreferidoWhatsApp"] = T["Te avisaremos por WhatsApp, el canal que tienes indicado en el salón."],
     };
     // Calendario (fechas.js): la clave es el texto en español
     foreach (var clave in new[] { "Abrir menú", "Cerrar menú", "Elegir fecha", "Año", "Mes", "Periodo anterior", "Periodo siguiente", "Este año", "Este mes", "Hoy", "Seleccionar periodo actual", "Listo", "Cerrar calendario" })
@@ -68,6 +64,10 @@
     <link rel="stylesheet" href="~/css/componentes.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/publico.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/agenda.css" asp-append-version="true" />
+    @if (controlador == "GaleriaWeb")
+    {
+        <link rel="stylesheet" href="~/css/galeria.css" asp-append-version="true" />
+    }
     <link rel="stylesheet" href="~/css/movimiento.css" asp-append-version="true" />
 </head>
 <body class="sitio-publico">
@@ -92,11 +92,12 @@
             <p class="menu-publico-titulo" aria-hidden="true">Lucía</p>
             <a asp-area="" asp-controller="Inicio" asp-action="Index" aria-current="@(enSalon ? "page" : null)">@T["El salón"]</a>
             <a asp-area="" asp-controller="Inicio" asp-action="Servicios" aria-current="@(enServicios ? "page" : null)">@T["Servicios"]</a>
+            <a asp-area="" asp-controller="GaleriaWeb" asp-action="Index" aria-current="@(controlador == "GaleriaWeb" ? "page" : null)">@T["Galería"]</a>
             <a asp-area="" asp-controller="Opiniones" asp-action="Index" aria-current="@(controlador == "Opiniones" ? "page" : null)">@T["Opiniones"]</a>
             <a asp-area="" asp-controller="Agenda" asp-action="Index" aria-current="@(controlador == "Agenda" ? "page" : null)">@T["Citas"]</a>
             @if (sorteos.Count > 0 || controlador == "SorteosWeb")
             {
-                <a class="menu-sorteos" asp-area="" asp-controller="SorteosWeb" asp-action="Index" aria-current="@(controlador == "SorteosWeb" ? "page" : null)"><icono nombre="regalo" tamano="15" /> @T["Sorteos"]</a>
+                <a class="menu-sorteos" asp-area="" asp-controller="SorteosWeb" asp-action="Index" aria-current="@(controlador == "SorteosWeb" ? "page" : null)">@T["Sorteos"]<icono nombre="regalo" tamano="15" /></a>
             }
             <a href="@(raiz)#contacto">@T["Contacto"]</a>
             <div class="menu-publico-pie">
@@ -163,6 +164,10 @@
     @if (sorteos.Count > 0 && controlador != "SorteosWeb")
     {
         <script src="~/js/aviso-sorteo.js" asp-append-version="true" defer></script>
+        @if (sorteos[0].ExplicaComoParticipar)
+        {
+            <script src="~/js/como-participar.js" asp-append-version="true" defer></script>
+        }
     }
     @if (ViewData["ControlSesion"] is true) { <partial name="_ControlSesion" /> }
     @await RenderSectionAsync("Scripts", required: false)

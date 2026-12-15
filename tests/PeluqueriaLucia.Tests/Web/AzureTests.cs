@@ -48,10 +48,10 @@ public sealed class AzureTests
         try
         {
             Environment.SetEnvironmentVariable(variable,
-                "Server=tcp:sql-lucia-peluqueria.database.windows.net,1433;Initial Catalog=PeluqueriaLuciaProd;Encrypt=True;Authentication=Active Directory Managed Identity;");
+                "Server=tcp:sql-salon-ejemplo.database.windows.net,1433;Initial Catalog=SalonEjemplo;Encrypt=True;Authentication=Active Directory Managed Identity;");
             var cadena = ServicioConexionSql.Obtener();
-            Assert.Contains("sql-lucia-peluqueria.database.windows.net", cadena);
-            Assert.Contains("PeluqueriaLuciaProd", cadena);
+            Assert.Contains("sql-salon-ejemplo.database.windows.net", cadena);
+            Assert.Contains("SalonEjemplo", cadena);
 
             Environment.SetEnvironmentVariable(variable, "Server=;Initial Catalog=");
             Assert.Throws<InvalidOperationException>(ServicioConexionSql.Obtener);

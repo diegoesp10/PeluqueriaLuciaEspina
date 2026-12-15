@@ -6,5 +6,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Authors>Diego Espina Rodríguez</Authors>
     <Product>Peluquería Lucía</Product>
+    <!-- Versión de la aplicación (X.Y.Z). Al llegar a main y publicarse en Azure, .github/workflows/release.yml crea la
+         release vX.Y.Z con las notas de su sección en CHANGELOG.md. Súbela junto con el CHANGELOG (ver README). -->
+    <Version>1.0.0</Version>
   </PropertyGroup>
 </Project>

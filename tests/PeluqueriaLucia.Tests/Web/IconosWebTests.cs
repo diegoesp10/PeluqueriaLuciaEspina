@@ -17,12 +17,12 @@ public sealed class IconosWebTests(SeguridadWebFixture fixture) : IClassFixture<
     {
         using var fabrica = new FabricaWeb(fixture.Bd.Cadena);
         using var publico = fabrica.Cliente();
-        foreach (var ruta in new[] { "/", "/servicios", "/citas", "/opiniones", "/privacidad", "/en/", "/en/servicios", "/en/citas", "/admin/acceso", "/error/404" })
+        foreach (var ruta in new[] { "/", "/servicios", "/citas", "/opiniones", "/galeria", "/privacidad", "/en/", "/en/servicios", "/en/citas", "/en/galeria", "/admin/acceso", "/error/404" })
             Comprobar(ruta, await (await publico.GetAsync(ruta)).Content.ReadAsStringAsync()); // la página de error responde 404 a propósito
 
         using var admin = fabrica.Cliente();
         await EntrarAsync(admin);
-        foreach (var ruta in new[] { "/admin", "/admin/agenda", "/admin/comunicaciones", "/admin/visitas", "/admin/clientes", "/admin/catalogo", "/admin/tratamientos", "/admin/resenas", "/admin/seguridad", "/admin/productos", "/admin/productos/nuevo" })
+        foreach (var ruta in new[] { "/admin", "/admin/agenda", "/admin/comunicaciones", "/admin/visitas", "/admin/clientes", "/admin/catalogo", "/admin/tratamientos", "/admin/resenas", "/admin/seguridad", "/admin/productos", "/admin/productos/nuevo", "/admin/galeria", "/admin/galeria/nuevo" })
             Comprobar(ruta, await admin.GetStringAsync(ruta));
 
         var portada = await publico.GetStringAsync("/");

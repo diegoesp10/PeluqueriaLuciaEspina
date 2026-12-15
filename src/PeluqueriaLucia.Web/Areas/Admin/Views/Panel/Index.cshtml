@@ -1,4 +1,6 @@
 @model PanelModelo
+@using PeluqueriaLucia.Domain.Agenda
+@using PeluqueriaLucia.Web.Areas.Admin.Controllers
 @{
     ViewData["Title"] = "Panel de administración";
     var r = Model.Resumen;
@@ -8,6 +10,18 @@
     var nombreMes = Model.Hoy.ToString("MMMM", Formato.Espanol);
     var textoHoy = Model.Hoy.ToString("yyyy-MM-dd");
     var queda = mes.Cobrado - gastosMes.Total;
+    var avisos = Model.Avisos;
+    var fa = Model.FormularioAvisos ?? new AvisosConfirmacionesFormulario { Activo = avisos.Activo, Correo = avisos.Correo };
+    var estadoAvisos = !avisos.CorreoActivo ? "El correo del servidor no está configurado: los avisos esperarán hasta que lo esté."
+        : avisos.Ultimo is not { } u ? "Aún no se ha enviado ninguno."
+        : u.Estado switch
+        {
+            EstadoNotificacion.AceptadoServidor => $"Último enviado a {u.Destinatario} el {Formato.MomentoSalon(u.ProcesadoUtc)}.",
+            EstadoNotificacion.Error => $"El último no se pudo enviar a {u.Destinatario} ({Formato.MomentoSalon(u.ProcesadoUtc)}): revisa el correo.",
+            EstadoNotificacion.Enviando => "Enviando el último aviso…",
+            _ => $"No sabemos si el último llegó a {u.Destinatario} ({Formato.MomentoSalon(u.ProcesadoUtc)}).",
+        };
+    if (avisos.Esperando > 0) estadoAvisos += avisos.Esperando == 1 ? " 1 por enviar." : $" {avisos.Esperando} por enviar.";
 }
 <section class="panel-bienvenida" aria-labelledby="titulo-panel">
     <div>
@@ -100,6 +114,25 @@
                 </div>
             </section>
         }
+        <section class="section" id="@PanelController.AnclaConfirmaciones" aria-labelledby="titulo-avisos-correo">
+            <div class="section-head"><h2 id="titulo-avisos-correo">Avisos por correo</h2><a href="/admin/agenda">Ver la agenda <icono nombre="flecha" tamano="14" /></a></div>
+            @* Sin validación del navegador: con el check quitado el correo se esconde y no debe bloquear el envío *@
+            <form class="card panel-confirmaciones" method="post" asp-action="Confirmaciones" novalidate>
+                <label class="check-opcion">
+                    <input type="checkbox" name="Activo" value="true" checked="@fa.Activo" />
+                    <span><strong>Confirmación de citas</strong><span class="field-hint">Cuando un cliente confirma su cita en la web, te llega un correo con quién la ha pedido, para cuándo y qué cuidado.</span></span>
+                </label>
+                <div class="field panel-confirmaciones-correo">
+                    <label for="CorreoConfirmaciones">Enviar los correos a</label>
+                    <input class="input" type="email" id="CorreoConfirmaciones" name="Correo" value="@fa.Correo" maxlength="@AjusteAvisoConfirmaciones.LongitudCorreo" autocomplete="email" spellcheck="false" aria-describedby="estado-avisos-correo" />
+                    @Html.ValidationMessage("Correo")
+                </div>
+                <div class="panel-confirmaciones-pie">
+                    <span class="muted small" id="estado-avisos-correo">@estadoAvisos</span>
+                    <button class="btn btn-gray btn-sm" type="submit">Guardar</button>
+                </div>
+            </form>
+        </section>
         <section class="section"><div class="section-head"><h2>Actividad de la web · última hora</h2><a asp-controller="Seguridad" asp-action="Index">Ver detalle <icono nombre="flecha" tamano="14" /></a></div><div class="card panel-actividad"><div><strong>@Model.Actividad.Sum(a => a.Peticiones)</strong><span>Peticiones</span></div><div><strong>@Model.Actividad.Sum(a => a.Rechazadas)</strong><span>Rechazadas por límite</span></div></div></section>
         <section class="section"><div class="section-head"><h2>Tu cuenta</h2></div><div class="card panel-cuenta"><div><strong>@User.Identity?.Name</strong><p>Cuida también de tu acceso.</p></div><a class="btn btn-gray" asp-controller="Seguridad" asp-action="Contrasena">Cambiar contraseña</a></div></section>
     </div>

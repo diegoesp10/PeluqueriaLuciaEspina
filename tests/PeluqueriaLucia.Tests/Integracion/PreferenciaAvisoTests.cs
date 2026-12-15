@@ -17,7 +17,7 @@ namespace PeluqueriaLucia.Tests.Integracion;
 
 /// <summary>
 /// Preferencia de aviso de la ficha del cliente: si la tiene, los avisos de sus citas van siempre por ese canal (las pida en
-/// la web o se las dé el salón); si no, por el canal elegido en cada cita.
+/// la web o se las dé el salón); si no, por correo si la cita lo trae o por WhatsApp.
 /// </summary>
 public sealed class PreferenciaAvisoTests : IAsyncLifetime
 {
@@ -51,20 +51,20 @@ public sealed class PreferenciaAvisoTests : IAsyncLifetime
         return (cliente, admin.Id);
     }
 
-    private static SolicitarCita Solicitud(TimeOnly hora, string telefono, string correo, CanalConfirmacion canal) =>
-        new(Guid.NewGuid(), Dia, hora, telefono, "Ana", null, "ip-prueba", correo, canal, "Prueba", Sexo.Mujer);
+    private static SolicitarCita Solicitud(TimeOnly hora, string telefono, string correo, string apellido = "Prueba") =>
+        new(Guid.NewGuid(), Dia, hora, telefono, "Ana", null, "ip-prueba", correo, apellido, Sexo.Mujer);
 
     [Fact]
-    public async Task La_solicitud_web_de_una_ficha_con_preferencia_avisa_por_su_canal_aunque_se_marque_otro()
+    public async Task La_solicitud_web_de_una_ficha_con_preferencia_avisa_por_su_canal_aunque_deje_correo()
     {
         await using var db = _bd.Contexto();
         var (_, admin) = await FichaAsync(db, "612 345 678", "ana@example.test", CanalConfirmacion.WhatsApp);
         var agenda = Agenda(db);
 
-        var solicitud = await agenda.SolicitarAsync(Solicitud(new(10, 0), "612345678", "ANA@example.test ", CanalConfirmacion.Correo), default);
+        var solicitud = await agenda.SolicitarAsync(Solicitud(new(10, 0), "612345678", "ANA@example.test "), default);
 
         Assert.True(solicitud.Exito, solicitud.Error?.Mensaje);
-        var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == solicitud.Valor);
+        var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == solicitud.Valor!.Id);
         Assert.Equal(CanalConfirmacion.WhatsApp, r.Canal);
         Assert.True((await agenda.GestionarAsync(new(r.Id, Convert.ToBase64String(r.Version), EstadoCita.Confirmada, 30, true, null, admin), default)).Exito);
         var aviso = await db.MensajesCitas.AsNoTracking().SingleAsync();
@@ -72,12 +72,12 @@ public sealed class PreferenciaAvisoTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Si_la_ficha_no_coincide_en_movil_y_correo_se_respeta_el_canal_elegido()
+    public async Task Si_la_ficha_no_coincide_en_movil_y_correo_o_apellidos_se_avisa_por_el_correo_escrito()
     {
         await using var db = _bd.Contexto();
         await FichaAsync(db, "612345678", "otra@example.test", CanalConfirmacion.WhatsApp);
 
-        var solicitud = await Agenda(db).SolicitarAsync(Solicitud(new(10, 0), "612345678", "ana@example.test", CanalConfirmacion.Correo), default);
+        var solicitud = await Agenda(db).SolicitarAsync(Solicitud(new(10, 0), "612345678", "ana@example.test", "Otra"), default);
 
         Assert.True(solicitud.Exito, solicitud.Error?.Mensaje);
         Assert.Equal(CanalConfirmacion.Correo, (await db.ReservasCitas.AsNoTracking().SingleAsync()).Canal);

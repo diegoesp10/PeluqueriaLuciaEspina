@@ -78,6 +78,12 @@ public static class PresentacionServiceCollectionExtensions
             ? Path.GetFullPath(o.Carpeta, environment.ContentRootPath)
             : Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME") is { Length: > 0 } && OperatingSystem.IsLinux()
                 ? "/home/data/sorteos" : Path.Combine(environment.ContentRootPath, "AlmacenSorteos"));
+        // Galería: como los sorteos, en Azure va sola a /home/data/galeria (disco persistente de la Web App, que sobrevive a
+        // las publicaciones); en el equipo, AlmacenGaleria. «FotosGaleria:Carpeta» la cambia en cualquier entorno.
+        services.PostConfigure<OpcionesFotosGaleria>(o => o.Carpeta = !string.IsNullOrWhiteSpace(o.Carpeta)
+            ? Path.GetFullPath(o.Carpeta, environment.ContentRootPath)
+            : Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME") is { Length: > 0 } && OperatingSystem.IsLinux()
+                ? "/home/data/galeria" : Path.Combine(environment.ContentRootPath, "AlmacenGaleria"));
 
         // /salud: conexión con la base de datos y migraciones al día (lo comprueba el despliegue)
         services.AddSalud();

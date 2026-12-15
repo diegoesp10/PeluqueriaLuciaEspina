@@ -18,6 +18,7 @@ Las [Human Interface Guidelines](https://developer.apple.com/design/human-interf
 | Componente | Licencia |
 |---|---|
 | Trazos de iconos al estilo de [Lucide](https://lucide.dev) | ISC |
+| Iconos de [Font Awesome Free](https://fontawesome.com) 7.3.1, de Fonticons, Inc. (barra de pestañas del panel en móvil y tableta, `Infraestructura/IconoFontAwesomeTagHelper.cs`, copiados sin cambios del paquete `@fortawesome/fontawesome-free`) | Iconos: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([licencia de Font Awesome Free](https://fontawesome.com/license/free)) |
 | [ClosedXML](https://github.com/ClosedXML/ClosedXML) (exportación a Excel) | MIT |
 | [Entity Framework Core](https://github.com/dotnet/efcore) y ASP.NET Core | MIT |
 | [QRCoder](https://github.com/codebude/QRCoder) (QR local de Authenticator) | MIT |

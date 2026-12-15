@@ -1,0 +1,42 @@
+@using PeluqueriaLucia.Application.Galeria
+@using PeluqueriaLucia.Domain.Galeria
+@model PeluqueriaLucia.Domain.Galeria.TrabajoGaleria
+@{
+    // En la ficha del cliente no se repite su nombre
+    var mostrarCliente = ViewData["MostrarCliente"] is not false;
+    var estado = FormatoGaleria.Estado(Model);
+    var fotos = Model.FotosEnOrden;
+    var antes = fotos.FirstOrDefault(f => f.Momento == MomentoFoto.Antes);
+    var despues = antes is null ? null : fotos.FirstOrDefault(f => f.Momento == MomentoFoto.Despues) ?? fotos.FirstOrDefault(f => f.Momento == MomentoFoto.Resultado);
+    var titulo = FormatoGaleria.Titulo(Model);
+}
+<a class="galeria-tarjeta" asp-area="Admin" asp-controller="Galeria" asp-action="Detalle" asp-route-id="@Model.Id">
+    <span class="galeria-tarjeta-foto @(despues is not null ? "is-pareja" : "")">
+        @if (despues is not null)
+        {
+            <img src="@FormatoGaleria.Foto(antes!.Id)" alt="" loading="lazy" decoding="async" />
+            <img src="@FormatoGaleria.Foto(despues.Id)" alt="" loading="lazy" decoding="async" />
+            <span class="galeria-tarjeta-momento is-antes">Antes</span>
+            <span class="galeria-tarjeta-momento is-despues">Después</span>
+        }
+        else if (Model.Portada is { } portada)
+        {
+            <img src="@FormatoGaleria.Foto(portada.Id)" alt="" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <icono nombre="imagen" tamano="28" />
+        }
+    </span>
+    <span class="galeria-tarjeta-texto">
+        <span class="pill @estado.Tinte"><icono nombre="@estado.Icono" tamano="13" /> @estado.Texto</span>
+        <strong>@titulo</strong>
+        <span class="muted small">
+            @if (mostrarCliente && Model.Cliente is { } cliente)
+            {
+                @cliente.NombreCompleto<text> · </text>
+            }
+            @Model.Fecha.ToString("d 'de' MMMM 'de' yyyy", Formato.Espanol) · @FormatoGaleria.Fotos(fotos.Count)
+        </span>
+    </span>
+</a>

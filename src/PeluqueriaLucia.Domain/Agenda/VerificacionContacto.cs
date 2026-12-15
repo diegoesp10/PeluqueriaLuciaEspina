@@ -1,6 +1,9 @@
 namespace PeluqueriaLucia.Domain.Agenda;
 
-/// <summary>Desafío de un solo uso. El código y su clave se conservan cifrados; nunca se devuelve la existencia de una ficha.</summary>
+/// <summary>
+/// Código de un solo uso con el que la web autocompletaba los datos de una ficha. En desuso desde diciembre de 2026 (la
+/// reserva ya no pide código): se conserva solo para no borrar su tabla de la base de datos de producción con una migración.
+/// </summary>
 public sealed class VerificacionContacto
 {
     public Guid Id { get; set; }

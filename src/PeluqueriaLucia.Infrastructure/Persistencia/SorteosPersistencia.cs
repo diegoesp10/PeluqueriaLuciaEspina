@@ -22,6 +22,8 @@ internal sealed class SorteoConfiguracion : IEntityTypeConfiguration<Sorteo>
         builder.Property(s => s.TituloEn).HasMaxLength(Sorteo.LongitudTitulo);
         builder.Property(s => s.Descripcion).HasMaxLength(Sorteo.LongitudDescripcion);
         builder.Property(s => s.DescripcionEn).HasMaxLength(Sorteo.LongitudDescripcion);
+        builder.Property(s => s.ComoParticipar).HasMaxLength(Sorteo.LongitudComoParticipar);
+        builder.Property(s => s.ComoParticiparEn).HasMaxLength(Sorteo.LongitudComoParticipar);
         builder.Property(s => s.MotivoCancelacion).HasMaxLength(Sorteo.LongitudMotivo);
         builder.Property(s => s.Version).IsRowVersion();
         builder.Ignore(s => s.Ganador);
@@ -187,6 +189,7 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
         await AnunciosVisibles(dia)
             .OrderBy(a => a.Sorteo!.FechaSorteo).ThenBy(a => a.Id)
             .Select(a => new AnuncioPublico(a.Id, a.SorteoId, a.Sorteo!.Titulo, a.Sorteo.TituloEn, a.Sorteo.Descripcion, a.Sorteo.DescripcionEn,
+                a.Sorteo.ComoParticipar, a.Sorteo.ComoParticiparEn,
                 a.Sorteo.Premios.OrderBy(p => p.Id)
                     .Select(p => new PremioPublico(p.Tipo, p.Nombre, p.NombreEn, p.Descripcion, p.DescripcionEn, p.Cantidad)).ToList(),
                 a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado, a.Texto, a.TextoEn, a.Hasta,
@@ -200,8 +203,8 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
         var hasta = desde + TableroSorteoPublico.PapeletasPorPagina - 1;
         return AnunciosVisibles(dia).Where(a => a.Id == anuncioId)
             .Select(a => new TableroSorteoPublico(a.Id, a.SorteoId, a.Sorteo!.Titulo, a.Sorteo.TituloEn, a.Texto, a.TextoEn,
-                a.Sorteo.Descripcion, a.Sorteo.DescripcionEn, a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado,
-                a.Sorteo.DosCifras, a.Sorteo.NumerosHasta, a.Sorteo.Participantes.Max(p => (int?)p.Numero) ?? 0, a.Sorteo.Participantes.Count,
+                a.Sorteo.Descripcion, a.Sorteo.DescripcionEn, a.Sorteo.ComoParticipar, a.Sorteo.ComoParticiparEn,
+                a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado, a.Sorteo.DosCifras, a.Sorteo.NumerosHasta, a.Sorteo.Participantes.Max(p => (int?)p.Numero) ?? 0, a.Sorteo.Participantes.Count,
                 a.Sorteo.Participantes.Where(p => p.ClienteId != null).Select(p => p.ClienteId).Distinct().Count(),
                 a.Sorteo.Participantes.Count(p => p.ClienteId == null), pagina,
                 a.Sorteo.Participantes.Where(p => a.Sorteo.DosCifras ? p.Numero >= desde && p.Numero <= hasta : p.Numero > desde && p.Numero <= hasta + 1)

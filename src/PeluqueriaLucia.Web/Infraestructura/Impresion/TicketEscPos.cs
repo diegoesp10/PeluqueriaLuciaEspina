@@ -85,7 +85,7 @@ public static class TicketEscPos
         Linea(TresColumnas("Uds", anchoUds, "Descripción", anchoDescripcion, "Total", anchoTotal));
         Negrita(false);
         foreach (var linea in v.Lineas)
-            Linea(TresColumnas("1", anchoUds, linea.Nombre, anchoDescripcion, Importe(linea.Precio), anchoTotal));
+            Linea(TresColumnas("1", anchoUds, linea.ConBono ? $"{linea.Nombre} (bono)" : linea.Nombre, anchoDescripcion, Importe(linea.Precio), anchoTotal));
         // Lo usado en el servicio sale a 0,00 y marcado como incluido
         foreach (var producto in v.Productos)
             Linea(TresColumnas(producto.Cantidad.ToString(Formato.Espanol), anchoUds, producto.Incluido ? producto.Nombre + " (incl.)" : producto.Nombre,

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using PeluqueriaLucia.Application.Clientes;
+using PeluqueriaLucia.Application.Galeria;
 using PeluqueriaLucia.Application.Visitas;
 using PeluqueriaLucia.Domain.Comun;
 using PeluqueriaLucia.Web.Infraestructura;
@@ -7,13 +8,15 @@ using PeluqueriaLucia.Web.Areas.Admin.Models;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-public sealed class ClientesController(ClientesService clientes, VisitasService visitas, TimeProvider reloj) : AdminController
+public sealed class ClientesController(ClientesService clientes, VisitasService visitas, GaleriaService galeria, TimeProvider reloj,
+    Application.Bonos.BonosService bonos) : AdminController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? q, Sexo? sexo, int pagina = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? q, Sexo? sexo, bool bono = false, int pagina = 1, CancellationToken ct = default)
     {
-        var resultado = await clientes.BuscarAsync(q, sexo, pagina, ct);
-        return View(new ClientesIndiceModelo(resultado, q, sexo));
+        var resultado = await clientes.BuscarAsync(q, sexo, pagina, ct, bono);
+        var quedan = await bonos.QuedanPorClienteAsync(resultado.Elementos.Select(c => c.Id).ToList(), ct);
+        return View(new ClientesIndiceModelo(resultado, q, sexo, bono, quedan));
     }
 
     /// <summary>Buscador de clientes de la pantalla «Nueva visita».</summary>
@@ -35,7 +38,9 @@ public sealed class ClientesController(ClientesService clientes, VisitasService 
         var filtro = FiltroVisitas.DeCliente(id);
         var historial = await visitas.ListarAsync(filtro, pagina, ct);
         var resumen = await visitas.ResumirAsync(filtro, ct);
-        return View(new ClienteDetalleModelo(cliente, resumen, historial, DateOnly.FromDateTime(reloj.GetLocalNow().DateTime), await clientes.TieneCitasAsync(id,ct)));
+        return View(new ClienteDetalleModelo(cliente, resumen, historial, DateOnly.FromDateTime(reloj.GetLocalNow().DateTime), await clientes.TieneCitasAsync(id,ct),
+            await galeria.DeClienteAsync(id, ct), await bonos.DeClienteAsync(id, ct),
+            (await bonos.ListarAsync(incluirArchivados: false, ct)).Where(b => b.BonoCompleto).ToList()));
     }
 
     [HttpPost, RequestSizeLimit(4096)]

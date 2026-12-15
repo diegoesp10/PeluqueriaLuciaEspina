@@ -1,0 +1,199 @@
+@using PeluqueriaLucia.Application.Galeria
+@using PeluqueriaLucia.Domain.Galeria
+@model TrabajoEdicionModelo
+@{
+    var nuevo = Model.Nuevo;
+    var f = Model.Formulario;
+    var cliente = Model.Cliente;
+    ViewData["Title"] = nuevo ? "Nuevo trabajo" : "Editar trabajo";
+    var maximoMb = IFotosGaleria.TamanoMaximo / (1024 * 1024);
+    var grupos = new (string Nombre, string Titulo, string Pista)[]
+    {
+        ("fotosAntes", "Antes", "Cómo llegó. En la web solo sale junto a un después."),
+        ("fotosDespues", "Después", "El resultado, para compararlo con el antes."),
+        ("fotosResultado", "Otras del resultado", "Otros ángulos o detalles del trabajo terminado."),
+    };
+}
+
+<div class="form-pagina">
+    @if (Model.DesdeCliente && cliente is not null)
+    {
+        <a class="back-link" asp-controller="Clientes" asp-action="Detalle" asp-route-id="@cliente.Id"><icono nombre="anterior" tamano="20" /> @cliente.Nombre</a>
+    }
+    else if (nuevo)
+    {
+        <a class="back-link" asp-action="Index"><icono nombre="anterior" tamano="20" /> Galería</a>
+    }
+    else
+    {
+        <a class="back-link" asp-action="Detalle" asp-route-id="@Model.Id"><icono nombre="anterior" tamano="20" /> Trabajo</a>
+    }
+    <header class="page-head">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p class="subtitle">Las fotos quedan en la ficha del cliente. Solo se ven en la web si lo publicas y tienes su consentimiento, y nunca con su nombre.</p>
+        </div>
+    </header>
+
+    <form class="form campos-marcados" method="post" enctype="@(nuevo ? "multipart/form-data" : "application/x-www-form-urlencoded")"
+          asp-action="@(nuevo ? "Nuevo" : "Editar")" asp-route-id="@Model.Id" data-galeria-formulario
+          data-maximo="@TrabajoGaleria.MaximoFotos" data-maximo-envio="@FormatoGaleria.TamanoEnvio" data-maximo-foto="@IFotosGaleria.TamanoMaximo">
+        <div asp-validation-summary="ModelOnly"></div>
+        <input type="hidden" name="desdeCliente" value="@(Model.DesdeCliente ? "true" : "false")" />
+
+        <section>
+            <div class="section-head"><h2>Cliente</h2></div>
+            <div class="card card-pad">
+                <input type="hidden" name="ClienteId" value="@f.ClienteId" data-cliente-id />
+                <div class="cliente-elegido" data-cliente-elegido hidden="@(cliente is null)">
+                    <span class="avatar @(cliente is null ? "" : Formato.Tinte(cliente.Sexo))" data-cliente-avatar>@cliente?.Iniciales</span>
+                    <span class="row-main">
+                        <span class="row-title" data-cliente-nombre>@cliente?.Nombre</span>
+                        <span class="row-sub" data-cliente-detalle>@cliente?.Detalle</span>
+                    </span>
+                    <button type="button" class="btn btn-gray btn-sm" data-cliente-cambiar>Cambiar</button>
+                </div>
+                <div class="combo" data-combo hidden="@(cliente is not null)">
+                    <div class="search search-full">
+                        <icono nombre="buscar" tamano="17" />
+                        <input class="input" type="search" placeholder="Buscar por nombre, teléfono o email" autocomplete="off"
+                               role="combobox" aria-expanded="false" aria-controls="combo-lista" aria-autocomplete="list"
+                               aria-label="Buscar el cliente de las fotos" data-combo-input data-url-buscar="@Url.Action("Buscar", "Clientes", new { area = "Admin" })" />
+                    </div>
+                    <ul class="combo-lista list" id="combo-lista" role="listbox" data-combo-lista hidden></ul>
+                </div>
+                <p class="field-hint">Las fotos quedan en su historial. En la web no se enseña nunca de quién son.</p>
+                @Html.ValidationMessage("ClienteId")
+            </div>
+        </section>
+
+        <section>
+            <div class="section-head"><h2>Trabajo</h2></div>
+            <div class="fields">
+                <div class="fields-2">
+                    <div class="field">
+                        <label for="Fecha">Día del trabajo</label>
+                        <input class="input" type="date" id="Fecha" name="Fecha" value="@f.Fecha?.ToString("yyyy-MM-dd")" required />
+                        @Html.ValidationMessage("Fecha")
+                    </div>
+                    <div class="field">
+                        <label for="ServicioId">Servicio <span class="muted">(opcional)</span></label>
+                        <select class="input" id="ServicioId" name="ServicioId" data-buscable="Buscar servicio" data-buscable-vacio="Ningún servicio con ese texto.">
+                            <option value="">Sin servicio</option>
+                            @foreach (var s in Model.Servicios)
+                            {
+                                <option value="@s.Id" selected="@(s.Id == f.ServicioId)">@s.Nombre@(s.Activo ? "" : " · archivado")</option>
+                            }
+                        </select>
+                        @Html.ValidationMessage("ServicioId")
+                    </div>
+                </div>
+                <div class="fields-2">
+                    <div class="field">
+                        <label for="Titulo">Título en la web <span class="muted">(opcional)</span></label>
+                        <input class="input" id="Titulo" name="Titulo" value="@f.Titulo" maxlength="@TrabajoGaleria.LongitudTitulo" autocomplete="off"
+                               placeholder="Por ejemplo, Balayage miel" />
+                        <p class="field-hint">Sin título, la web enseña el nombre del servicio.</p>
+                        @Html.ValidationMessage("Titulo")
+                    </div>
+                    <div class="field">
+                        <label for="TituloEn">Título en inglés <span class="muted">(opcional)</span></label>
+                        <input class="input" id="TituloEn" name="TituloEn" value="@f.TituloEn" maxlength="@TrabajoGaleria.LongitudTitulo" autocomplete="off" lang="en"
+                               placeholder="For example, Honey balayage" />
+                        @Html.ValidationMessage("TituloEn")
+                    </div>
+                </div>
+                <div class="fields-2">
+                    <div class="field">
+                        <label for="Descripcion">Descripción para la web <span class="muted">(opcional)</span></label>
+                        <textarea class="input" id="Descripcion" name="Descripcion" rows="3" maxlength="@TrabajoGaleria.LongitudDescripcion"
+                                  placeholder="Qué se hizo: técnica, tono, cuidados…">@f.Descripcion</textarea>
+                        <p class="field-hint">Se lee en la web: no escribas nombres ni datos del cliente.</p>
+                        @Html.ValidationMessage("Descripcion")
+                    </div>
+                    <div class="field">
+                        <label for="DescripcionEn">Descripción en inglés <span class="muted">(opcional)</span></label>
+                        <textarea class="input" id="DescripcionEn" name="DescripcionEn" rows="3" maxlength="@TrabajoGaleria.LongitudDescripcion" lang="en">@f.DescripcionEn</textarea>
+                        <p class="field-hint">Sin ella, la web en inglés enseña la descripción en español.</p>
+                        @Html.ValidationMessage("DescripcionEn")
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="NotaInterna"><icono nombre="ojo-tachado" tamano="14" /> Nota interna <span class="muted">(solo en el panel)</span></label>
+                    <textarea class="input" id="NotaInterna" name="NotaInterna" rows="2" maxlength="@TrabajoGaleria.LongitudNotaInterna"
+                              placeholder="Fórmula del color, productos usados, cómo lo quiere la próxima vez…">@f.NotaInterna</textarea>
+                    @Html.ValidationMessage("NotaInterna")
+                </div>
+            </div>
+        </section>
+
+        @if (nuevo)
+        {
+            <section aria-labelledby="fotos-titulo">
+                <div class="section-head">
+                    <h2 id="fotos-titulo">Fotos</h2>
+                    <span class="muted small">Hasta @TrabajoGaleria.MaximoFotos, de @maximoMb MB cada una</span>
+                </div>
+                <div class="card card-pad galeria-subir">
+                    @if (Model.FotosPerdidas)
+                    {
+                        <p class="field-validation-error" role="alert">Vuelve a elegir las fotos: el navegador no las conserva al corregir el formulario.</p>
+                    }
+                    @Html.ValidationMessage("Fotos")
+                    <div class="galeria-grupos">
+                        @foreach (var (nombre, titulo, pista) in grupos)
+                        {
+                            <div class="field galeria-grupo">
+                                <label for="@nombre">@titulo</label>
+                                <input class="input" type="file" id="@nombre" name="@nombre" accept="image/jpeg,image/png,image/webp" multiple
+                                       aria-describedby="@nombre-pista" data-fotos-input />
+                                <p class="field-hint" id="@nombre-pista">@pista</p>
+                                <div class="galeria-previas" data-fotos-previas hidden></div>
+                            </div>
+                        }
+                    </div>
+                    <p class="field-hint">Para la pasarela de la web, sube al menos un antes y un después. Las fotos se guardan derechas, reducidas y sin la ubicación ni otros datos de la cámara.</p>
+                    <p class="field-validation-error" data-fotos-aviso role="alert" hidden></p>
+                </div>
+            </section>
+        }
+
+        <section aria-labelledby="consentimiento">
+            <div class="section-head"><h2 id="consentimiento">Consentimiento y web</h2></div>
+            <div class="card card-pad fields">
+                <label class="check-opcion">
+                    <input type="checkbox" name="Consentimiento" value="true" checked="@f.Consentimiento" data-consentimiento />
+                    <span>La persona de las fotos ha dado su consentimiento para enseñarlas en la web del salón, sin su nombre.</span>
+                </label>
+                <input type="hidden" name="Consentimiento" value="false" />
+                <div class="field">
+                    <label for="NotaConsentimiento">Cómo lo dio <span class="muted">(opcional)</span></label>
+                    <input class="input" id="NotaConsentimiento" name="NotaConsentimiento" value="@f.NotaConsentimiento" maxlength="@TrabajoGaleria.LongitudNotaConsentimiento"
+                           autocomplete="off" placeholder="Firmado en papel, por WhatsApp, de palabra en el salón…" />
+                    @Html.ValidationMessage("NotaConsentimiento")
+                </div>
+                @if (nuevo)
+                {
+                    <label class="check-opcion">
+                        <input type="checkbox" name="Publicar" value="true" checked="@f.Publicar" data-publicar />
+                        <span>Publicarlo ya en la galería de la web. <span class="muted">Necesita el consentimiento y una foto del resultado.</span></span>
+                    </label>
+                    <input type="hidden" name="Publicar" value="false" />
+                }
+                else
+                {
+                    <p class="field-hint">Si quitas el consentimiento, el trabajo deja de verse en la web al guardar.</p>
+                }
+            </div>
+        </section>
+
+        <div class="acciones acciones-form">
+            <button class="btn btn-primary btn-lg" type="submit">@(nuevo ? "Guardar trabajo" : "Guardar cambios")</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/combo-clientes.js" asp-append-version="true"></script>
+    <script src="~/js/galeria-admin.js" asp-append-version="true"></script>
+}

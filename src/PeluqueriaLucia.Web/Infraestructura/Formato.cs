@@ -22,6 +22,9 @@ public static class Formato
 
     public static string FechaCorta(DateTime fecha) => fecha.ToString("dd/MM/yyyy", Espanol);
 
+    /// <summary>«el martes 15 de diciembre a las 18:15», para nombrar una cita en una frase.</summary>
+    public static string Cita(DateTime inicio) => inicio.ToString("'el' dddd d 'de' MMMM 'a las' HH:mm", Espanol);
+
     private static readonly TimeZoneInfo ZonaSalon = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
 
     /// <summary>«21/11/2026 a las 15:10» en la hora del salón, para un momento guardado en UTC.</summary>

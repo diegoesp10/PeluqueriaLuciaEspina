@@ -396,6 +396,11 @@
 .panel-cuenta { padding:22px 26px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; }
 .panel-cuenta p { color:var(--label-2); font-size:13px; margin-top:4px; }
 .panel-acciones { display:flex; flex-wrap:wrap; gap:10px; }
+/* Avisos por correo: el check «Confirmación de citas» y, si está marcado, el correo al que llegan */
+.panel-confirmaciones { display:grid; gap:18px; padding:22px 26px; }
+.panel-confirmaciones .check-opcion strong { display:block; }
+.panel-confirmaciones:has(input[name="Activo"]:not(:checked)) .panel-confirmaciones-correo { display:none; }
+.panel-confirmaciones-pie { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
 /* Cobros y gastos del mes: tres cifras (lo que entra, lo que sale y lo que queda) y los gastos por tipo con su barra */
 .panel-gastos { display:grid; gap:20px; padding:22px 26px; }
 .panel-gastos-cifras { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:16px; margin:0; }
@@ -1082,6 +1087,8 @@ body:has(.sorteo-presentacion:modal [data-sorteo-extraccion]:not([hidden])) .sor
 .sorteo-datos p { margin: 0 0 4px; }
 .sorteo-datos p:last-child { margin-bottom: 0; }
 .sorteo-datos .etiqueta { font-size: 11px; letter-spacing: .12em; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+.sorteo-datos .sorteo-datos-apartado { margin-top: 14px; }
+.sorteo-datos-parrafos { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.55; }
 .sorteo-premio-icono { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 12px;
   background: color-mix(in oklab, var(--tint) 15%, var(--surface)); color: var(--tint-text, var(--tint)); }
 .sorteo-premios .row form { margin: 0; }
@@ -1111,3 +1118,98 @@ body:has(.sorteo-presentacion:modal [data-sorteo-extraccion]:not([hidden])) .sor
 .tablero-filtro { margin: 0; border: 0; min-inline-size: 0; }
 /* Un correo o un nombre largo se parte en vez de salirse */
 .texto-largo { overflow-wrap: anywhere; }
+
+/* ── Bonos ─────────────────────────────────────────────────────────────── */
+/* Un cliente con bono se distingue de un vistazo: aro morado en su avatar y la etiqueta «Bono · quedan N» */
+.avatar-bono { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--purple); }
+.pill-bono { --tint: var(--purple); }
+a.pill-bono:hover { background: color-mix(in oklab, var(--purple) 24%, transparent); }
+
+/* Filtro «Con bono» de Clientes: una casilla con aspecto de botón */
+.filtro-bono {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--label-2);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filtro-bono input { width: 16px; height: 16px; margin: 0; accent-color: var(--purple); }
+.filtro-bono:has(input:checked) { background: color-mix(in oklab, var(--purple) 16%, transparent); color: var(--purple); }
+.filtro-bono:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Huecos de un bono. En el editor: llenos los elegidos, discontinuos los que faltan por elegir y en rojo los que sobran.
+   En la ficha: llenos los libres y vacíos los gastados */
+.bono-huecos { display: flex; flex-wrap: wrap; gap: 5px; }
+.bono-huecos span {
+  width: 12px;
+  height: 12px;
+  border: 1.5px dashed color-mix(in oklab, var(--purple) 60%, transparent);
+  border-radius: 50%;
+}
+.bono-huecos .lleno { border: 0; background: var(--purple); }
+.bono-huecos .gastado { border-style: solid; border-color: color-mix(in oklab, var(--purple) 35%, transparent); }
+.bono-huecos .sobra { border: 0; background: var(--red); }
+
+/* Editor del bono: servicio, veces y quitar en una fila */
+.bono-editor { display: grid; gap: 14px; }
+.bono-editor .section-head { margin-bottom: 0; }
+.bono-editor > .btn { justify-self: start; }
+.bono-total { max-width: 180px; }
+.bono-componente { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+.bono-cantidad { display: inline-flex; align-items: center; gap: 6px; color: var(--label-2); font-size: 14px; }
+.bono-cantidad .input { width: 76px; text-align: center; }
+@media (max-width: 520px) {
+  .bono-componente { grid-template-columns: minmax(0, 1fr) auto; }
+  .bono-componente select { grid-column: 1 / -1; }
+}
+
+/* Ficha del cliente: cada bono con lo que le queda, de cada servicio, y lo gastado */
+.cliente-bonos { display: grid; gap: 14px; }
+.cliente-bonos .section-head { margin-bottom: 0; }
+.cliente-bonos > .producto-agregar { justify-self: start; }
+.bonos-cliente { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.bono-cliente {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 18px 20px;
+  box-shadow: inset 4px 0 0 var(--purple), var(--card-shadow);
+}
+.bono-agotado { box-shadow: inset 4px 0 0 var(--gray), var(--card-shadow); }
+.bono-agotado .bono-huecos .gastado { border-color: color-mix(in oklab, var(--gray) 45%, transparent); }
+.bono-cliente-cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.bono-icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--purple) 14%, var(--surface));
+  color: var(--purple);
+}
+.bono-agotado .bono-icono { background: var(--fill); color: var(--label-2); }
+.bono-cliente-titulo h3 { margin: 0; font-size: 16px; font-weight: 650; }
+.bono-cliente-titulo p { margin: 2px 0 0; color: var(--label-2); font-size: 13px; }
+.bono-cliente-quedan { display: grid; justify-items: end; margin: 0; line-height: 1.1; }
+.bono-cliente-quedan strong { color: var(--purple); font-size: 28px; font-weight: 700; }
+.bono-agotado .bono-cliente-quedan strong { color: var(--label-2); }
+.bono-cliente-quedan span { color: var(--label-2); font-size: 12px; white-space: nowrap; }
+.bono-cliente-servicios { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bono-cliente-servicios li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; font-size: 14px; }
+.bono-servicio-nombre { font-weight: 600; }
+.bono-servicio-cuenta { min-width: 7.5em; color: var(--label-2); font-size: 13px; text-align: right; }
+.bono-cliente-usos summary { color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
+.bono-cliente-usos ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.bono-cliente-usos li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Visita: pagar un servicio con bono (a 0,00 €) o volver a cobrarlo aparte */
+.btn-bono { justify-self: start; margin-top: 6px; background: color-mix(in oklab, var(--purple) 14%, transparent); color: var(--purple); }
+.btn-bono:hover { background: color-mix(in oklab, var(--purple) 22%, transparent); }
+.linea-con-bono .row-title { color: var(--purple); }
+.boton-enlace { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }

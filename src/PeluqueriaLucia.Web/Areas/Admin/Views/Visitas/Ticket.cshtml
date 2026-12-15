@@ -49,7 +49,7 @@
             <tbody>
                 @foreach (var linea in v.Lineas)
                 {
-                    <tr><td class="uds">1</td><td>@linea.Nombre</td><td class="importe">@Importe(linea.Precio)</td></tr>
+                    <tr><td class="uds">1</td><td>@linea.Nombre@(linea.ConBono ? " (bono)" : "")</td><td class="importe">@Importe(linea.Precio)</td></tr>
                 }
                 @foreach (var producto in v.Productos)
                 {

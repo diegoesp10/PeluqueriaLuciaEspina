@@ -19,8 +19,8 @@ public sealed class TicketTermicoTests
 
     private static readonly DatosNegocio Negocio = new()
     {
-        Nombre = "Lucía Peluquería Ecológica", Direccion = "C/ Pío XII, 10", Localidad = "Oviedo", Telefono = "659 306 659",
-        Nif = "71678769M", Empleado = "Lucía Espina", TipoImpuesto = 21, PieTicket = "Gracias por su visita",
+        Nombre = "Lucía Peluquería Ecológica", Direccion = "C/ Pío XII, 10", Localidad = "Oviedo", Telefono = "600 000 000",
+        Nif = "TEST-0001", Empleado = "Empleado de prueba", TipoImpuesto = 21, PieTicket = "Gracias por su visita",
     };
 
     private static readonly ImpresoraTickets Impresora = new() { Vid = "0x0FE6", Pid = "0x811E" };
@@ -82,7 +82,7 @@ public sealed class TicketTermicoTests
         Assert.Equal([0x1B, 0x40, 0x1B, 0x74, 0x02], bytes[..5]);
         Assert.Contains("Lucía Peluquería Ecológica", texto);
         Assert.Contains("Cliente: Ana García", texto);
-        Assert.Contains("NIF: 71678769M", texto);
+        Assert.Contains("NIF: TEST-0001", texto);
         Assert.Contains("Corte señora", texto);
         Assert.Contains("Tinte ecológico", texto);
         Assert.Contains("TOTAL", texto);

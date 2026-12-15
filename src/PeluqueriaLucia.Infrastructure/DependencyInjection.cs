@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
         services.AddScoped<IServicioRepositorio, ServicioRepositorio>();
         services.AddScoped<IVisitaRepositorio, VisitaRepositorio>();
+        services.AddScoped<PeluqueriaLucia.Application.Bonos.IBonoClienteRepositorio, BonoClienteRepositorio>();
         services.AddScoped<PeluqueriaLucia.Application.Gastos.IGastoRepositorio, GastoRepositorio>();
         services.AddScoped<IProductoRepositorio, ProductoRepositorio>();
         services.AddScoped<IAdministradorRepositorio, AdministradorRepositorio>();
@@ -44,6 +45,9 @@ public static class DependencyInjection
         services.AddOptions<OpcionesFotosProductos>().Bind(configuracion.GetSection(OpcionesFotosProductos.Seccion));
         services.AddSingleton<IFotosSorteos, FotosSorteos>();
         services.AddOptions<OpcionesFotosSorteos>().Bind(configuracion.GetSection(OpcionesFotosSorteos.Seccion));
+        services.AddScoped<PeluqueriaLucia.Application.Galeria.IGaleriaRepositorio, GaleriaRepositorio>();
+        services.AddSingleton<PeluqueriaLucia.Application.Galeria.IFotosGaleria, FotosGaleria>();
+        services.AddOptions<OpcionesFotosGaleria>().Bind(configuracion.GetSection(OpcionesFotosGaleria.Seccion));
 
         // Claves de cifrado de cookies y tokens antifalsificación en la base de datos: sobreviven a reinicios de IIS
         // y no dependen de permisos de carpetas en el equipo

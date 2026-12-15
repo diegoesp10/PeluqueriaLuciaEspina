@@ -35,6 +35,12 @@
   --indigo: var(--purple);
   --gray: light-dark(#7a7190, #a99fbf);
   --tint: var(--olive);
+  /* Notificaciones: fondo sólido, igual en los dos temas, con texto que contrasta (≥ 5,5:1). El neutro, para un aviso sin tipo */
+  --toast-neutro: #4a4060;
+  --toast-exito: #277346;
+  --toast-advertencia: #f5c542;
+  --toast-advertencia-texto: #3a2a00;
+  --toast-error: #b8322c;
   --glass: light-dark(rgb(247 245 251 / .86), rgb(25 20 36 / .88));
   --glass-edge: light-dark(rgb(253 252 255 / .9), rgb(201 182 239 / .12));
   --glass-shadow: 0 14px 45px light-dark(rgb(59 31 99 / .10), rgb(0 0 0 / .35));

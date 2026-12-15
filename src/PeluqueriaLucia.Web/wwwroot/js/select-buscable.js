@@ -18,6 +18,66 @@ window.SelectBuscable = (() => {
     `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${trazos}</svg>`;
   let contador = 0;
 
+  // La tarjeta del calendario puede tener scroll, transformaciones y overflow oculto.
+  // El popover se dibuja en la capa superior. En navegadores anteriores lo aloja el body.
+  function desplegableFlotante(campo, lista) {
+    const nativo = typeof lista.showPopover === 'function';
+    const tarjeta = campo.closest('.agenda-calendario');
+    lista.classList.add('lista-servicios');
+    if (nativo) lista.setAttribute('popover', 'manual');
+    const vista = window.visualViewport;
+    let eventos, pendiente;
+    const colocar = () => {
+      const rect = campo.getBoundingClientRect();
+      const x = vista?.offsetLeft ?? 0;
+      const y = vista?.offsetTop ?? 0;
+      const ancho = vista?.width ?? document.documentElement.clientWidth;
+      const alto = vista?.height ?? window.innerHeight;
+      const margen = 10, salto = 6;
+      const debajo = y + alto - rect.bottom - margen - salto;
+      const encima = rect.top - y - margen - salto;
+      const subir = debajo < 340 && encima > debajo;
+      const anchoLista = Math.min(rect.width, ancho - 2 * margen);
+      lista.style.width = anchoLista + 'px';
+      lista.style.left = Math.max(x + margen, Math.min(rect.left, x + ancho - margen - anchoLista)) + 'px';
+      lista.style.maxHeight = Math.max(0, Math.min(340, subir ? encima : debajo)) + 'px';
+      lista.style.top = (subir ? rect.top - salto - lista.offsetHeight : rect.bottom + salto) + 'px';
+      const limite = tarjeta?.getBoundingClientRect();
+      const fuera = rect.bottom <= Math.max(y, limite?.top ?? y) ||
+        rect.top >= Math.min(y + alto, limite?.bottom ?? y + alto);
+      lista.style.visibility = fuera ? 'hidden' : 'visible';
+    };
+    const actualizar = () => {
+      if (!pendiente) pendiente = requestAnimationFrame(() => { pendiente = 0; colocar(); });
+    };
+    const cambios = new ResizeObserver(actualizar);
+    return (abierta) => {
+      if (!abierta) {
+        eventos?.abort();
+        eventos = null;
+        cambios.disconnect();
+        cancelAnimationFrame(pendiente);
+        pendiente = 0;
+        if (nativo) lista.hidePopover();
+        else campo.closest('.combo').append(lista);
+        return;
+      }
+      if (!eventos) {
+        if (nativo) lista.showPopover();
+        else document.body.append(lista);
+        eventos = new AbortController();
+        const opciones = { passive: true, signal: eventos.signal };
+        window.addEventListener('scroll', actualizar, { ...opciones, capture: true });
+        window.addEventListener('resize', actualizar, opciones);
+        vista?.addEventListener('resize', actualizar, opciones);
+        vista?.addEventListener('scroll', actualizar, opciones);
+        cambios.observe(campo);
+        cambios.observe(lista);
+      }
+      colocar();
+    };
+  }
+
   function montar(select) {
     if (select.buscable) return select.buscable;
     contador += 1;
@@ -70,6 +130,7 @@ window.SelectBuscable = (() => {
     select.hidden = true;
     select.tabIndex = -1;
     select.after(raiz);
+    const flotante = select.form?.hasAttribute('data-lista-flotante') ? desplegableFlotante(campo, lista) : null;
 
     let visibles = [];
     let activa = -1;
@@ -83,9 +144,24 @@ window.SelectBuscable = (() => {
       campo.value = textoElegido();
     };
     const abrir = (si) => {
+      if (!si) flotante?.(false);
       lista.hidden = !si;
+      if (si) flotante?.(true);
       campo.setAttribute('aria-expanded', String(si));
       if (!si) campo.setAttribute('aria-activedescendant', '');
+    };
+
+    const revelarActiva = () => {
+      const fila = lista.children[activa + (sinCoincidencias ? 1 : 0)];
+      if (!fila) return;
+      if (!flotante) {
+        fila.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // Desplazar solo la lista para no mover el formulario al recorrerla con el teclado.
+      if (fila.offsetTop < lista.scrollTop) lista.scrollTop = fila.offsetTop;
+      else if (fila.offsetTop + fila.offsetHeight > lista.scrollTop + lista.clientHeight)
+        lista.scrollTop = fila.offsetTop + fila.offsetHeight - lista.clientHeight;
     };
 
     const fila = (item, indice) => {
@@ -156,7 +232,7 @@ window.SelectBuscable = (() => {
       activa = visibles.length === 0 ? -1 : Math.max(0, visibles.indexOf(actual));
       pintar();
       abrir(true);
-      lista.children[activa + (sinCoincidencias ? 1 : 0)]?.scrollIntoView({ block: 'nearest' });
+      revelarActiva();
     };
 
     function elegir(item) {
@@ -181,6 +257,9 @@ window.SelectBuscable = (() => {
       filtrar('');
     });
     campo.addEventListener('input', () => filtrar(campo.value));
+    campo.addEventListener('click', () => {
+      if (flotante && lista.hidden) filtrar('');
+    });
     campo.addEventListener('blur', () => {
       cierre = setTimeout(() => {
         abrir(false);
@@ -212,7 +291,7 @@ window.SelectBuscable = (() => {
       if (visibles.length === 0) return;
       activa = (activa + (e.key === 'ArrowDown' ? 1 : -1) + visibles.length) % visibles.length;
       pintar();
-      lista.children[activa + (sinCoincidencias ? 1 : 0)]?.scrollIntoView({ block: 'nearest' });
+      revelarActiva();
     });
     select.form?.addEventListener('reset', () => setTimeout(mostrarElegida));
     // Si otro script cambia la elección y lo avisa con change (vaciarlo tras añadir un producto…), el campo lo refleja
