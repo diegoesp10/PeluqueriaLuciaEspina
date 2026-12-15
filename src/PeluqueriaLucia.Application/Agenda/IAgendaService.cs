@@ -25,24 +25,40 @@ public sealed record DisponibilidadAgenda(DateOnly Dia, int Minutos, IReadOnlyLi
 }
 /// <summary>Hora de inicio de un servicio más largo que su tramo del horario: acaba pasado Cierre, la hora a la que cierra el tramo.</summary>
 public sealed record HoraAlargada(TimeOnly Hora, TimeOnly Cierre);
-/// <summary>Solicitud de la web. Sin servicio del catálogo, ServicioOtro lleva lo que el cliente escribió (otro servicio o una consulta).</summary>
-public sealed record SolicitarCita(Guid SolicitudId, DateOnly Dia, TimeOnly Hora, string Telefono, string? Nombre, int? ServicioId, string Ip, string Correo, CanalConfirmacion Canal, string? Apellido = null, PeluqueriaLucia.Domain.Comun.Sexo? Sexo = null, string? ServicioOtro = null);
+/// <summary>
+/// Solicitud de la web. Sin servicio del catálogo, ServicioOtro lleva lo que el cliente escribió (otro servicio o una
+/// consulta). El correo es opcional: sin él, los avisos van por WhatsApp al móvil.
+/// </summary>
+public sealed record SolicitarCita(Guid SolicitudId, DateOnly Dia, TimeOnly Hora, string Telefono, string? Nombre, int? ServicioId, string Ip, string? Correo, string? Apellido = null, PeluqueriaLucia.Domain.Comun.Sexo? Sexo = null, string? ServicioOtro = null);
+/// <summary>
+/// Cita guardada desde la web. Con <paramref name="Token"/>, el cliente la confirma ya en su página de confirmación
+/// (<c>/citas/confirmar/{token}</c>); sin él, el salón la revisa antes y le envía una propuesta.
+/// </summary>
+public sealed record SolicitudRegistrada(Guid Id, string? Token);
 /// <param name="ConfirmarDirecto">La cita ya se ha acordado por teléfono: se confirma sin esperar al enlace de aceptación.</param>
 public sealed record GestionarCita(Guid Id, string Version, EstadoCita Estado, int Minutos, bool TelefonoValidado, string? Nota, int AdministradorId, bool ConfirmarDirecto = false);
 /// <summary>Cita que da el propio salón (teléfono, en persona) o tiempo bloqueado sin cliente. Nace confirmada.</summary>
 /// <param name="Aviso">Canal del aviso de confirmación si el cliente no tiene preferencia en su ficha; null, sin aviso. Con preferencia, se usa siempre la suya.</param>
 public sealed record CitaManual(DateOnly Dia, TimeOnly Hora, int? Minutos, int? ClienteId, string? Nombre, string? Telefono, int? ServicioId, string? Nota, bool Bloqueo, int AdministradorId,
     CanalConfirmacion? Aviso = null);
-public sealed record AvisoAgenda(int Pendientes, DateTime? UltimaUtc);
+/// <summary>Lo que el panel avisa con un número rojo: solicitudes de cita por revisar y comunicaciones a clientes por enviar.</summary>
+public sealed record AvisoAgenda(int Pendientes, DateTime? UltimaUtc, int Comunicaciones = 0);
 public interface IAgendaService
 {
     DateOnly Hoy { get; }
     Task<IReadOnlyList<ServicioAgenda>> ServiciosAsync(CancellationToken ct);
     Task<DisponibilidadAgenda> DisponibilidadAsync(DateOnly dia, int? servicioId, CancellationToken ct);
+    /// <summary>Días de la ventana de la web (hoy y los <see cref="AgendaService.DiasReservables"/> siguientes) con alguna hora libre para el servicio (sin él, para una consulta).</summary>
+    Task<IReadOnlySet<DateOnly>> DiasConHuecoAsync(int? servicioId, CancellationToken ct);
     /// <summary>Horas en las que el salón puede dar una cita de esa duración: dentro del horario, sin solapes y desde ahora.</summary>
     /// <param name="servicioId">Con un servicio con dualidad, las citas ya dadas no quitan horas (el tiempo bloqueado sí).</param>
     Task<DisponibilidadAgenda> HuecosPanelAsync(DateOnly dia, int minutos, CancellationToken ct, int? servicioId = null);
-    Task<Resultado<Guid>> SolicitarAsync(SolicitarCita datos, CancellationToken ct);
+    Task<Resultado<SolicitudRegistrada>> SolicitarAsync(SolicitarCita datos, CancellationToken ct);
+    /// <summary>
+    /// El cliente vuelve a cambiar sus datos antes de confirmar la cita que acaba de pedir en la web: se cancela y su hora
+    /// queda libre. Solo las que aún esperan su confirmación y no ha tocado el salón.
+    /// </summary>
+    Task<Resultado> DescartarSinConfirmarAsync(string token, CancellationToken ct);
     Task<Resultado> GestionarAsync(GestionarCita datos, CancellationToken ct);
     Task<IReadOnlyList<ServicioAgenda>> ServiciosPanelAsync(CancellationToken ct);
     Task<Resultado<Guid>> CrearCitaAsync(CitaManual datos, CancellationToken ct);

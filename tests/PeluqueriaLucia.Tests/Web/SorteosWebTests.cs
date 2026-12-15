@@ -569,6 +569,73 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
     }
 
     /// <summary>Un sorteo abierto con un servicio de premio, para las pruebas del tablero y del anuncio.</summary>
+    [Fact]
+    public async Task El_aviso_resume_el_sorteo_y_como_participar_se_escribe_en_el_panel_y_se_abre_en_la_web()
+    {
+        using var fabrica = new FabricaWeb(fixture.Bd.Cadena);
+        using var admin = fabrica.Cliente();
+        using var publico = fabrica.Cliente();
+        await EntrarAsync(admin);
+        var marca = Guid.NewGuid().ToString("N")[..6];
+        var (id, detalle) = await SorteoConPremioAsync(admin, marca);
+        var tinte = await ServicioAsync($"Tinte {marca}");
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/AgregarPremio/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("premio", $"Servicio-{tinte}"), ("cantidad", "1")))).StatusCode);
+        var editar = $"/admin/Sorteos/Editar/{id}";
+        Assert.Contains("name=\"ComoParticipar\"", await admin.GetStringAsync(editar));
+        // El aviso enseña el sorteo más próximo: con la fecha de ayer, este va primero aunque otras pruebas anuncien los suyos
+        (string, string)[] Campos(params (string, string)[] extra) =>
+            [("Titulo", $"Sorteo {marca}"), ("TituloEn", $"Giveaway {marca}"), ("FechaSorteo", DateTime.Today.AddDays(-1).ToString("yyyy-MM-ddT18:00")), .. extra];
+
+        // Se escribe en el panel, en los dos idiomas, y respeta los saltos de línea
+        var sinIngles = await admin.PostAsync(editar, Formulario(await TokenAsync(admin, editar), Campos(("ComoParticipar", "En el salón"))));
+        Assert.Equal(HttpStatusCode.OK, sinIngles.StatusCode);
+        Assert.Contains("Escribe también cómo participar en inglés.", WebUtility.HtmlDecode(await sinIngles.Content.ReadAsStringAsync()));
+        var guardado = await admin.PostAsync(editar, Formulario(await TokenAsync(admin, editar), Campos(
+            ("ComoParticipar", $"Elige tu número {marca} en el salón.\r\nCada número cuesta 3 €."),
+            ("ComoParticiparEn", $"Pick your number {marca} at the salon.\r\nEach number costs €3."))));
+        Assert.Equal(HttpStatusCode.Redirect, guardado.StatusCode);
+        Assert.Contains($"Elige tu número {marca} en el salón.\nCada número cuesta 3 €.", WebUtility.HtmlDecode(await admin.GetStringAsync(detalle)));
+        Assert.Contains($"Pick your number {marca} at the salon.", WebUtility.HtmlDecode(await admin.GetStringAsync(editar)));
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/Anunciar/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("TextoAnuncio", $"Participa {marca}"), ("TextoAnuncioEn", $"Join {marca}"),
+            ("DesdeAnuncio", DateTime.Today.ToString("yyyy-MM-dd")), ("HastaAnuncio", DateTime.Today.AddDays(3).ToString("yyyy-MM-dd"))))).StatusCode);
+
+        // El aviso flotante es un resumen: el primer premio y cuántos más, la fecha y el enlace a la hoja, con su script
+        var portada = WebUtility.HtmlDecode(await publico.GetStringAsync("/"));
+        var aviso = Regex.Match(portada, "<aside class=\"aviso-sorteo.*?</aside>", RegexOptions.Singleline).Value;
+        Assert.Contains($"Sorteo {marca}", aviso);
+        Assert.Contains($"Corte {marca} y 1 premio más", aviso);
+        Assert.DoesNotContain($"Tinte {marca}", aviso);
+        var hoja = Regex.Match(aviso, "data-como-participar=\"(como-participar-(\\d+))\"");
+        Assert.True(hoja.Success);
+        var anuncioId = hoja.Groups[2].Value;
+        Assert.Contains($"<dialog class=\"hoja-sorteo\" id=\"{hoja.Groups[1].Value}\"", portada);
+        Assert.Contains($"Elige tu número {marca} en el salón.", portada);
+        Assert.Contains("/js/como-participar.js", portada);
+
+        // En la página de sorteos, el botón va en la tarjeta; sin JavaScript lleva al apartado del tablero que lo explica
+        var pagina = WebUtility.HtmlDecode(await publico.GetStringAsync("/sorteos"));
+        Assert.Contains($"data-como-participar=\"{hoja.Groups[1].Value}\"", pagina);
+        Assert.Contains($"href=\"/sorteos/{anuncioId}/tablero#reglas-sorteo\"", pagina);
+        Assert.Contains($"id=\"{hoja.Groups[1].Value}\"", pagina);
+        Assert.Contains("/js/como-participar.js", pagina);
+        var ingles = WebUtility.HtmlDecode(await publico.GetStringAsync("/en/sorteos"));
+        Assert.Contains("How to enter", ingles);
+        Assert.Contains($"Pick your number {marca} at the salon.", ingles);
+        Assert.Contains($"Elige tu número {marca} en el salón.", WebUtility.HtmlDecode(await publico.GetStringAsync($"/sorteos/{anuncioId}/tablero")));
+
+        // Sin texto, ni botón ni hoja
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync(editar, Formulario(await TokenAsync(admin, editar), Campos()))).StatusCode);
+        var sinTexto = WebUtility.HtmlDecode(await publico.GetStringAsync("/sorteos"));
+        Assert.DoesNotContain("data-como-participar", sinTexto);
+        Assert.DoesNotContain("/js/como-participar.js", sinTexto);
+        Assert.DoesNotContain("data-como-participar", WebUtility.HtmlDecode(await publico.GetStringAsync("/")));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync($"/admin/Sorteos/TerminarAnuncio/{id}", Formulario(await TokenAsync(admin, detalle),
+            ("anuncioId", anuncioId)))).StatusCode);
+    }
+
     private async Task<(string Id, string Detalle)> SorteoConPremioAsync(HttpClient admin, string marca)
     {
         var servicio = await ServicioAsync($"Corte {marca}");

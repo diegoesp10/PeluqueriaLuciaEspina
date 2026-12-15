@@ -15,7 +15,8 @@ public sealed class VisitasService(
     IExportadorVisitas exportador,
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj,
-    Gastos.IGastoRepositorio? gastos = null)
+    Gastos.IGastoRepositorio? gastos = null,
+    Bonos.IBonoClienteRepositorio? bonos = null)
 {
     public const int TamanoPagina = 30;
 
@@ -121,11 +122,50 @@ public sealed class VisitasService(
             visita.AgregarServicio(servicio, precio);
         }, ct);
 
+    /// <summary>
+    /// Quita un servicio de una visita pendiente. Si es la venta de un bono, el bono deja de ser del cliente, siempre que no
+    /// se haya empezado a gastar.
+    /// </summary>
     public Task<Resultado> QuitarServicioAsync(int id, int lineaId, PreciosVisita? precios = null, CancellationToken ct = default) =>
-        EditarAsync(id, precios, visita =>
+        EditarAsync(id, precios, async visita =>
         {
+            var linea = visita.Lineas.FirstOrDefault(l => l.Id == lineaId);
+            var vendidos = linea is null || bonos is null ? [] : (await bonos.VendidosEnVisitaAsync(id, ct)).Where(b => b.BonoId == linea.ServicioId).ToList();
             visita.QuitarServicio(lineaId);
-            return Task.CompletedTask;
+            if (vendidos.Count == 0)
+                return;
+
+            var usos = await bonos!.UsosAsync(vendidos.Select(b => b.Id).ToList(), ct);
+            var libre = vendidos.FirstOrDefault(b => usos.All(u => u.BonoClienteId != b.Id))
+                ?? throw new ReglaDeNegocioException($"«{linea!.Nombre}» ya se ha empezado a gastar: deja de pagar con él sus servicios antes de quitarlo.", "Servicios");
+            bonos.Eliminar(libre);
+        }, ct);
+
+    /// <summary>
+    /// Paga un servicio de una visita pendiente con un bono de su cliente: pasa a 0,00 € y cuenta como gastado. Se puede
+    /// deshacer hasta cobrar la visita (<see cref="QuitarBonoAsync"/>).
+    /// </summary>
+    public Task<Resultado> PagarConBonoAsync(int id, int lineaId, int bonoClienteId, PreciosVisita? precios = null, CancellationToken ct = default) =>
+        EditarAsync(id, precios, async visita =>
+        {
+            var bono = bonos is null ? null : await bonos.ObtenerAsync(bonoClienteId, ct);
+            var linea = visita.Lineas.FirstOrDefault(l => l.Id == lineaId);
+            if (bono is null || linea is null)
+                throw new ReglaDeNegocioException("Ese bono o ese servicio ya no están. Vuelve a cargar la página.", "Servicios");
+            var usados = (await bonos!.UsosAsync([bono.Id], ct)).Count(u => u.ServicioId == linea.ServicioId && u.LineaId != lineaId);
+            visita.PagarConBono(lineaId, bono, usados);
+        }, ct);
+
+    /// <summary>Un servicio pagado con bono vuelve a cobrarse, a su precio del catálogo; el bono lo recupera.</summary>
+    public Task<Resultado> QuitarBonoAsync(int id, int lineaId, PreciosVisita? precios = null, CancellationToken ct = default) =>
+        EditarAsync(id, precios, async visita =>
+        {
+            var linea = visita.Lineas.FirstOrDefault(l => l.Id == lineaId)
+                ?? throw new ReglaDeNegocioException("Ese servicio ya no está en la visita.", "Servicios");
+            var servicio = await servicios.ObtenerAsync(linea.ServicioId, ct);
+            if (servicio is not { Precio: > 0 })
+                throw new ReglaDeNegocioException($"«{linea.Nombre}» no tiene precio en el catálogo: quítalo y añádelo con el que corresponda.", "Servicios");
+            visita.QuitarBono(lineaId, servicio.Precio);
         }, ct);
 
     /// <summary>
@@ -190,9 +230,18 @@ public sealed class VisitasService(
         if (visita is null)
             return Error.NoEncontrado("La visita");
 
+        // Los bonos que se vendían con ella se van con la visita, salvo si ya se han gastado en otra
+        var vendidos = bonos is null ? [] : await bonos.VendidosEnVisitaAsync(id, ct);
+        var gastados = vendidos.Count == 0 ? [] : (await bonos!.UsosAsync(vendidos.Select(b => b.Id).ToList(), ct)).Where(u => u.VisitaId != id).ToList();
+
         return await Resultado.ProtegerAsync(async () =>
         {
             visita.ComprobarQueSePuedeEliminar();
+            if (gastados.Count > 0)
+                throw new ReglaDeNegocioException(
+                    $"«{vendidos.First(b => b.Id == gastados[0].BonoClienteId).Nombre}» se vende en esta visita y ya se ha gastado en otras: no se puede eliminar.");
+            foreach (var bono in vendidos)
+                bonos!.Eliminar(bono);
             visitas.Eliminar(visita);
             await unidadDeTrabajo.GuardarCambiosAsync(ct);
         });

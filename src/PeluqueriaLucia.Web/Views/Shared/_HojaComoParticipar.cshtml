@@ -1,0 +1,30 @@
+@model PeluqueriaLucia.Application.Sorteos.AnuncioPublico
+@* Hoja «Cómo participar» de un sorteo anunciado, con el texto que escribe el salón. La abre como-participar.js desde el aviso
+   flotante o desde la tarjeta del sorteo; se cierra con Escape, con la ✕ o tocando fuera, y el foco vuelve al enlace. Va
+   fuera de la tarjeta y del aviso para no heredar sus estilos. *@
+@{
+    var ingles = Idioma.EsIngles(Context);
+    var id = HojaComoParticipar.Id(Model);
+    var fecha = Model.FechaSorteo.ToString(T["d 'de' MMMM 'a las' HH:mm"], ingles ? Idioma.CulturaIngles : Idioma.CulturaEspanol);
+}
+<dialog class="hoja-sorteo" id="@id" aria-labelledby="@(id)-titulo" aria-describedby="@(id)-texto" data-hoja-sorteo data-lenis-prevent>
+    <div class="hoja-sorteo-contenido">
+        <header class="hoja-sorteo-cabecera">
+            <span class="hoja-sorteo-sello" aria-hidden="true"><icono nombre="regalo" tamano="20" /></span>
+            <div>
+                <p class="hoja-sorteo-etiqueta">@T["CÓMO PARTICIPAR"]</p>
+                <h2 id="@(id)-titulo">@Model.TituloEnIdioma(ingles)</h2>
+                <p class="hoja-sorteo-fecha"><icono nombre="calendario" tamano="15" /> @T.F("Sorteo el {0}", fecha)</p>
+            </div>
+            <form method="dialog">
+                <button class="hoja-sorteo-cerrar" aria-label="@T["Cerrar"]"><icono nombre="cerrar" tamano="16" /></button>
+            </form>
+        </header>
+        <p class="hoja-sorteo-texto" id="@(id)-texto">@Model.ComoParticiparEnIdioma(ingles)</p>
+        <div class="hoja-sorteo-acciones">
+            <a class="btn btn-primary" asp-area="" asp-controller="SorteosWeb" asp-action="Tablero" asp-route-anuncioId="@Model.AnuncioId">
+                <icono nombre="cuadricula" tamano="18" /> @T["Consultar tablero"]
+            </a>
+        </div>
+    </div>
+</dialog>

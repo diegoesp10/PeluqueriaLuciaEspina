@@ -3,6 +3,10 @@
     var c = Model.Cliente;
     var r = Model.Resumen;
     var p = Model.Visitas;
+    var trabajos = Model.Galeria ?? [];
+    var bonos = Model.Bonos ?? [];
+    var paraDar = Model.BonosParaDar ?? [];
+    var quedanEnBonos = Model.QuedanEnBonos;
     ViewData["Title"] = c.NombreCompleto;
     ViewData["MostrarFecha"] = true;
 }
@@ -11,9 +15,13 @@
     <a class="back-link" asp-action="Index"><icono nombre="anterior" tamano="20" /> Clientes</a>
     <header class="page-head">
         <div class="titulo-con-avatar">
-            <span class="avatar avatar-lg @Formato.Tinte(c.Sexo)">@c.Iniciales</span>
+            <span class="avatar avatar-lg @Formato.Tinte(c.Sexo) @(quedanEnBonos > 0 ? "avatar-bono" : "")">@c.Iniciales</span>
             <div>
                 <h1>@c.NombreCompleto</h1>
+                @if (quedanEnBonos > 0)
+                {
+                    <p class="subtitle"><a class="pill tint-purple pill-bono" href="#bonos"><icono nombre="bono" tamano="13" /> Con bono · @FormatoBonos.Quedan(quedanEnBonos)</a></p>
+                }
                 @if(!string.IsNullOrEmpty(c.Apodo)){<p class="subtitle">Apodo: @c.Apodo</p>}
                 <p class="subtitle">@Formato.Texto(c.Sexo) · Cliente desde @c.FechaCreacion.ToString("MMMM 'de' yyyy", Formato.Espanol)</p>
             </div>
@@ -23,6 +31,103 @@
             <a class="btn btn-primary" asp-controller="Visitas" asp-action="Nueva" asp-route-clienteId="@c.Id"><icono nombre="mas" tamano="18" /> Nueva visita</a>
         </div>
     </header>
+
+    <section class="section cliente-bonos" id="bonos" aria-labelledby="bonos-titulo">
+        <div class="section-head">
+            <h2 id="bonos-titulo">Bonos@(bonos.Count > 0 ? $" · {FormatoBonos.Quedan(quedanEnBonos)}" : "")</h2>
+        </div>
+        @if (bonos.Count == 0)
+        {
+            <p class="muted">@c.Nombre no tiene bonos. Dale uno y paga con él sus servicios en cada visita.</p>
+        }
+        else
+        {
+            <div class="bonos-cliente">
+                @foreach (var dado in bonos)
+                {
+                    var b = dado.Bono;
+                    <article class="card bono-cliente @(dado.Agotado ? "bono-agotado" : "")">
+                        <div class="bono-cliente-cabecera">
+                            <span class="bono-icono"><icono nombre="bono" tamano="20" /></span>
+                            <div class="bono-cliente-titulo">
+                                <h3>@b.Nombre</h3>
+                                <p>Desde el @b.FechaAlta.ToString("d 'de' MMMM 'de' yyyy", Formato.Espanol) · @Formato.Euros(b.Precio) ·
+                                    <a class="enlace" asp-controller="Visitas" asp-action="Detalle" asp-route-id="@b.VisitaId">@(dado.Cobrado ? "cobrado" : "pendiente de cobro")</a></p>
+                            </div>
+                            <p class="bono-cliente-quedan"><strong class="num">@dado.Quedan</strong><span>@(dado.Agotado ? "gastado" : $"de {b.Total} libres")</span></p>
+                        </div>
+                        <ul class="bono-cliente-servicios">
+                            @foreach (var s in b.Servicios)
+                            {
+                                var usados = Math.Min(dado.UsadosDe(s.ServicioId), s.Cantidad);
+                                <li>
+                                    <span class="bono-servicio-nombre">@s.Nombre</span>
+                                    <span class="bono-huecos" aria-hidden="true">
+                                        @for (var i = 0; i < s.Cantidad; i++)
+                                        {
+                                            <span class="@(i < usados ? "gastado" : "lleno")"></span>
+                                        }
+                                    </span>
+                                    <span class="bono-servicio-cuenta num">@(s.Cantidad - usados) de @s.Cantidad libres</span>
+                                </li>
+                            }
+                        </ul>
+                        @if (dado.Usos.Count > 0)
+                        {
+                            <details class="bono-cliente-usos">
+                                <summary>Gastados · @dado.Usos.Count</summary>
+                                <ul>
+                                    @foreach (var u in dado.Usos.Reverse())
+                                    {
+                                        <li>
+                                            <a class="enlace" asp-controller="Visitas" asp-action="Detalle" asp-route-id="@u.VisitaId">@u.Fecha.ToString("dd/MM/yyyy") · @u.Servicio</a>
+                                            @if (!u.Cobrada)
+                                            {
+                                                <span class="pill tint-orange">Visita sin cobrar</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                    </article>
+                }
+            </div>
+        }
+
+        <details class="producto-agregar">
+            <summary class="btn btn-gray btn-sm"><icono nombre="mas" tamano="16" /> Dar un bono</summary>
+            @if (paraDar.Count == 0)
+            {
+                <p class="card card-pad muted">No hay ningún bono completo en el catálogo. <a class="enlace" asp-controller="Bonos" asp-action="Nuevo">Crea uno</a> con sus servicios.</p>
+            }
+            else
+            {
+                <form class="card card-pad visita-agregar" method="post" asp-controller="Bonos" asp-action="Dar" data-dar-bono>
+                    <input type="hidden" name="clienteId" value="@c.Id" />
+                    <div class="field">
+                        <label for="BonoId">Bono</label>
+                        <select class="input" id="BonoId" name="bonoId" required data-dar-bono-elegir>
+                            <option value="">Elige un bono</option>
+                            @foreach (var b in paraDar)
+                            {
+                                <option value="@b.Id" data-precio="@Formato.Importe(b.PrecioSugerido)">@b.Nombre · @FormatoBonos.Contenido(b) · @Formato.Euros(b.PrecioSugerido)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="PrecioBono">Precio</label>
+                        <div class="input-affix input-precio">
+                            <input class="input num" id="PrecioBono" name="precio" inputmode="decimal" autocomplete="off" placeholder="El sugerido" data-dar-bono-precio />
+                            <span>€</span>
+                        </div>
+                        <p class="field-hint">Sale el sugerido: lo que costarían sus servicios por separado. Cámbialo si se lo dejas a otro precio.</p>
+                    </div>
+                    <button class="btn btn-primary"><icono nombre="bono" tamano="17" /> Dar y cobrar</button>
+                </form>
+            }
+        </details>
+    </section>
 
     @if(c.PendienteCompletar){<div class="agenda-avisos" role="status"><strong>Ficha creada desde una cita aceptada</strong><p>Apodo: @c.Apodo. Completa el nombre, los apellidos y los datos que falten desde Editar.</p></div>}
     <section class="section cliente-faltas"><div class="section-head"><h2>Inasistencias · @c.NumeroFaltas</h2></div><p class="muted">Registro privado de administración. Solo se cuentan las faltas que siguen activas.</p>
@@ -64,7 +169,7 @@
                 </div>
             </div>
 
-            @if (r.Visitas == 0 && !Model.TieneCitas)
+            @if (r.Visitas == 0 && !Model.TieneCitas && trabajos.Count == 0)
             {
                 <form class="section" method="post" asp-action="Eliminar" asp-route-id="@c.Id"
                       data-confirmar="@c.NombreCompleto se borrará de tus clientes. No se puede deshacer.">
@@ -92,6 +197,28 @@
         </section>
     </div>
 
+    <section class="section" id="galeria" aria-labelledby="galeria-cliente-titulo">
+        <div class="section-head">
+            <h2 id="galeria-cliente-titulo">Galería · @trabajos.Count</h2>
+            <a asp-controller="Galeria" asp-action="Nuevo" asp-route-clienteId="@c.Id"><icono nombre="mas" tamano="14" /> Añadir fotos</a>
+        </div>
+        @if (trabajos.Count == 0)
+        {
+            <div class="estado-vacio">
+                <p>Sube aquí las fotos de sus trabajos (antes, después y resultado): quedan en su historial y, si da su consentimiento, puedes enseñarlas en la web sin su nombre.</p>
+            </div>
+        }
+        else
+        {
+            <div class="galeria-tarjetas">
+                @foreach (var trabajo in trabajos)
+                {
+                    <partial name="~/Areas/Admin/Views/Galeria/_TarjetaTrabajo.cshtml" model="trabajo" view-data="@(new ViewDataDictionary(ViewData) { ["MostrarCliente"] = false })" />
+                }
+            </div>
+        }
+    </section>
+
     <section class="section">
         <div class="section-head"><h2>Historial</h2></div>
         @if (p.TotalElementos == 0)
@@ -112,3 +239,7 @@
         }
     </section>
 </div>
+
+@section Scripts {
+    <script src="~/js/bonos.js" asp-append-version="true"></script>
+}

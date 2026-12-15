@@ -15,9 +15,10 @@ public static class DependencyInjection
         services.AddScoped<Agenda.IComunicacionesCitas, Agenda.ComunicacionesCitas>();
         services.AddScoped<ClientesService>();
         services.AddScoped<Agenda.ClientesAgendaService>();
-        services.AddScoped<Agenda.VerificacionContactoService>();
+        services.AddScoped<Agenda.AvisosSalonService>();
         services.AddScoped<CatalogoService>();
         services.AddScoped<VisitasService>();
+        services.AddScoped<Bonos.BonosService>();
         services.AddScoped<Gastos.GastosService>();
         services.AddScoped<Productos.ProductosService>();
         services.AddScoped<AccesoService>();
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<Publico.ResenasService>();
         services.AddScoped<Sorteos.SorteosService>();
         services.AddScoped<Sorteos.ProductosSorteoService>();
+        services.AddScoped<Galeria.GaleriaService>();
         return services;
     }
 }

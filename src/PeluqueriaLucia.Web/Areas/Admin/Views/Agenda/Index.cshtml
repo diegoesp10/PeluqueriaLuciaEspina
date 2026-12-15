@@ -100,8 +100,17 @@
         <h2>@Model.Dia.ToString("dddd d 'de' MMMM")</h2>
         <p class="subtitle">@(Model.CitasDia.Count == 0 ? "Sin citas con este filtro." : $"{Model.CitasDia.Count} en agenda.")</p>
         <nav class="segmentos" aria-label="Filtrar por estado">
-            @foreach (var (filtro, texto) in filtros) { <a class="segmento @(filtro == Model.Filtro ? "activo" : "")" href="@Ruta(Model.Dia, filtro)" aria-current="@(filtro == Model.Filtro ? "page" : null)">@texto</a> }
+            @foreach (var (filtro, texto) in filtros)
+            {
+                <a class="segmento @(filtro == Model.Filtro ? "activo" : "")" href="@Ruta(Model.Dia, filtro)" aria-current="@(filtro == Model.Filtro ? "page" : null)">@texto <span class="segmento-cuenta">@Model.Cuantas(filtro)</span></a>
+            }
         </nav>
+        @*
+            Cada cita, compacta: hora a la izquierda; quién, qué y la acción principal (cobrar) arriba; contacto y etiquetas debajo.
+            Lo que se usa menos (duración, nota, falta, cancelar, eliminar) va plegado en «Gestionar»; una solicitud por revisar
+            sale ya abierta. La franja de color de la tarjeta y su etiqueta dicen el estado de un vistazo.
+        *@
+        <div class="agenda-citas">
         @foreach (var c in Model.CitasDia)
         {
             var caducada = AgendaCalendario.Caducada(c, Model.Utc);
@@ -112,56 +121,98 @@
             var estado = visita is { EstaCobrada: true } && c.Estado == EstadoCita.Completada ? "Completada y cobrada" : AgendaCalendario.TextoEstado(c, Model.Utc);
             // Acaba pasado el cierre del tramo en el que empieza: en las abiertas se avisa de cuánto, para decidir si se alarga
             var cierre = c.Estado is EstadoCita.Pendiente or EstadoCita.PendienteAceptacion or EstadoCita.Confirmada ? Model.CierreSuperado(c) : null;
-            <article class="card agenda-cita@(bloqueo ? " agenda-bloqueo" : "")"><div class="agenda-cita-hora"><strong>@c.Inicio.ToString("HH:mm")</strong><span>hasta @c.Fin.ToString("HH:mm")</span><span class="badge">@estado</span>@if (cierre is not null) { <span class="badge agenda-badge-cierre">Pasa del cierre</span> }@if (c.Origen == OrigenCita.Panel) { <span class="badge">Dada en el salón</span> }@if (c.Dualidad) { <span class="badge" title="Servicio con dualidad: puede coincidir con otras citas">Dualidad</span> }</div><div class="agenda-cita-datos">
-            @if (bloqueo) { <h3>@c.Nombre</h3> }
-            else
-            {
-                <h3>@(string.IsNullOrEmpty(c.Nombre) ? "Solicitud de cita" : (c.Nombre + " " + c.Apellido).Trim())</h3><p>@c.ServicioNombre</p>
-                @if (!string.IsNullOrEmpty(c.Telefono)) { <a class="agenda-telefono" href="tel:@c.Telefono">@c.Telefono <icono nombre="flecha-salir" tamano="14" /></a> }
-                @if (web) { <p>@c.Correo · @c.Canal</p> }
-                @if (c.AceptadaUtc is not null) { <p class="nota">Aceptada por el cliente.</p> }
-            }
-            @if (cierre is { } ci)
-            {
-                var pasa = (int)(c.Fin - DateOnly.FromDateTime(c.Inicio).ToDateTime(ci)).TotalMinutes;
-                <p class="agenda-pasa-cierre" role="note"><strong>Acaba a las @c.Fin.ToString("HH:mm"), @pasa min después del cierre (@ci.ToString("HH:mm")).</strong>
-                    @(c.Estado == EstadoCita.Pendiente && web ? "Prepara la propuesta solo si ese día podéis alargar; si no, recházala o acorta la duración." : "Ese día el salón alarga.")</p>
-            }
-            @if (AgendaCalendario.Cobrable(c) || c.Cliente is not null)
-            {
-                <div class="agenda-botones">
-                    @if (AgendaCalendario.Cobrable(c))
+            var minutos = (int)(c.Fin - c.Inicio).TotalMinutes;
+            var gestionable = c.Estado is EstadoCita.Pendiente or EstadoCita.Confirmada or EstadoCita.PendienteAceptacion && !caducada;
+            var falta = c.Estado == EstadoCita.Confirmada && c.ClienteId is not null;
+            var porRevisar = web && c.Estado == EstadoCita.Pendiente && !caducada;
+            var faltas = c.Cliente?.NumeroFaltas ?? 0;
+            <article class="card agenda-cita @AgendaCalendario.Tinte(c, Model.Utc)@(bloqueo ? " agenda-bloqueo" : "")">
+                <div class="agenda-cita-hora"><strong>@c.Inicio.ToString("HH:mm")</strong><span>@c.Fin.ToString("HH:mm")</span></div>
+                <div class="agenda-cita-cuerpo">
+                    <div class="agenda-cita-cabecera">
+                        <div class="agenda-cita-titulo">
+                            <h3>@(bloqueo ? c.Nombre : string.IsNullOrEmpty(c.Nombre) ? "Solicitud de cita" : (c.Nombre + " " + c.Apellido).Trim())</h3>
+                            <p>@(bloqueo ? "Tiempo bloqueado" : c.ServicioNombre) · @minutos min</p>
+                        </div>
+                        @if (AgendaCalendario.Cobrable(c))
+                        {
+                            <div class="agenda-cita-principal">
+                                @* «Completar y cobrar» abre (o crea) la visita de la cita y lleva a ella; la cita queda completada al cobrarla *@
+                                @if (visita is { EstaCobrada: true }) { <a class="btn btn-gray btn-sm" href="/admin/Visitas/Ticket/@visita.Id"><icono nombre="check" tamano="15" /> Cobrada · @Formato.Euros(visita.Total)</a> }
+                                else if (visita is not null) { <a class="btn btn-success btn-sm" href="/admin/Visitas/Detalle/@visita.Id"><icono nombre="euro" tamano="15" /> Cobrar · @Formato.Euros(visita.Total)</a> }
+                                else { <form method="post" action="/admin/Visitas/DesdeCita">@Html.AntiForgeryToken()<input type="hidden" name="reservaId" value="@c.Id" /><input type="hidden" name="volver" value="@Ruta(Model.Dia)" /><button class="btn btn-success btn-sm"><icono nombre="euro" tamano="15" /> @(c.Estado == EstadoCita.Completada ? "Cobrar" : "Completar y cobrar")</button></form> }
+                            </div>
+                        }
+                    </div>
+
+                    @if (!bloqueo && (!string.IsNullOrEmpty(c.Telefono) || web || c.Cliente is not null))
                     {
-                        @* «Completar y cobrar» abre (o crea) la visita de la cita y lleva a ella; la cita queda completada al cobrarla *@
-                        if (visita is { EstaCobrada: true }) { <a class="btn btn-gray" href="/admin/Visitas/Ticket/@visita.Id"><icono nombre="check" tamano="16" /> Cobrada · @Formato.Euros(visita.Total)</a> }
-                        else if (visita is not null) { <a class="btn btn-success" href="/admin/Visitas/Detalle/@visita.Id"><icono nombre="euro" tamano="16" /> Cobrar · @Formato.Euros(visita.Total)</a> }
-                        else { <form method="post" action="/admin/Visitas/DesdeCita">@Html.AntiForgeryToken()<input type="hidden" name="reservaId" value="@c.Id" /><input type="hidden" name="volver" value="@Ruta(Model.Dia)" /><button class="btn btn-success"><icono nombre="euro" tamano="16" /> @(c.Estado == EstadoCita.Completada ? "Cobrar" : "Completar y cobrar")</button></form> }
+                        <p class="agenda-cita-contacto">
+                            @if (!string.IsNullOrEmpty(c.Telefono)) { <a class="agenda-telefono" href="tel:@c.Telefono"><icono nombre="telefono" tamano="14" /> @c.Telefono</a> }
+                            @if (web && !string.IsNullOrEmpty(c.Correo)) { <span>@c.Correo</span> }
+                            @if (web) { <span>Aviso por @(c.Canal == CanalConfirmacion.WhatsApp ? "WhatsApp" : "correo")</span> }
+                            @if (c.Cliente is not null) { <a href="/admin/clientes/Detalle/@c.ClienteId">Ficha de cliente · @faltas @(faltas == 1 ? "falta" : "faltas")</a> }
+                        </p>
                     }
-                    @if (c.Cliente is not null) { <a class="btn btn-gray" href="/admin/clientes/Detalle/@c.ClienteId">Ficha de cliente · @c.Cliente.NumeroFaltas faltas</a>@if (c.Cliente.PendienteCompletar) { <span class="badge">Ficha incompleta</span> } }
+
+                    <div class="agenda-cita-etiquetas">
+                        <span class="pill @AgendaCalendario.Tinte(c, Model.Utc)">@estado</span>
+                        @if (Model.QuedanEnBonos(c) is > 0 and var quedanBono)
+                        {
+                            <a class="pill tint-purple pill-bono" asp-controller="Clientes" asp-action="Detalle" asp-route-id="@c.ClienteId" asp-fragment="bonos"
+                               title="Tiene bono: paga con él al cobrar"><icono nombre="bono" tamano="13" /> Bono · @FormatoBonos.Quedan(quedanBono)</a>
+                        }
+                        @if (cierre is not null) { <span class="pill tint-orange">Pasa del cierre</span> }
+                        @if (c.Origen == OrigenCita.Panel) { <span class="pill tint-gray">Dada en el salón</span> }
+                        @if (c.Dualidad) { <span class="pill tint-gray" title="Servicio con dualidad: puede coincidir con otras citas">Dualidad</span> }
+                        @if (c.AceptadaUtc is not null) { <span class="pill tint-blue">Aceptada por el cliente</span> }
+                        @if (c.Cliente is { PendienteCompletar: true }) { <span class="pill tint-orange">Ficha incompleta</span> }
+                    </div>
+
+                    @if (cierre is { } ci)
+                    {
+                        var pasa = (int)(c.Fin - DateOnly.FromDateTime(c.Inicio).ToDateTime(ci)).TotalMinutes;
+                        <p class="agenda-pasa-cierre" role="note"><strong>Acaba a las @c.Fin.ToString("HH:mm"), @pasa min después del cierre (@ci.ToString("HH:mm")).</strong>
+                            @(c.Estado == EstadoCita.Pendiente && web ? "Prepara la propuesta solo si ese día podéis alargar; si no, recházala o acorta la duración." : "Ese día el salón alarga.")</p>
+                    }
+                    @if (!gestionable && !string.IsNullOrEmpty(c.NotaInterna)) { <p class="agenda-cita-nota">@c.NotaInterna</p> }
+
+                    @if (gestionable || falta || cerrada)
+                    {
+                        <details class="agenda-cita-gestion" open="@porRevisar">
+                            <summary><icono nombre="abajo" tamano="16" /> @(porRevisar ? "Revisar la solicitud" : cerrada ? "Opciones" : bloqueo ? "Gestionar el bloqueo" : "Gestionar la cita")</summary>
+                            @if (gestionable)
+                            {
+                                <form method="post" action="/admin/agenda/gestionar">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(c.Version)" /><input type="hidden" name="dia" value="@dia" />
+                                    <div class="agenda-gestion"><label>Duración (min)<input type="number" name="minutos" min="5" max="600" step="1" value="@minutos" required /></label><label>Nota interna<input name="nota" maxlength="500" value="@c.NotaInterna" /></label></div>
+                                    @if (web)
+                                    {
+                                        <label class="agenda-consentimiento"><input type="checkbox" name="telefonoValidado" value="true" checked="@c.TelefonoValidado" /> He contactado con este teléfono y validado la cita.</label>
+                                        <div class="agenda-botones"><button class="btn btn-primary btn-sm" name="estado" value="Confirmada">@(c.Estado == EstadoCita.Confirmada ? "Actualizar duración" : c.Estado == EstadoCita.PendienteAceptacion ? "Guardar ajustes" : "Preparar propuesta")</button>@if (c.Estado != EstadoCita.Confirmada) { <button class="btn btn-gray btn-sm" name="estado" value="Confirmada" formaction="/admin/agenda/gestionar?confirmarDirecto=true" title="Ya la has acordado con el cliente: queda confirmada sin esperar a que acepte el enlace.">Confirmar ya (acordada por teléfono)</button> }<button class="btn btn-gray btn-sm btn-destructive" name="estado" value="@(c.Estado == EstadoCita.Pendiente ? "Rechazada" : "Cancelada")">@(c.Estado == EstadoCita.Pendiente ? "Rechazar" : "Cancelar cita")</button></div>
+                                    }
+                                    else
+                                    {
+                                        <input type="hidden" name="telefonoValidado" value="true" /><div class="agenda-botones"><button class="btn btn-primary btn-sm" name="estado" value="Confirmada">Guardar cambios</button><button class="btn btn-gray btn-sm btn-destructive" name="estado" value="Cancelada">@(bloqueo ? "Quitar bloqueo" : "Cancelar cita")</button></div>
+                                    }
+                                </form>
+                            }
+                            @if (falta)
+                            {
+                                <form class="agenda-cita-falta" method="post" action="/admin/agenda/falta">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(c.Version)" />
+                                    <div class="agenda-gestion"><label>Nota sobre la inasistencia (solo administración)<input name="nota" maxlength="500" /></label></div>
+                                    <button class="btn btn-gray btn-sm">Registrar falta de asistencia</button>
+                                </form>
+                            }
+                            @if (cerrada)
+                            {
+                                <form class="cita-eliminar" method="post" action="/admin/agenda/eliminar" data-confirmar="La cita de @c.Inicio.ToString("HH:mm") se eliminará de la agenda con sus avisos. No se puede deshacer.">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="dia" value="@dia" /><input type="hidden" name="estado" value="@Model.Filtro" /><button class="btn btn-gray btn-sm btn-destructive">Eliminar de la agenda</button></form>
+                            }
+                        </details>
+                    }
                 </div>
-            }
-            @if (c.Estado == EstadoCita.Confirmada && c.ClienteId is not null) { <form method="post" action="/admin/agenda/falta">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(c.Version)" /><div class="agenda-gestion"><label>Nota sobre la inasistencia (solo administración)<input name="nota" maxlength="500" /></label></div><div class="agenda-botones"><button class="btn btn-gray">Registrar falta de asistencia</button></div></form> }
-            @if (c.Estado is EstadoCita.Pendiente or EstadoCita.Confirmada or EstadoCita.PendienteAceptacion && !caducada)
-            {
-                <form method="post" action="/admin/agenda/gestionar">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(c.Version)" /><input type="hidden" name="dia" value="@dia" />
-                    <div class="agenda-gestion"><label>Duración (min)<input type="number" name="minutos" min="5" max="600" step="1" value="@((int)(c.Fin - c.Inicio).TotalMinutes)" required /></label><label>Nota interna<input name="nota" maxlength="500" value="@c.NotaInterna" /></label></div>
-                    @if (web)
-                    {
-                        <label class="agenda-consentimiento"><input type="checkbox" name="telefonoValidado" value="true" checked="@c.TelefonoValidado" /> He contactado con este teléfono y validado la cita.</label><div class="agenda-botones"><button class="btn btn-primary" name="estado" value="Confirmada">@(c.Estado == EstadoCita.Confirmada ? "Actualizar duración" : c.Estado == EstadoCita.PendienteAceptacion ? "Guardar ajustes" : "Preparar propuesta")</button>@if (c.Estado != EstadoCita.Confirmada) { <button class="btn btn-gray" name="estado" value="Confirmada" formaction="/admin/agenda/gestionar?confirmarDirecto=true" title="Ya la has acordado con el cliente: queda confirmada sin esperar a que acepte el enlace.">Confirmar ya (acordada por teléfono)</button> }<button class="btn btn-gray" name="estado" value="@(c.Estado == EstadoCita.Pendiente ? "Rechazada" : "Cancelada")">@(c.Estado == EstadoCita.Pendiente ? "Rechazar" : "Cancelar cita")</button></div>
-                    }
-                    else
-                    {
-                        <input type="hidden" name="telefonoValidado" value="true" /><div class="agenda-botones"><button class="btn btn-primary" name="estado" value="Confirmada">Guardar cambios</button><button class="btn btn-gray" name="estado" value="Cancelada">@(bloqueo ? "Quitar bloqueo" : "Cancelar cita")</button></div>
-                    }
-                </form>
-            }
-            else if (!string.IsNullOrEmpty(c.NotaInterna)) { <p>@c.NotaInterna</p> }
-            @if (cerrada)
-            {
-                <form class="cita-eliminar" method="post" action="/admin/agenda/eliminar" data-confirmar="La cita de @c.Inicio.ToString("HH:mm") se eliminará de la agenda con sus avisos. No se puede deshacer.">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="dia" value="@dia" /><input type="hidden" name="estado" value="@Model.Filtro" /><button class="btn btn-gray btn-destructive">Eliminar de la agenda</button></form>
-            }
-            </div></article>
+            </article>
         }
+        </div>
     </section>
 </div>
 

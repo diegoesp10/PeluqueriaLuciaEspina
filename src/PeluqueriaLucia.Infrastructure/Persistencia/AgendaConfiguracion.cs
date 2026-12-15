@@ -54,3 +54,24 @@ internal sealed class MensajeCitaConfiguracion : IEntityTypeConfiguration<Mensaj
         b.HasOne<ReservaCita>().WithMany().HasForeignKey(x => x.ReservaId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+internal sealed class AjusteAvisoConfirmacionesConfiguracion : IEntityTypeConfiguration<AjusteAvisoConfirmaciones>
+{
+    public void Configure(EntityTypeBuilder<AjusteAvisoConfirmaciones> b)
+    {
+        b.ToTable("AjustesAvisoConfirmaciones"); b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Correo).HasMaxLength(AjusteAvisoConfirmaciones.LongitudCorreo);
+        // Una sola fila: la del panel
+        b.ToTable(t => t.HasCheckConstraint("CK_AjustesAvisoConfirmaciones_Unico", $"[Id] = {AjusteAvisoConfirmaciones.IdUnico}"));
+    }
+}
+internal sealed class AvisoSalonConfiguracion : IEntityTypeConfiguration<AvisoSalon>
+{
+    public void Configure(EntityTypeBuilder<AvisoSalon> b)
+    {
+        b.ToTable("AvisosSalon"); b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Destinatario).HasMaxLength(AjusteAvisoConfirmaciones.LongitudCorreo); b.Property(x => x.Version).IsRowVersion();
+        b.HasIndex(x => new { x.Estado, x.CreadoUtc });
+        // Al eliminar una cita de la agenda se van con ella sus avisos al salón
+        b.HasOne<ReservaCita>().WithMany().HasForeignKey(x => x.ReservaId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

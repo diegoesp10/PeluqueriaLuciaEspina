@@ -15,11 +15,18 @@ internal sealed class EnvioCorreosCitas(IServiceScopeFactory scopes, ILogger<Env
                 try
                 {
                     await using var scope = scopes.CreateAsyncScope();
-                    await scope.ServiceProvider.GetRequiredService<VerificacionContactoService>().ProcesarColaAsync(stoppingToken);
                     await scope.ServiceProvider.GetRequiredService<IComunicacionesCitas>().ProcesarColaAsync(stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
                 catch (Exception ex) { logger.LogError(ex, "No se ha podido procesar la cola de comunicaciones de citas."); }
+                // Avisos al salón de citas confirmadas («Confirmación de citas» del panel): no esperan a nadie
+                try
+                {
+                    await using var scope = scopes.CreateAsyncScope();
+                    await scope.ServiceProvider.GetRequiredService<AvisosSalonService>().ProcesarAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+                catch (Exception ex) { logger.LogError(ex, "No se han podido enviar los avisos de citas confirmadas al salón."); }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }

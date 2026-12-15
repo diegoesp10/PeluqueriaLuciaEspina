@@ -13,19 +13,18 @@ namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 /// </summary>
 public sealed class ComunicacionesController(IComunicacionesCitas comunicaciones) : AdminController
 {
-    private static readonly EstadoNotificacion[] PendientesDeRevisar = [EstadoNotificacion.Pendiente, EstadoNotificacion.Error, EstadoNotificacion.Incierto];
 
     [HttpGet("/admin/comunicaciones")]
     public async Task<IActionResult> Index(string? filtro, string? q, CancellationToken ct)
     {
         var mensajes = await comunicaciones.ListarAsync(ct);
-        var pendientes = mensajes.Count(m => PendientesDeRevisar.Contains(m.Estado));
+        var pendientes = mensajes.Count(m => ComunicacionesCitas.EstadosPorEnviar.Contains(m.Estado));
         var elegido = filtro is "enviados" or "todos" ? filtro : "pendientes";
         IReadOnlyList<ComunicacionCita> visibles = elegido switch
         {
             "enviados" => mensajes.Where(m => m.Estado is EstadoNotificacion.AceptadoServidor or EstadoNotificacion.Manual).ToList(),
             "todos" => mensajes,
-            _ => mensajes.Where(m => PendientesDeRevisar.Contains(m.Estado)).ToList(),
+            _ => mensajes.Where(m => ComunicacionesCitas.EstadosPorEnviar.Contains(m.Estado)).ToList(),
         };
         var texto = q?.Trim();
         if (!string.IsNullOrEmpty(texto))
@@ -50,6 +49,17 @@ public sealed class ComunicacionesController(IComunicacionesCitas comunicaciones
     {
         Avisar(await comunicaciones.EnviarCorreoAsync(id, texto, ct), "Correo enviado: el servidor de correo lo ha aceptado.");
         return Volver(id);
+    }
+
+    /// <summary>No envía el aviso; si era la confirmación de una cita por llegar, la cita se borra (lo confirma antes el modal).</summary>
+    [HttpPost("/admin/comunicaciones/cancelar")]
+    public async Task<IActionResult> Cancelar(Guid id, CancellationToken ct)
+    {
+        var r = await comunicaciones.CancelarEnvioAsync(id, ct);
+        if (!r.Exito) this.AvisarError(r.Error!.Mensaje);
+        else if (r.Valor is { } cita) this.AvisarExito($"Envío cancelado y cita {Formato.Cita(cita)} borrada de la agenda: su hora queda libre.");
+        else this.AvisarExito("Envío cancelado: el aviso no se enviará. La cita sigue como estaba en la agenda.");
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("/admin/comunicaciones/whatsapp-enviado")]

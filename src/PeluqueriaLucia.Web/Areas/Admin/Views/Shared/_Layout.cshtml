@@ -1,10 +1,13 @@
 @{
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
     var accion = ViewContext.RouteData.Values["action"]?.ToString();
-    string Activo(string nombre) => string.Equals(controlador, nombre, StringComparison.OrdinalIgnoreCase) && accion != "Nueva" ? "is-active" : "";
+    bool En(string nombre) => string.Equals(controlador, nombre, StringComparison.OrdinalIgnoreCase) && accion != "Nueva";
+    string Activo(string nombre) => En(nombre) ? "is-active" : "";
+    string? Actual(bool activa) => activa ? "page" : null;
     var enNuevaVisita = controlador == "Visitas" && accion == "Nueva";
-    var exito = TempData[Avisos.ClaveExito] as string;
-    var error = TempData[Avisos.ClaveError] as string;
+    // La pestaña «Menú» se marca cuando la pantalla es de una sección que solo está en el menú (Visitas, Galería…)
+    var enOtraSeccion = !(enNuevaVisita || En("Panel") || En("Agenda") || En("Clientes"));
+    var avisos = Avisos.Leer(TempData);
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -28,6 +31,7 @@
     <link rel="stylesheet" href="~/css/paginas.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ticket.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/agenda.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/galeria.css" asp-append-version="true" />
 </head>
 <body class="sitio-admin" data-sesion-id="@User.FindFirst(Autenticacion.ClaimSesion)?.Value" data-sesion-estado="@Url.Content(Autenticacion.RutaEstado)" data-sesion-acceso="@Url.Content("/admin/acceso")">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -51,14 +55,17 @@
 
             <nav class="nav">
                 <p class="nav-label">Espacio profesional</p>
-                <a class="nav-item @Activo("Agenda")" href="/admin/agenda" title="Agenda y solicitudes de cita"><span class="nav-tile"><icono nombre="calendario" tamano="17" /></span> Agenda <span class="agenda-contador" data-agenda-contador aria-label="Solicitudes pendientes"></span></a>
-                <a class="nav-item @Activo("Comunicaciones")" asp-controller="Comunicaciones" asp-action="Index" title="Avisos a clientes por correo y WhatsApp"><span class="nav-tile"><icono nombre="email" tamano="17" /></span> Comunicaciones</a>
+                <a class="nav-item @Activo("Agenda")" href="/admin/agenda" title="Agenda y solicitudes de cita"><span class="nav-tile"><icono nombre="calendario" tamano="17" /></span> Agenda <span class="nav-globo" data-agenda-contador></span></a>
+                <a class="nav-item @Activo("Comunicaciones")" asp-controller="Comunicaciones" asp-action="Index" title="Avisos a clientes por correo y WhatsApp"><span class="nav-tile"><icono nombre="email" tamano="17" /></span> Comunicaciones <span class="nav-globo" data-comunicaciones-contador></span></a>
                 <a class="nav-item @Activo("Panel")" asp-controller="Panel" asp-action="Index" title="Panel"><span class="nav-tile"><icono nombre="casa" tamano="17" /></span> Panel</a>
                 <a class="nav-item tint-blue @Activo("Visitas")" asp-controller="Visitas" asp-action="Index" title="Visitas">
                     <span class="nav-tile"><icono nombre="ticket" tamano="17" /></span> Visitas
                 </a>
                 <a class="nav-item tint-green @Activo("Clientes")" asp-controller="Clientes" asp-action="Index" title="Clientes">
                     <span class="nav-tile"><icono nombre="clientes" tamano="17" /></span> Clientes
+                </a>
+                <a class="nav-item tint-gold @Activo("Galeria")" asp-controller="Galeria" asp-action="Index" title="Fotos de resultados: antes, después y la galería de la web">
+                    <span class="nav-tile"><icono nombre="imagen" tamano="17" /></span> Galería
                 </a>
                 <a class="nav-item tint-orange @Activo("Catalogo")" asp-controller="Catalogo" asp-action="Index" title="Catálogo">
                     <span class="nav-tile"><icono nombre="tijeras" tamano="17" /></span> Catálogo
@@ -87,16 +94,11 @@
 
         <a class="menu-fondo" href="#" data-menu-cerrar tabindex="-1" aria-hidden="true"></a>
 
+        @* Hasta 1180 px el menú y «Nueva visita» están en la barra de pestañas de abajo: arriba queda solo la marca *@
         <header class="topbar glass">
-            <a class="topbar-menu" href="#menu-principal" aria-controls="menu-principal" aria-expanded="false" data-menu-abrir data-menu-hasta="1180px">
-                <icono nombre="menu" tamano="22" /><span class="sr-only">Abrir menú</span>
-            </a>
             <a class="brand" asp-controller="Panel" asp-action="Index">
                 <img class="brand-logo" src="~/Img/Icono.jpg" alt="" width="32" height="32" />
                 <span class="brand-text"><strong>Lucía</strong></span>
-            </a>
-            <a class="btn btn-primary btn-sm topbar-nueva @(enNuevaVisita ? "is-current" : "")" asp-controller="Visitas" asp-action="Nueva" aria-label="Nueva visita">
-                <icono nombre="mas" tamano="18" /><span>Nueva visita</span>
             </a>
         </header>
 
@@ -104,22 +106,45 @@
             @RenderBody()
         </main>
 
+        @* Hasta 1180 px (tableta y móvil): pestañas fijas abajo, al alcance del pulgar, como en las apps de Instagram o
+           Facebook. Iconos de Font Awesome Free, de contorno y rellenos en la pestaña activa, siempre con su nombre debajo.
+           «Menú» abre el cajón con todas las secciones; sin JavaScript, con el ancla #menu-principal. *@
+        <nav class="tabbar glass" aria-label="Accesos rápidos">
+            <a class="tab @Activo("Panel")" asp-controller="Panel" asp-action="Index" aria-current="@Actual(En("Panel"))">
+                <span class="tab-icono"><icono-fa nombre="house" contorno="@(!En("Panel"))" /></span>
+                <span class="tab-texto">Panel</span>
+            </a>
+            <a class="tab @Activo("Agenda")" href="/admin/agenda" aria-current="@Actual(En("Agenda"))">
+                <span class="tab-icono"><icono-fa nombre="calendar-days" contorno="@(!En("Agenda"))" /></span>
+                <span class="tab-texto">Agenda</span>
+                @* Tras el nombre, para que se lea «Agenda 3»; se pinta sobre la esquina del icono *@
+                <span class="tab-contador" data-agenda-contador></span>
+            </a>
+            <a class="tab tab-nueva @(enNuevaVisita ? "is-active" : "")" asp-controller="Visitas" asp-action="Nueva" aria-current="@Actual(enNuevaVisita)">
+                <span class="tab-icono"><icono-fa nombre="square-plus" contorno="@(!enNuevaVisita)" /></span>
+                <span class="tab-texto">Nueva<span class="sr-only"> visita</span></span>
+            </a>
+            <a class="tab @Activo("Clientes")" asp-controller="Clientes" asp-action="Index" aria-current="@Actual(En("Clientes"))">
+                <span class="tab-icono"><icono-fa nombre="address-book" contorno="@(!En("Clientes"))" /></span>
+                <span class="tab-texto">Clientes</span>
+            </a>
+            <a class="tab @(enOtraSeccion ? "is-active" : "")" href="#menu-principal" aria-controls="menu-principal" aria-expanded="false" data-menu-abrir data-menu-hasta="1180px">
+                <span class="tab-icono"><icono-fa nombre="bars" /></span>
+                <span class="tab-texto">Menú</span>
+                @* Comunicaciones está dentro del menú: su número rojo se ve también aquí *@
+                <span class="tab-contador" data-comunicaciones-contador></span>
+            </a>
+        </nav>
+
     </div>
 
     <div class="toasts" aria-live="polite">
-        @if (exito is not null)
+        @foreach (var aviso in avisos)
         {
-            <div class="toast glass tint-green" role="status">
-                <span class="toast-icon"><icono nombre="check-circulo" /></span>
-                <span>@exito</span>
-                <button type="button" class="toast-close" data-cerrar-toast aria-label="Cerrar"><icono nombre="cerrar" tamano="16" /></button>
-            </div>
-        }
-        @if (error is not null)
-        {
-            <div class="toast glass tint-red" role="alert" data-persistente>
-                <span class="toast-icon"><icono nombre="alerta" /></span>
-                <span>@error</span>
+            @* Razor pinta siempre los atributos data-*, aunque valgan null: por eso true/false *@
+            <div class="toast @aviso.Clase" role="@aviso.Rol" data-persistente="@(aviso.Persistente ? "true" : "false")">
+                <span class="toast-icon"><icono nombre="@aviso.Icono" /></span>
+                <span>@aviso.Mensaje</span>
                 <button type="button" class="toast-close" data-cerrar-toast aria-label="Cerrar"><icono nombre="cerrar" tamano="16" /></button>
             </div>
         }

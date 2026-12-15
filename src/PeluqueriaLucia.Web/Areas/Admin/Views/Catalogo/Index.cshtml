@@ -10,6 +10,7 @@
             <p class="subtitle">Servicios que ofreces y su precio actual. Cambiar un precio no altera las visitas ya registradas.</p>
         </div>
         <div class="acciones">
+            <a class="btn btn-gray" asp-controller="Bonos" asp-action="Nuevo"><icono nombre="bono" tamano="18" /> Nuevo bono</a>
             <a class="btn btn-primary" asp-action="Nuevo"><icono nombre="mas" tamano="18" /> Nuevo servicio</a>
         </div>
     </header>
@@ -29,7 +30,40 @@
         </div>
     </form>
 
-    @if (Model.Activos.Count == 0 && Model.Archivados.Count == 0)
+    @if (Model.Bonos is { Count: > 0 } bonos)
+    {
+        <section class="section catalogo-bonos" aria-labelledby="catalogo-bonos-titulo">
+            <div class="section-head">
+                <h2 id="catalogo-bonos-titulo">Bonos · @bonos.Count</h2>
+                <span>Paquetes de servicios: se dan desde la ficha del cliente</span>
+            </div>
+            <div class="catalogo">
+                @foreach (var b in bonos)
+                {
+                    <a class="servicio-tarjeta card bono-tarjeta" asp-controller="Bonos" asp-action="Editar" asp-route-id="@b.Id">
+                        <span class="servicio-foto tint-purple"><icono nombre="bono" tamano="34" /></span>
+                        <span class="servicio-cuerpo">
+                            <span class="row-title">@b.Nombre</span>
+                            <span class="row-sub">@FormatoBonos.Servicios(b.ServiciosBono ?? 0)@(b.Componentes.Count > 0 ? $": {FormatoBonos.Contenido(b)}" : "")</span>
+                            <span class="servicio-pie">
+                                @if (b.ServiciosPorElegir > 0)
+                                {
+                                    <span class="pill tint-orange">@(b.ServiciosPorElegir == 1 ? "Falta 1" : $"Faltan {b.ServiciosPorElegir}") por elegir</span>
+                                }
+                                else
+                                {
+                                    <span class="pill @Formato.Tinte(b.Sexo)">@Formato.Texto(b.Sexo)</span>
+                                }
+                                <span class="servicio-precio num" title="Precio sugerido: lo que costarían sus servicios por separado">@Formato.Euros(b.PrecioSugerido)</span>
+                            </span>
+                        </span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.Activos.Count == 0 && Model.Archivados.Count == 0 && Model.Bonos is not { Count: > 0 })
     {
         <div class="estado-vacio">
             <span class="estado-icono tint-orange"><icono nombre="tijeras" tamano="30" /></span>
@@ -40,6 +74,10 @@
     }
     else
     {
+        @if (Model.Bonos is { Count: > 0 } && Model.Activos.Count > 0)
+        {
+            <div class="section-head"><h2>Servicios · @Model.Activos.Count</h2></div>
+        }
         <div class="catalogo">
             @foreach (var s in Model.Activos)
             {
@@ -74,10 +112,10 @@
                     {
                         <div class="row">
                             <span class="row-main">
-                                <a class="row-title" asp-action="Editar" asp-route-id="@s.Id">@s.Nombre</a>
-                                <span class="row-sub">@Formato.Texto(s.Sexo) · @(s.Precio > 0 ? Formato.Euros(s.Precio) : "Por definir")</span>
+                                <a class="row-title" asp-controller="@(s.EsBono ? "Bonos" : "Catalogo")" asp-action="Editar" asp-route-id="@s.Id">@s.Nombre</a>
+                                <span class="row-sub">@(s.EsBono ? $"Bono de {FormatoBonos.Servicios(s.ServiciosBono ?? 0)}" : Formato.Texto(s.Sexo)) · @(s.Precio > 0 ? Formato.Euros(s.Precio) : "Por definir")</span>
                             </span>
-                            <form method="post" asp-action="Reactivar" asp-route-id="@s.Id">
+                            <form method="post" asp-controller="@(s.EsBono ? "Bonos" : "Catalogo")" asp-action="Reactivar" asp-route-id="@s.Id">
                                 <button class="btn btn-gray btn-sm"><icono nombre="recuperar" tamano="15" /> Recuperar</button>
                             </form>
                         </div>

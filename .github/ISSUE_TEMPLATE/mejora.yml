@@ -1,0 +1,33 @@
+name: Mejora
+description: Algo nuevo o un cambio en cómo funciona la aplicación.
+title: "[Mejora] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este repositorio es público.** No escribas datos de clientes ni contraseñas.
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde
+      options:
+        - Web pública
+        - Reserva de citas
+        - Panel de gestión
+        - Correos o WhatsApp
+        - Ticket o impresora
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué se quiere
+      description: Qué debería hacer y para qué sirve en el día a día del salón.
+    validations:
+      required: true
+  - type: textarea
+    id: ahora
+    attributes:
+      label: Cómo se hace ahora

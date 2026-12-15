@@ -23,7 +23,8 @@ public sealed class VisitasController(
     TimeProvider reloj,
     IOptions<DatosNegocio> negocio,
     IOptions<ImpresoraTickets> impresora,
-    IWebHostEnvironment entorno) : AdminController
+    IWebHostEnvironment entorno,
+    PeluqueriaLucia.Application.Bonos.BonosService bonos) : AdminController
 {
     private const string PreciosServicios = nameof(VisitaFormulario.PreciosServicios) + "[";
     private const string PreciosProductos = nameof(VisitaFormulario.PreciosProductos) + "[";
@@ -158,6 +159,16 @@ public sealed class VisitasController(
     public Task<IActionResult> QuitarServicio(int id, int lineaId, VisitaFormulario formulario, CancellationToken ct) =>
         EditarAsync(id, formulario, precios => visitas.QuitarServicioAsync(id, lineaId, precios, ct), "Servicio quitado de la visita.", null, ct);
 
+    /// <summary>Paga un servicio de la visita con un bono del cliente.</summary>
+    [HttpPost]
+    public Task<IActionResult> PagarConBono(int id, int lineaId, int bonoId, VisitaFormulario formulario, CancellationToken ct) =>
+        EditarAsync(id, formulario, precios => visitas.PagarConBonoAsync(id, lineaId, bonoId, precios, ct), "Pagado con el bono: no se cobra.", null, ct);
+
+    /// <summary>Un servicio pagado con bono vuelve a cobrarse aparte; el bono lo recupera.</summary>
+    [HttpPost]
+    public Task<IActionResult> QuitarBono(int id, int lineaId, VisitaFormulario formulario, CancellationToken ct) =>
+        EditarAsync(id, formulario, precios => visitas.QuitarBonoAsync(id, lineaId, precios, ct), "Se cobra aparte: el bono lo recupera.", null, ct);
+
     [HttpPost]
     public Task<IActionResult> AgregarProducto(int id, VisitaFormulario formulario, CancellationToken ct)
     {
@@ -290,8 +301,8 @@ public sealed class VisitasController(
                      && !c.StartsWith(PreciosProductos, StringComparison.Ordinal) && !campos.Contains(c)).ToList())
             ModelState.Remove(clave);
 
-        // Un mensaje por precio, con el nombre de lo que se cobra
-        foreach (var linea in visita.Lineas)
+        // Un mensaje por precio, con el nombre de lo que se cobra (lo pagado con bono no tiene precio que escribir)
+        foreach (var linea in visita.Lineas.Where(l => !l.ConBono))
             ComprobarPrecio(PreciosServicios, linea.Id, linea.Nombre, formulario.PreciosServicios);
         foreach (var linea in visita.Productos.Where(p => !p.Incluido))
             ComprobarPrecio(PreciosProductos, linea.Id, linea.Nombre, formulario.PreciosProductos);
@@ -324,11 +335,12 @@ public sealed class VisitasController(
     {
         // Secuencial: el contexto de base de datos no admite consultas simultáneas
         var cita = visita.ReservaId is { } reservaId ? await visitas.CitaAsync(reservaId, ct) : null;
+        var suyos = visita.ClienteId is { } clienteId ? await bonos.DeClienteAsync(clienteId, ct) : [];
         if (visita.EstaCobrada)
-            return new(visita, formulario, [], [], cita, await visitas.UsadosAsync(visita.Id, ct));
+            return new(visita, formulario, [], [], cita, await visitas.UsadosAsync(visita.Id, ct), Bonos: suyos);
 
         var paraVenta = await productos.ParaVentaAsync(ct);
         var servicios = await catalogo.ListarAsync(null, incluirArchivados: false, ct);
-        return new(visita, formulario, paraVenta, servicios, cita, Abierto: abierto);
+        return new(visita, formulario, paraVenta, servicios, cita, Abierto: abierto, Bonos: suyos);
     }
 }

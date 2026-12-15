@@ -15,11 +15,14 @@ internal sealed class ClienteRepositorio(PeluqueriaDbContext db) : IClienteRepos
     public Task<Cliente?> ObtenerAsync(int id, CancellationToken ct) =>
         db.Clientes.Include(c => c.Faltas).FirstOrDefaultAsync(c => c.Id == id, ct);
 
-    public async Task<Pagina<Cliente>> BuscarAsync(string? texto, Sexo? sexo, int pagina, int tamano, CancellationToken ct)
+    public async Task<Pagina<Cliente>> BuscarAsync(string? texto, Sexo? sexo, int pagina, int tamano, CancellationToken ct, bool conBono = false)
     {
         var consulta = db.Clientes.AsNoTracking().Include(c => c.Faltas).AsQueryable();
         if (sexo is { } s)
             consulta = consulta.Where(c => c.Sexo == s);
+        if (conBono)
+            consulta = consulta.Where(c => db.BonosClientes.Any(b => b.ClienteId == c.Id
+                && b.Servicios.Sum(x => x.Cantidad) > db.LineasVisita.Count(l => l.BonoClienteId == b.Id)));
 
         // Cada palabra tiene que aparecer en algún campo: «ana gar» encuentra a Ana García
         foreach (var palabra in (texto ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -64,6 +67,9 @@ internal sealed class ClienteRepositorio(PeluqueriaDbContext db) : IClienteRepos
     }
     public Task<bool> TieneCitasAsync(int id, CancellationToken ct) => db.ReservasCitas.AnyAsync(v => v.ClienteId == id, ct);
 
+    public Task<bool> TieneTrabajosEnGaleriaAsync(int id, CancellationToken ct) =>
+        db.Set<PeluqueriaLucia.Domain.Galeria.TrabajoGaleria>().AnyAsync(t => t.ClienteId == id, ct);
+
     public void Agregar(Cliente cliente) => db.Clientes.Add(cliente);
 
     public void Eliminar(Cliente cliente) => db.Clientes.Remove(cliente);
@@ -82,7 +88,7 @@ internal sealed class ServicioRepositorio(PeluqueriaDbContext db) : IServicioRep
 
     public async Task<IReadOnlyList<Servicio>> BuscarAsync(string? texto, Sexo? sexo, bool incluirArchivados, CancellationToken ct)
     {
-        var consulta = db.Servicios.AsNoTracking();
+        var consulta = db.Servicios.AsNoTracking().Where(s => !s.EsBono);
         foreach (var palabra in BusquedaTexto.Palabras(texto))
         {
             var patron = BusquedaTexto.Patron(palabra);
@@ -99,7 +105,21 @@ internal sealed class ServicioRepositorio(PeluqueriaDbContext db) : IServicioRep
     public async Task<IReadOnlyList<Servicio>> ObtenerVariosAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
         await db.Servicios.Where(s => ids.Contains(s.Id)).ToListAsync(ct);
 
-    public Task<bool> TieneVisitasAsync(int id, CancellationToken ct) => db.LineasVisita.AnyAsync(l => l.ServicioId == id, ct);
+    public async Task<IReadOnlyList<Servicio>> ListarBonosAsync(bool incluirArchivados, CancellationToken ct) =>
+        await db.Servicios.AsNoTracking()
+            .Where(s => s.EsBono && (incluirArchivados || s.Activo))
+            .Include(s => s.Componentes).ThenInclude(c => c.Servicio)
+            .OrderByDescending(s => s.Activo).ThenBy(s => s.Nombre)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+
+    public Task<Servicio?> ObtenerBonoAsync(int id, CancellationToken ct) =>
+        db.Servicios.Include(s => s.Componentes).ThenInclude(c => c.Servicio).AsSplitQuery().FirstOrDefaultAsync(s => s.Id == id && s.EsBono, ct);
+
+    public async Task<bool> EstaEnUsoAsync(int id, CancellationToken ct) =>
+        await db.LineasVisita.AnyAsync(l => l.ServicioId == id, ct)
+        || await db.ServiciosDeBonos.AnyAsync(c => c.ServicioId == id, ct)
+        || await db.BonosClientes.AnyAsync(b => b.BonoId == id || b.Servicios.Any(s => s.ServicioId == id), ct);
 
     public async Task CambiarDualidadCitasAsync(int servicioId, bool dualidad, DateTime desde, CancellationToken ct)
     {

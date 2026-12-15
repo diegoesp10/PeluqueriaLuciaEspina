@@ -15,7 +15,7 @@ public enum Eliminacion
 {
     Eliminado,
 
-    /// <summary>Aparece en visitas, así que se archiva en lugar de borrarse para no perder el historial.</summary>
+    /// <summary>Aparece en visitas o en bonos, así que se archiva en lugar de borrarse para no perder el historial.</summary>
     Archivado,
 }
 
@@ -69,6 +69,8 @@ public sealed class CatalogoService(
             var servicio = await servicios.ObtenerAsync(id, ct);
             if (servicio is null)
                 return Error.NoEncontrado("El servicio");
+            if (servicio.EsBono)
+                return new Error("Es un bono: cámbialo desde su propia pantalla del catálogo.");
             if (ValidarImagen(imagen) is { } error)
                 return error;
             if (await ValidarPublicacionAsync(datos.Publicacion, ct) is { } errorWeb) return errorWeb;
@@ -110,7 +112,7 @@ public sealed class CatalogoService(
         if (servicio is null)
             return Error.NoEncontrado("El servicio");
 
-        if (await servicios.TieneVisitasAsync(id, ct))
+        if (await servicios.EstaEnUsoAsync(id, ct))
         {
             servicio.Archivar();
             await unidadDeTrabajo.GuardarCambiosAsync(ct);

@@ -1,18 +1,47 @@
 @model IReadOnlyList<PeluqueriaLucia.Application.Sorteos.AnuncioPublico>
 @* Aviso flotante de sorteo en la web pública: el primero que se anuncia hoy. aviso-sorteo.js lo enseña con una animación y,
-   si se cierra, no vuelve a salir para ese anuncio. Sin JavaScript no aparece (el sorteo sigue en el menú). *@
+   si se cierra, no vuelve a salir para ese anuncio. Sin JavaScript no aparece (el sorteo sigue en el menú).
+   Es un resumen: el título, el premio principal («y N premios más») y la fecha; la lista entera está en la página de sorteos. *@
 @{
     var a = Model[0];
     var ingles = Idioma.EsIngles(Context);
     var fecha = a.FechaSorteo.ToString(T["d 'de' MMMM"], ingles ? Idioma.CulturaIngles : Idioma.CulturaEspanol);
+    var resumen = a.Realizado ? T["¡Ya tenemos ganador!"]
+        : a.PremioPrincipalEnIdioma(ingles) is not { } principal ? null
+        : a.OtrosPremios switch
+        {
+            0 => principal,
+            1 => T.F("{0} y 1 premio más", principal),
+            var otros => T.F("{0} y {1} premios más", principal, otros),
+        };
 }
 <aside class="aviso-sorteo glass" data-aviso-sorteo="@a.AnuncioId" aria-label="@T["Sorteo"]" hidden>
     <span class="aviso-sorteo-sello" aria-hidden="true"><icono nombre="regalo" tamano="22" /></span>
     <div class="aviso-sorteo-texto">
         <span class="aviso-sorteo-etiqueta">@(a.Realizado ? T["SORTEO REALIZADO"] : T["SORTEO"])@(Model.Count > 1 ? T.F(" · y {0} más", Model.Count - 1) : "")</span>
-        <strong>@a.TituloEnIdioma(ingles)</strong>
-        <span>@(a.Realizado ? T["¡Ya tenemos ganador!"] : a.Premios.Count == 0 ? T.F("Sorteo el {0}", fecha) : T.F("Se sortea {0} el {1}", a.PremiosEnIdioma(ingles), fecha))</span>
+        <strong class="aviso-sorteo-titulo">@a.TituloEnIdioma(ingles)</strong>
+        @if (resumen is not null)
+        {
+            <span class="aviso-sorteo-resumen">@resumen</span>
+        }
+        @if (!a.Realizado)
+        {
+            <span class="aviso-sorteo-fecha"><icono nombre="calendario" tamano="13" /> @T.F("Sorteo el {0}", fecha)</span>
+        }
     </div>
-    <a class="btn btn-primary btn-sm aviso-sorteo-ver" asp-area="" asp-controller="SorteosWeb" asp-action="Index">@T["Ver sorteo"]</a>
+    <div class="aviso-sorteo-acciones">
+        <a class="btn btn-primary aviso-sorteo-ver" asp-area="" asp-controller="SorteosWeb" asp-action="Index">@T["Ver sorteo"]</a>
+        @if (a.ExplicaComoParticipar)
+        {
+            <a class="btn btn-gray" asp-area="" asp-controller="SorteosWeb" asp-action="Tablero" asp-route-anuncioId="@a.AnuncioId"
+               asp-fragment="@HojaComoParticipar.Apartado" data-como-participar="@HojaComoParticipar.Id(a)">
+                <icono nombre="informacion" tamano="16" /> @T["Cómo participar"]
+            </a>
+        }
+    </div>
     <button type="button" class="aviso-sorteo-cerrar" data-aviso-sorteo-cerrar aria-label="@T["Cerrar aviso"]"><icono nombre="cerrar" tamano="16" /></button>
 </aside>
+@if (a.ExplicaComoParticipar)
+{
+    <partial name="_HojaComoParticipar" model="a" />
+}

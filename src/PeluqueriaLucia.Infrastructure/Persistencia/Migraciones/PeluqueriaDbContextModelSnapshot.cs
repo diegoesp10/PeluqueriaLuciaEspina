@@ -17,7 +17,7 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -39,6 +39,67 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.HasKey("Id");
 
                     b.ToTable("DataProtectionKeys");
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Agenda.AjusteAvisoConfirmaciones", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ActualizadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AjustesAvisoConfirmaciones", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AjustesAvisoConfirmaciones_Unico", "[Id] = 1");
+                        });
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Agenda.AvisoSalon", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ProcesadoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ReservaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReservaId");
+
+                    b.HasIndex("Estado", "CreadoUtc");
+
+                    b.ToTable("AvisosSalon", (string)null);
                 });
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Agenda.CierreAgenda", b =>
@@ -362,6 +423,82 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Bonos.BonoCliente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BonoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ClienteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaAlta")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Precio")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("VisitaId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BonoId");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("VisitaId");
+
+                    b.ToTable("BonosClientes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BonosClientes_Precio", "[Precio] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Bonos.ServicioBonoCliente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BonoClienteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ServicioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BonoClienteId");
+
+                    b.HasIndex("ServicioId");
+
+                    b.ToTable("ServiciosBonosClientes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiciosBonosClientes_Cantidad", "[Cantidad] BETWEEN 1 AND 100");
+                        });
+                });
+
             modelBuilder.Entity("PeluqueriaLucia.Domain.Catalogo.Servicio", b =>
                 {
                     b.Property<int>("Id")
@@ -394,6 +531,11 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.Property<int>("DuracionMinutos")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EsBono")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
 
@@ -418,6 +560,9 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.Property<bool>("Publicado")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("ServiciosBono")
+                        .HasColumnType("int");
+
                     b.Property<int>("Sexo")
                         .HasColumnType("int");
 
@@ -428,7 +573,42 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
 
                     b.HasIndex("CategoriaPublicaId");
 
-                    b.ToTable("ServiciosGenericos", (string)null);
+                    b.ToTable("ServiciosGenericos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiciosGenericos_BonoSinPublicar", "[EsBono] = 0 OR [Publicado] = 0");
+
+                            t.HasCheckConstraint("CK_ServiciosGenericos_ServiciosBono", "([EsBono] = 0 AND [ServiciosBono] IS NULL) OR ([EsBono] = 1 AND [ServiciosBono] BETWEEN 1 AND 100)");
+                        });
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Catalogo.ServicioDeBono", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BonoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ServicioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServicioId");
+
+                    b.HasIndex("BonoId", "ServicioId")
+                        .IsUnique();
+
+                    b.ToTable("ServiciosDeBonos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiciosDeBonos_Cantidad", "[Cantidad] BETWEEN 1 AND 100");
+                        });
                 });
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Clientes.Cliente", b =>
@@ -534,6 +714,117 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                         .HasFilter("[AnuladaUtc] IS NULL");
 
                     b.ToTable("FaltasAsistencia", (string)null);
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Galeria.FotoGaleria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Alto")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Ancho")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Momento")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("OcultaEnWeb")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubidaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TrabajoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrabajoId", "Orden");
+
+                    b.ToTable("FotosGaleria", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FotosGaleria_Medidas", "[Ancho] > 0 AND [Alto] > 0");
+
+                            t.HasCheckConstraint("CK_FotosGaleria_Momento", "[Momento] IN (0, 1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Galeria.TrabajoGaleria", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ClienteId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Consentimiento")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ConsentimientoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<string>("DescripcionEn")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<string>("NotaConsentimiento")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("NotaInterna")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("Publicado")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PublicadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ServicioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Titulo")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("TituloEn")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServicioId");
+
+                    b.HasIndex("ClienteId", "Fecha");
+
+                    b.HasIndex("Publicado", "Fecha");
+
+                    b.ToTable("TrabajosGaleria", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TrabajosGaleria_PublicadoConConsentimiento", "[Publicado] = 0 OR [Consentimiento] = 1");
+                        });
                 });
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Gastos.Gasto", b =>
@@ -1494,6 +1785,14 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.Property<DateTime>("ActualizadoEn")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ComoParticipar")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ComoParticiparEn")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("datetime2");
 
@@ -1627,6 +1926,9 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BonoClienteId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1647,11 +1949,16 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BonoClienteId");
+
                     b.HasIndex("ServicioId");
 
                     b.HasIndex("VisitaId");
 
-                    b.ToTable("ServiciosGenericosRealizados", (string)null);
+                    b.ToTable("ServiciosGenericosRealizados", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiciosGenericosRealizados_ConBonoGratis", "[BonoClienteId] IS NULL OR [PrecioAplicado] = 0");
+                        });
                 });
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Visitas.Visita", b =>
@@ -1703,6 +2010,15 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.ToTable("ServiciosClientes", (string)null);
                 });
 
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Agenda.AvisoSalon", b =>
+                {
+                    b.HasOne("PeluqueriaLucia.Domain.Agenda.ReservaCita", null)
+                        .WithMany()
+                        .HasForeignKey("ReservaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PeluqueriaLucia.Domain.Agenda.MensajeCita", b =>
                 {
                     b.HasOne("PeluqueriaLucia.Domain.Agenda.ReservaCita", null)
@@ -1740,12 +2056,67 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Bonos.BonoCliente", b =>
+                {
+                    b.HasOne("PeluqueriaLucia.Domain.Catalogo.Servicio", null)
+                        .WithMany()
+                        .HasForeignKey("BonoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PeluqueriaLucia.Domain.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PeluqueriaLucia.Domain.Visitas.Visita", "Visita")
+                        .WithMany()
+                        .HasForeignKey("VisitaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Visita");
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Bonos.ServicioBonoCliente", b =>
+                {
+                    b.HasOne("PeluqueriaLucia.Domain.Bonos.BonoCliente", null)
+                        .WithMany("Servicios")
+                        .HasForeignKey("BonoClienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PeluqueriaLucia.Domain.Catalogo.Servicio", null)
+                        .WithMany()
+                        .HasForeignKey("ServicioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PeluqueriaLucia.Domain.Catalogo.Servicio", b =>
                 {
                     b.HasOne("PeluqueriaLucia.Domain.Publico.CategoriaTratamiento", null)
                         .WithMany()
                         .HasForeignKey("CategoriaPublicaId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Catalogo.ServicioDeBono", b =>
+                {
+                    b.HasOne("PeluqueriaLucia.Domain.Catalogo.Servicio", null)
+                        .WithMany("Componentes")
+                        .HasForeignKey("BonoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PeluqueriaLucia.Domain.Catalogo.Servicio", "Servicio")
+                        .WithMany()
+                        .HasForeignKey("ServicioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Servicio");
                 });
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Clientes.FaltaAsistencia", b =>
@@ -1772,6 +2143,33 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                         .HasForeignKey("ReservaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Galeria.FotoGaleria", b =>
+                {
+                    b.HasOne("PeluqueriaLucia.Domain.Galeria.TrabajoGaleria", null)
+                        .WithMany("Fotos")
+                        .HasForeignKey("TrabajoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Galeria.TrabajoGaleria", b =>
+                {
+                    b.HasOne("PeluqueriaLucia.Domain.Clientes.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PeluqueriaLucia.Domain.Catalogo.Servicio", "Servicio")
+                        .WithMany()
+                        .HasForeignKey("ServicioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Servicio");
                 });
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Gastos.Gasto", b =>
@@ -1987,6 +2385,11 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Visitas.LineaVisita", b =>
                 {
+                    b.HasOne("PeluqueriaLucia.Domain.Bonos.BonoCliente", null)
+                        .WithMany()
+                        .HasForeignKey("BonoClienteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PeluqueriaLucia.Domain.Catalogo.Servicio", null)
                         .WithMany()
                         .HasForeignKey("ServicioId")
@@ -2015,9 +2418,24 @@ namespace PeluqueriaLucia.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Cliente");
                 });
 
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Bonos.BonoCliente", b =>
+                {
+                    b.Navigation("Servicios");
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Catalogo.Servicio", b =>
+                {
+                    b.Navigation("Componentes");
+                });
+
             modelBuilder.Entity("PeluqueriaLucia.Domain.Clientes.Cliente", b =>
                 {
                     b.Navigation("Faltas");
+                });
+
+            modelBuilder.Entity("PeluqueriaLucia.Domain.Galeria.TrabajoGaleria", b =>
+                {
+                    b.Navigation("Fotos");
                 });
 
             modelBuilder.Entity("PeluqueriaLucia.Domain.Productos.Producto", b =>

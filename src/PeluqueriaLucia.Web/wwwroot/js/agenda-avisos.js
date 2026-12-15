@@ -1,6 +1,15 @@
 (() => {
-  const contador = document.querySelector('[data-agenda-contador]');
-  if (!contador) return;
+  // Números rojos de lo que espera: solicitudes de cita (Agenda) y comunicaciones por enviar (Comunicaciones y la pestaña
+  // Menú, que la contiene), en el menú lateral y en la barra inferior
+  const contadores = document.querySelectorAll('[data-agenda-contador]');
+  const comunicaciones = document.querySelectorAll('[data-comunicaciones-contador]');
+  if (!contadores.length && !comunicaciones.length) return;
+  const poner = (elementos, cuantos, singular, plural) => {
+    for (const el of elementos) {
+      el.textContent = cuantos ? String(cuantos) : '';
+      if (cuantos) el.title = `${cuantos} ${cuantos === 1 ? singular : plural}`; else el.removeAttribute('title');
+    }
+  };
   let ultimo, aviso, plazo, revisando = false, inicializado = false;
   try { ultimo = sessionStorage.getItem('lucia-agenda-ultimo'); } catch { /* El aviso funciona sin almacenamiento. */ }
   const programar = (espera) => {
@@ -14,7 +23,8 @@
       const r = await fetch('/admin/agenda/avisos', { credentials:'same-origin', cache:'no-store', redirect:'error', silencioso:true });
       if (!r.ok) return;
       const datos = await r.json();
-      contador.textContent = datos.pendientes ? String(datos.pendientes) : '';
+      poner(contadores, datos.pendientes, 'solicitud pendiente', 'solicitudes pendientes');
+      poner(comunicaciones, datos.comunicaciones, 'comunicación por enviar', 'comunicaciones por enviar');
       const fecha = datos.ultimaUtc;
       if (fecha && ((ultimo && fecha > ultimo) || (inicializado && !ultimo))) {
         aviso?.remove();

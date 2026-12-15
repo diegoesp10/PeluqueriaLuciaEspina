@@ -20,7 +20,7 @@
     <ProjectReference Include="..\PeluqueriaLucia.Infrastructure\PeluqueriaLucia.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -28,6 +28,8 @@
   <ItemGroup>
     <!-- Las fotos subidas viven en el equipo de destino: nunca se publican ni se sobrescriben desde el repositorio -->
     <Content Update="wwwroot\imagenes\**" CopyToPublishDirectory="Never" />
+    <Content Remove="appsettings.Local.json;appsettings.*.local.json;secrets.json" />
+    <None Include="appsettings.Local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <Content Update="appsettings.Production.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <ItemGroup>

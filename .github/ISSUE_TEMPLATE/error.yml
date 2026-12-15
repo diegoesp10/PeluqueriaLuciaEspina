@@ -1,0 +1,56 @@
+name: Error
+description: Algo no funciona como debería en la web pública o en el panel.
+title: "[Error] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este repositorio es público.** No escribas nombres, teléfonos, correos ni ningún otro dato de clientes, ni contraseñas o códigos; tampoco en las capturas.
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: La de la última release publicada en GitHub (por ejemplo 1.0.0).
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde pasa
+      options:
+        - Web pública
+        - Reserva de citas
+        - Panel de gestión
+        - Correos o WhatsApp
+        - Ticket o impresora
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: Qué pasa
+      description: Lo que se ve, con el mensaje de error si sale alguno.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Cómo hacer que vuelva a pasar
+      placeholder: |
+        1. Entra en …
+        2. Pulsa …
+        3. Sale …
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué debería pasar
+  - type: input
+    id: navegador
+    attributes:
+      label: Dispositivo y navegador
+      placeholder: Móvil Android con Chrome, ordenador con Edge…

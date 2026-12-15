@@ -11,37 +11,28 @@ namespace PeluqueriaLucia.Application.Agenda;
 
 public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos secretos, TimeProvider reloj, IDatosSalon? salon = null) : IAgendaService
 {
-    private static readonly System.Globalization.CultureInfo Es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
     /// <summary>Servicio de una solicitud sin servicio del catálogo ni texto del cliente.</summary>
     public const string ConsultaGeneral = "Consulta en la peluquería";
-    // Los avisos hablan en nombre de la peluquería y dan su teléfono (también en WhatsApp, que no lleva plantilla)
-    private static string NombreSalon(DatosSalon? s) => s?.Nombre is { Length: > 0 } n ? n : "la peluquería";
-    private static string QuienPropone(DatosSalon? s) => s?.Nombre is { Length: > 0 } n ? n : "La peluquería";
-    private static string Llamar(DatosSalon? s, string inicio) => s is { Telefonos.Count: > 0 } ? $"{inicio} llámanos al {s.TelefonosEnTexto}." : $"{inicio} ponte en contacto con la peluquería.";
-    private static string Cuando(DateTime d) => $"el {d.ToString("dddd d 'de' MMMM", Es)} a las {d:HH:mm}";
-    private static string TextoConfirmada(ReservaCita r, DatosSalon? s) =>
-        $"Tu cita en {NombreSalon(s)} queda confirmada {Cuando(r.Inicio)}, para {r.ServicioNombre}. ¡Te esperamos! {Llamar(s, "Si necesitas cambiarla,")}";
-    private static string TextoCancelada(ReservaCita r, DatosSalon? s) =>
-        $"Tu solicitud de cita {Cuando(r.Inicio)} en {NombreSalon(s)} no se ha podido confirmar o se ha cancelado. {Llamar(s, "Para buscar otro momento,")}";
-    /// <summary>Móvil en formato internacional (+34…), el que necesita WhatsApp; null si no lo es.</summary>
-    private static string? TelefonoWhatsApp(string? telefono) =>
-        NormalizarTelefono(telefono) ?? (telefono is not null && Regex.IsMatch(telefono, @"^\+[1-9][0-9]{6,14}$") ? telefono : null);
-    private MensajeCita Aviso(ReservaCita r, CanalConfirmacion canal, string texto) => new()
-    {
-        Id = Guid.NewGuid(), ReservaId = r.Id, Canal = canal, Destinatario = canal == CanalConfirmacion.Correo ? r.Correo : r.Telefono,
-        CreadoUtc = Utc, Estado = EstadoNotificacion.Pendiente, Texto = texto,
-    };
+    /// <summary>Días por delante en los que la web deja pedir cita (hoy incluido como día 0).</summary>
+    public const int DiasReservables = 90;
+    /// <summary>Antelación mínima de una cita pedida en la web.</summary>
+    private const int MargenWebMinutos = 30;
+    /// <summary>Tiempo que la web guarda el hueco mientras el cliente confirma su cita; después se libera.</summary>
+    public const int MinutosParaConfirmar = 10;
+    /// <summary>Tiempo que guarda el hueco una solicitud que revisa el salón (consultas y horas pasado el cierre).</summary>
+    private const int HorasParaRevisar = 24;
+    private MensajeCita Aviso(ReservaCita r, CanalConfirmacion canal, string texto) => AvisosCita.Crear(r, canal, texto, Utc);
 
     /// <summary>
     /// Preferencia de aviso de la ficha del cliente de la cita: la vinculada o, en las solicitudes de la web aún sin vincular,
-    /// la que se reconoce sin dudas por su móvil y su correo. null si no hay ficha o no tiene preferencia.
+    /// la que se reconoce sin dudas (ver <see cref="ClientesAgendaService.FichaDeAsync"/>). null si no hay ficha o no tiene preferencia.
     /// </summary>
     private async Task<CanalConfirmacion?> CanalPreferidoAsync(ReservaCita r, CancellationToken ct) =>
         r.ClienteId is { } id
             ? (await datos.BuscarAsync<PeluqueriaLucia.Domain.Clientes.Cliente>(x => x.Id == id, ct))?.CanalPreferido
             // Las reservas antiguas pueden tener contactos sin normalizar: entonces no se reconoce ninguna ficha
             : r.Origen == OrigenCita.Web && NormalizarTelefono(r.Telefono) == r.Telefono
-                ? (await ClientesAgendaService.FichaDeAsync(datos, r.Telefono, r.Correo, ct)).Ficha?.CanalPreferido : null;
+                ? (await ClientesAgendaService.FichaDeAsync(datos, r.Telefono, r.Correo, r.Apellido, ct)).Ficha?.CanalPreferido : null;
     internal static readonly TimeZoneInfo Zona = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
     private DateTime Utc => reloj.GetUtcNow().UtcDateTime;
     private DateTime Ahora => TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), Zona).DateTime;
@@ -64,13 +55,43 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         return todas ? vivas : vivas.Where(x => x.Origen == OrigenCita.Bloqueo || (!dual && !x.Dualidad)).ToList();
     }
 
+    /// <summary>Duración de una cita de la web (la del servicio o la de una consulta, 30 min) y si el servicio tiene dualidad. 0 si el servicio no se ofrece.</summary>
+    private async Task<(int Minutos, bool Dual)> DuracionWebAsync(int? servicioId, CancellationToken ct)
+    {
+        if (servicioId is null) return (30, false);
+        var servicio = await datos.BuscarAsync<Servicio>(x => x.Id == servicioId && x.Activo && x.Publicado, ct);
+        return (servicio?.DuracionMinutos ?? 0, servicio?.Dualidad == true);
+    }
+
+    private bool Reservable(DateOnly dia, int minutos) => dia >= Hoy && dia <= Hoy.AddDays(DiasReservables) && minutos is >= 5 and <= 600;
+
     public async Task<DisponibilidadAgenda> DisponibilidadAsync(DateOnly dia, int? servicioId, CancellationToken ct)
     {
-        var servicio = servicioId is null ? null : await datos.BuscarAsync<Servicio>(x => x.Id == servicioId && x.Activo && x.Publicado, ct);
-        var minutos = servicioId is null ? 30 : servicio?.DuracionMinutos ?? 0;
-        if (dia < Hoy || dia > Hoy.AddDays(90) || minutos is < 5 or > 600) return new(dia, minutos, []);
-        // La web deja media hora de margen para que el salón pueda revisar la solicitud
-        return await HuecosAsync(dia, minutos, Ahora.AddMinutes(30), ct, servicio?.Dualidad == true);
+        var (minutos, dual) = await DuracionWebAsync(servicioId, ct);
+        if (!Reservable(dia, minutos)) return new(dia, minutos, []);
+        // La web deja media hora de margen para que el salón pueda preparar la cita
+        return await HuecosAsync(dia, minutos, Ahora.AddMinutes(MargenWebMinutos), ct, dual);
+    }
+
+    public async Task<IReadOnlySet<DateOnly>> DiasConHuecoAsync(int? servicioId, CancellationToken ct)
+    {
+        var (minutos, dual) = await DuracionWebAsync(servicioId, ct);
+        var desde = Hoy; var hasta = Hoy.AddDays(DiasReservables);
+        var dias = new HashSet<DateOnly>();
+        if (!Reservable(desde, minutos)) return dias;
+        // Tres consultas para toda la ventana; los huecos de cada día se calculan en memoria con la misma regla que DisponibilidadAsync
+        var cerrados = (await datos.ListarAsync<CierreAgenda>(x => x.Dia >= desde && x.Dia <= hasta, ct)).Select(x => x.Dia).ToHashSet();
+        var tramos = await datos.ListarAsync<TramoAgenda>(x => true, ct);
+        var ocupadas = await OcupadasAsync(desde.ToDateTime(TimeOnly.MinValue), hasta.AddDays(1).ToDateTime(TimeOnly.MinValue), ct, dual);
+        var margen = Ahora.AddMinutes(MargenWebMinutos);
+        for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
+        {
+            if (cerrados.Contains(dia)) continue;
+            var inicio = dia.ToDateTime(TimeOnly.MinValue); var fin = inicio.AddDays(1);
+            var delDia = ocupadas.Where(x => x.Inicio < fin && x.Fin > inicio).ToList();
+            if (Huecos(dia, minutos, margen, tramos.Where(t => t.Dia == dia.DayOfWeek), delDia).Horas.Count > 0) dias.Add(dia);
+        }
+        return dias;
     }
 
     public async Task<DisponibilidadAgenda> HuecosPanelAsync(DateOnly dia, int minutos, CancellationToken ct, int? servicioId = null)
@@ -91,7 +112,12 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         if (await datos.ExisteAsync<CierreAgenda>(x => x.Dia == dia, ct)) return new(dia, minutos, []);
         var tramos = await datos.ListarAsync<TramoAgenda>(x => x.Dia == dia.DayOfWeek, ct);
         var inicio = dia.ToDateTime(TimeOnly.MinValue);
-        var ocupadas = await OcupadasAsync(inicio, inicio.AddDays(1), ct, dual);
+        return Huecos(dia, minutos, desde, tramos, await OcupadasAsync(inicio, inicio.AddDays(1), ct, dual));
+    }
+
+    /// <summary>El cálculo de <see cref="HuecosAsync"/> con los tramos de ese día de la semana y las citas que lo ocupan ya leídos.</summary>
+    private static DisponibilidadAgenda Huecos(DateOnly dia, int minutos, DateTime desde, IEnumerable<TramoAgenda> tramos, IReadOnlyCollection<ReservaCita> ocupadas)
+    {
         var horas = new HashSet<TimeOnly>();
         var bloqueadas = new HashSet<TimeOnly>();
         var alargadas = new Dictionary<TimeOnly, TimeOnly>();
@@ -143,18 +169,30 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
             correo[(correo.LastIndexOf('@') + 1)..].Contains('.') ? correo : null;
     }
 
-    public Task<Resultado<Guid>> SolicitarAsync(SolicitarCita d, CancellationToken ct) => datos.ExclusivoAsync<Resultado<Guid>>(async () =>
+    /// <summary>
+    /// Guarda la cita pedida en la web. Con un servicio del catálogo dentro del horario, el cliente la confirma en el
+    /// momento en la propia web: queda pendiente de aceptación, con el hueco guardado <see cref="MinutosParaConfirmar"/>
+    /// minutos, y devuelve el token de su página de confirmación. Las consultas y las horas que pasan del cierre las revisa
+    /// antes el salón (solicitud pendiente durante 24 horas, sin token). El correo es opcional: sin él, los avisos van por WhatsApp.
+    /// </summary>
+    public Task<Resultado<SolicitudRegistrada>> SolicitarAsync(SolicitarCita d, CancellationToken ct) => datos.ExclusivoAsync<Resultado<SolicitudRegistrada>>(async () =>
     {
         var telefono = NormalizarTelefono(d.Telefono); var correo = NormalizarCorreo(d.Correo);
         if (telefono is null) return new Error("Introduce un móvil español válido: nueve cifras, empezando por 6 o 7.", "Telefono");
-        if (correo is null) return new Error("Introduce un correo electrónico válido.", "Correo");
-        if (!Enum.IsDefined(d.Canal)) return new Error("Elige correo electrónico o WhatsApp.", "Canal");
+        if (correo is null && !string.IsNullOrWhiteSpace(d.Correo)) return new Error("Revisa el correo electrónico o déjalo en blanco.", "Correo");
         if (d.SolicitudId == Guid.Empty || string.IsNullOrWhiteSpace(d.Nombre) || d.Nombre.Length > 100) return new Error("Revisa los datos de la solicitud.");
         if (string.IsNullOrWhiteSpace(d.Apellido) || d.Apellido.Length > 100 || d.Sexo is null || !Enum.IsDefined(d.Sexo.Value)) return new Error("Revisa los apellidos y el sexo.");
-        // Si quien pide la cita es una ficha con canal preferido, los avisos irán por ese canal aunque marque el otro
-        var canal = (await ClientesAgendaService.FichaDeAsync(datos, telefono, correo, ct)).Ficha?.CanalPreferido ?? d.Canal;
+        correo ??= "";
         var previa = await datos.BuscarAsync<ReservaCita>(x => x.SolicitudId == d.SolicitudId, ct);
-        if (previa is not null) return previa.Telefono == telefono && previa.Correo == correo && previa.Canal == canal ? Resultado.Ok(previa.Id) : new Error("La solicitud no es válida. Recarga el formulario.");
+        if (previa is not null)
+        {
+            // El mismo formulario enviado dos veces (doble clic, recarga): la misma cita, con un enlace nuevo si aún se puede confirmar.
+            // Si ha cambiado algo (se volvió atrás y se cambió la hora o los datos), que recargue y pida otra
+            if (previa.Telefono != telefono || previa.Correo != correo || previa.Inicio != d.Dia.ToDateTime(d.Hora))
+                return new Error("La solicitud no es válida. Recarga el formulario.");
+            return Resultado.Ok(new SolicitudRegistrada(previa.Id,
+                previa.Estado == EstadoCita.PendienteAceptacion && previa.CaducaUtc > Utc && previa.AdministradorId is null ? NuevoToken(previa) : null));
+        }
         var ip = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(d.Ip)));
         if (await datos.ContarAsync<ReservaCita>(x => x.IpHash == ip && x.CreadaUtc > Utc.AddHours(-1), ct) >= 5 ||
             await datos.ContarAsync<ReservaCita>(x => x.Telefono == telefono && x.Fin > Ahora && (x.Estado == EstadoCita.Confirmada ||
@@ -165,13 +203,43 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         var servicio = d.ServicioId is null ? null : await datos.BuscarAsync<Servicio>(x => x.Id == d.ServicioId, ct);
         var otro = d.ServicioId is null ? TextoDeUnaLinea(d.ServicioOtro) : null;
         if (otro?.Length > LongitudServicioOtro) return new Error($"Escribe el servicio o la consulta en {LongitudServicioOtro} caracteres como máximo.", "ServicioOtro");
+        // Si quien pide la cita es una ficha con canal preferido, los avisos irán por ese canal; si no, por correo si lo ha dejado
+        var preferido = (await ClientesAgendaService.FichaDeAsync(datos, telefono, correo, d.Apellido, ct)).Ficha?.CanalPreferido;
         var cita = new ReservaCita { Id = Guid.NewGuid(), SolicitudId = d.SolicitudId, Inicio = d.Dia.ToDateTime(d.Hora),
-            Fin = d.Dia.ToDateTime(d.Hora).AddMinutes(disponibles.Minutos), Telefono = telefono, Correo = correo, Canal = canal,
+            Fin = d.Dia.ToDateTime(d.Hora).AddMinutes(disponibles.Minutos), Telefono = telefono, Correo = correo,
+            Canal = preferido ?? (correo.Length > 0 ? CanalConfirmacion.Correo : CanalConfirmacion.WhatsApp),
             Nombre = d.Nombre?.Trim() ?? "", Apellido = d.Apellido?.Trim() ?? "", Sexo = d.Sexo, ServicioId = d.ServicioId, ServicioNombre = servicio?.Nombre ?? (otro is { Length: > 0 } ? "Consulta: " + otro : ConsultaGeneral),
             Dualidad = servicio?.Dualidad == true,
-            Estado = EstadoCita.Pendiente, CreadaUtc = Utc, ActualizadaUtc = Utc, CaducaUtc = Utc.AddHours(24), IpHash = ip };
-        datos.Agregar(cita); return Resultado.Ok(cita.Id);
+            Estado = EstadoCita.Pendiente, CreadaUtc = Utc, ActualizadaUtc = Utc, CaducaUtc = Utc.AddHours(HorasParaRevisar), IpHash = ip };
+        datos.Agregar(cita);
+        // Una consulta (sin servicio del catálogo) o una hora que acaba pasado el cierre las revisa antes el salón
+        if (servicio is null || disponibles.Cierre(d.Hora) is not null) return Resultado.Ok(new SolicitudRegistrada(cita.Id, null));
+        cita.Estado = EstadoCita.PendienteAceptacion;
+        cita.CaducaUtc = Utc.AddMinutes(MinutosParaConfirmar);
+        return Resultado.Ok(new SolicitudRegistrada(cita.Id, NuevoToken(cita)));
     }, ct);
+
+    public Task<Resultado> DescartarSinConfirmarAsync(string token, CancellationToken ct) => datos.ExclusivoAsync<Resultado>(async () =>
+    {
+        var fallo = new Error("Esta cita ya no se puede cambiar desde aquí. Pide otra o contacta con el equipo.");
+        if (!ComunicacionesCitas.TokenValido(token)) return fallo;
+        var hash = ComunicacionesCitas.Hash(token);
+        var r = await datos.BuscarAsync<ReservaCita>(x => x.ConfirmacionHash == hash && x.Estado == EstadoCita.PendienteAceptacion &&
+            x.Origen == OrigenCita.Web && x.AdministradorId == null, ct);
+        if (r is null || await datos.ExisteAsync<MensajeCita>(x => x.ReservaId == r.Id, ct)) return fallo;
+        // Se cancela, no se borra: sigue contando en el límite de solicitudes por IP
+        r.Estado = EstadoCita.Cancelada; r.ConfirmacionHash = null; r.CaducaUtc = Utc; r.ActualizadaUtc = Utc;
+        r.NotaInterna = "Retirada por el cliente en la web antes de confirmarla, para cambiar sus datos.";
+        return Resultado.Ok();
+    }, ct);
+
+    /// <summary>Token de la página de confirmación: la cita guarda solo su hash; uno nuevo invalida el anterior.</summary>
+    private static string NuevoToken(ReservaCita cita)
+    {
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        cita.ConfirmacionHash = ComunicacionesCitas.Hash(token);
+        return token;
+    }
 
     public async Task<Resultado> GestionarAsync(GestionarCita d, CancellationToken ct)
     {
@@ -197,7 +265,8 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
             if (web)
             {
                 if (!d.TelefonoValidado) return new Error("Confirma que has contactado con el teléfono y validado la solicitud.");
-                if (!d.ConfirmarDirecto && NormalizarCorreo(r.Correo) is null) return new Error("Esta reserva antigua no tiene correo. Confírmala directamente si ya la has acordado por teléfono.");
+                if (!d.ConfirmarDirecto && NormalizarCorreo(r.Correo) is null && AvisosCita.TelefonoWhatsApp(r.Telefono) is null)
+                    return new Error("Esta reserva antigua no tiene correo ni móvil para enviarle la propuesta. Confírmala directamente si ya la has acordado por teléfono.");
                 if (r.Inicio <= Ahora || (r.Estado != EstadoCita.Confirmada && r.CaducaUtc <= Utc)) return new Error("La solicitud ha caducado. Acuerda otra hora con el cliente.");
             }
             if (d.Minutos is < 5 or > 600) return new Error("La duración debe ser de 5 a 600 minutos.");
@@ -225,8 +294,8 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
                     // El de confirmación que aún no ha salido ya no tiene sentido
                     avisos.Where(a => a.Estado == EstadoNotificacion.Pendiente).ToList().ForEach(a => a.Estado = EstadoNotificacion.Obsoleto);
                     var canal = await CanalPreferidoAsync(r, ct) ?? avisos[^1].Canal;
-                    if (canal == CanalConfirmacion.Correo ? NormalizarCorreo(r.Correo) is not null : TelefonoWhatsApp(r.Telefono) is not null)
-                        datos.Agregar(Aviso(r, canal, $"Tu cita {Cuando(r.Inicio)} en {NombreSalon(s)} se ha cancelado. {Llamar(s, "Para buscar otro momento,")}"));
+                    if (canal == CanalConfirmacion.Correo ? NormalizarCorreo(r.Correo) is not null : AvisosCita.TelefonoWhatsApp(r.Telefono) is not null)
+                        datos.Agregar(Aviso(r, canal, $"Tu cita {AvisosCita.Cuando(r.Inicio)} en {AvisosCita.NombreSalon(s)} se ha cancelado. {AvisosCita.Llamar(s, "Para buscar otro momento,")}"));
                 }
             }
             r.Fin = fin; r.Estado = d.Estado; r.NotaInterna = d.Nota?.Trim() ?? ""; r.AdministradorId = d.AdministradorId; r.ActualizadaUtc = Utc;
@@ -240,41 +309,45 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         {
             foreach (var anterior in await datos.ListarAsync<MensajeCita>(x => x.ReservaId == r.Id && x.Estado != EstadoNotificacion.Obsoleto, ct)) anterior.Estado = EstadoNotificacion.Obsoleto;
             r.ConfirmacionHash = null;
-            // Los avisos van por el canal preferido de la ficha del cliente, si lo tiene; si no, por el que eligió al pedir la cita
+            // Los avisos van por el canal preferido de la ficha del cliente, si lo tiene; si no, por el de la solicitud (correo si
+            // lo dejó). Sin correo válido, por WhatsApp.
             if (await CanalPreferidoAsync(r, ct) is { } preferido) r.Canal = preferido;
+            if (r.Canal == CanalConfirmacion.Correo && NormalizarCorreo(r.Correo) is null) r.Canal = CanalConfirmacion.WhatsApp;
             if (directo)
             {
                 await ClientesAgendaService.VincularAsync(datos, r, Utc, ct);
                 r.Estado = EstadoCita.Confirmada;
-                if (NormalizarCorreo(r.Correo) is not null || r.Canal == CanalConfirmacion.WhatsApp)
-                    datos.Agregar(Aviso(r, r.Canal, TextoConfirmada(r, s)));
+                if (SePuedeAvisar(r)) datos.Agregar(Aviso(r, r.Canal, AvisosCita.Confirmada(r, s)));
             }
             else if (d.Estado == EstadoCita.Confirmada)
             {
-                var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                var token = NuevoToken(r);
                 r.AceptadaUtc = null;
-                r.ConfirmacionHash = ComunicacionesCitas.Hash(token);
                 r.Estado = EstadoCita.PendienteAceptacion;
                 var inicioUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(r.Inicio, DateTimeKind.Unspecified), Zona);
                 r.CaducaUtc = inicioUtc < Utc.AddHours(24) ? inicioUtc : Utc.AddHours(24);
                 datos.Agregar(new MensajeCita { Id = Guid.NewGuid(), ReservaId = r.Id, Canal = r.Canal,
                     Destinatario = r.Canal == CanalConfirmacion.Correo ? r.Correo : r.Telefono, CreadoUtc = Utc,
-                    Texto = $"{QuienPropone(s)} te propone una cita {Cuando(r.Inicio)}, para {r.ServicioNombre}, con una duración de {(int)(r.Fin-r.Inicio).TotalMinutes} minutos. Para confirmarla, acéptala en el enlace antes del {TimeZoneInfo.ConvertTimeFromUtc(r.CaducaUtc, Zona):dd/MM/yyyy} a las {TimeZoneInfo.ConvertTimeFromUtc(r.CaducaUtc, Zona):HH:mm}. {Llamar(s, "Si prefieres otro momento,")}",
+                    Texto = $"{AvisosCita.QuienPropone(s)} te propone una cita {AvisosCita.Cuando(r.Inicio)}, para {r.ServicioNombre}, con una duración de {(int)(r.Fin-r.Inicio).TotalMinutes} minutos. Para confirmarla, acéptala en el enlace antes del {TimeZoneInfo.ConvertTimeFromUtc(r.CaducaUtc, Zona):dd/MM/yyyy} a las {TimeZoneInfo.ConvertTimeFromUtc(r.CaducaUtc, Zona):HH:mm}. {AvisosCita.Llamar(s, "Si prefieres otro momento,")}",
                     TokenProtegido = secretos.Proteger(token, "confirmacion-cita"), Estado = EstadoNotificacion.Pendiente });
             }
             else
             {
                 r.Estado = d.Estado;
-                if (d.Estado is EstadoCita.Rechazada or EstadoCita.Cancelada && NormalizarCorreo(r.Correo) is not null)
-                    datos.Agregar(Aviso(r, r.Canal, TextoCancelada(r, s)));
+                if (d.Estado is EstadoCita.Rechazada or EstadoCita.Cancelada && SePuedeAvisar(r))
+                    datos.Agregar(Aviso(r, r.Canal, AvisosCita.Cancelada(r, s)));
             }
         }
         return Resultado.Ok();
     }, ct);
     }
 
+    /// <summary>La cita tiene a dónde enviar el aviso por su canal: un correo válido o un móvil para WhatsApp.</summary>
+    private static bool SePuedeAvisar(ReservaCita r) =>
+        r.Canal == CanalConfirmacion.Correo ? NormalizarCorreo(r.Correo) is not null : AvisosCita.TelefonoWhatsApp(r.Telefono) is not null;
+
     public async Task<IReadOnlyList<ServicioAgenda>> ServiciosPanelAsync(CancellationToken ct) =>
-        (await datos.ListarAsync<Servicio>(x => x.Activo, ct)).OrderBy(x => x.Nombre)
+        (await datos.ListarAsync<Servicio>(x => x.Activo && !x.EsBono, ct)).OrderBy(x => x.Nombre)
             .Select(x => new ServicioAgenda(x.Id, x.Nombre, x.DuracionMinutos, x.NombreEn, x.Sexo, x.Dualidad)).ToList();
 
     /// <summary>Texto libre del cliente en una sola línea: sin caracteres de control y con los espacios juntos.</summary>
@@ -348,11 +421,11 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
             {
                 if (canal == CanalConfirmacion.Correo && NormalizarCorreo(cita.Correo) is null)
                     return new Error(preferido is null ? "Esta cita no tiene un correo válido: elige WhatsApp o sin aviso." : "Su ficha pide los avisos por correo, pero no tiene un email válido. Corrige la ficha.", "Aviso");
-                if (canal == CanalConfirmacion.WhatsApp && TelefonoWhatsApp(cita.Telefono) is not { } movil)
+                if (canal == CanalConfirmacion.WhatsApp && AvisosCita.TelefonoWhatsApp(cita.Telefono) is not { } movil)
                     return new Error(preferido is null ? "Para avisar por WhatsApp hace falta un móvil (+34 6… o 7…)." : "Su ficha pide los avisos por WhatsApp, pero no tiene un móvil válido. Corrige la ficha.", "Aviso");
-                if (canal == CanalConfirmacion.WhatsApp) cita.Telefono = TelefonoWhatsApp(cita.Telefono)!;
+                if (canal == CanalConfirmacion.WhatsApp) cita.Telefono = AvisosCita.TelefonoWhatsApp(cita.Telefono)!;
                 cita.Canal = canal;
-                datos.Agregar(Aviso(cita, canal, TextoConfirmada(cita, s)));
+                datos.Agregar(Aviso(cita, canal, AvisosCita.Confirmada(cita, s)));
             }
         }
         datos.Agregar(cita);
@@ -386,12 +459,24 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
             return new Error("Se está enviando un aviso de esta cita. Espera unos segundos.");
         if (await datos.ExisteAsync<PeluqueriaLucia.Domain.Clientes.FaltaAsistencia>(x => x.ReservaId == r.Id, ct))
             return new Error("Esta cita tiene una falta registrada en la ficha del cliente y se conserva como historial.");
-        foreach (var m in await datos.ListarAsync<MensajeCita>(x => x.ReservaId == r.Id, ct)) datos.Quitar(m);
-        datos.Quitar(r);
+        QuitarCita(datos, r, await datos.ListarAsync<MensajeCita>(x => x.ReservaId == r.Id, ct));
         return Resultado.Ok();
     }, ct);
+
+    /// <summary>
+    /// Borra la cita con sus avisos al cliente (todos los de <paramref name="avisos"/>). Sus avisos al salón se van con ella y
+    /// la visita con la que se cobró, si la hay, se conserva sin ella.
+    /// </summary>
+    internal static void QuitarCita(IRepositorioAgenda datos, ReservaCita r, IEnumerable<MensajeCita> avisos)
+    {
+        foreach (var m in avisos) datos.Quitar(m);
+        datos.Quitar(r);
+    }
     public Task<IReadOnlyList<MensajeCita>> MensajesAsync(CancellationToken ct) => datos.UltimosMensajesAsync(ct);
-    public async Task<AvisoAgenda> AvisosAsync(CancellationToken ct) => new(await datos.ContarAsync<ReservaCita>(x => x.Estado == EstadoCita.Pendiente && x.CaducaUtc > Utc && x.Inicio > Ahora, ct), await datos.UltimaSolicitudAsync(ct));
+    public async Task<AvisoAgenda> AvisosAsync(CancellationToken ct) => new(
+        await datos.ContarAsync<ReservaCita>(x => x.Estado == EstadoCita.Pendiente && x.CaducaUtc > Utc && x.Inicio > Ahora, ct),
+        await datos.UltimaSolicitudAsync(ct),
+        await datos.ContarAsync<MensajeCita>(x => ComunicacionesCitas.EstadosPorEnviar.Contains(x.Estado), ct));
     public async Task<IReadOnlyList<ReservaCita>> PendientesAsync(CancellationToken ct) => (await datos.CitasConClientesAsync(x => (x.Estado == EstadoCita.Pendiente || x.Estado == EstadoCita.PendienteAceptacion) && x.CaducaUtc > Utc && x.Inicio > Ahora, ct)).OrderBy(x => x.Inicio).Take(500).ToList();
     public async Task<IReadOnlyList<TramoAgenda>> HorariosAsync(CancellationToken ct) => (await datos.ListarAsync<TramoAgenda>(x => true, ct)).OrderBy(x => x.Dia).ThenBy(x => x.Desde).ToList();
     public async Task<IReadOnlyList<CierreAgenda>> CierresAsync(CancellationToken ct) => (await datos.ListarAsync<CierreAgenda>(x => x.Dia >= Hoy, ct)).OrderBy(x => x.Dia).ToList();

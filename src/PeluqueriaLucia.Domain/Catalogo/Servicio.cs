@@ -11,6 +11,11 @@ public sealed class Servicio
     public const decimal PrecioMinimo = 0m;
     public const decimal PrecioMaximo = 9999.99m;
 
+    /// <summary>Tope de servicios de un bono, para frenar un cero de más.</summary>
+    public const int MaximoServiciosBono = 100;
+
+    private readonly List<ServicioDeBono> _componentes = [];
+
     private Servicio()
     {
     }
@@ -49,13 +54,42 @@ public sealed class Servicio
     /// </summary>
     public bool Dualidad { get; private set; }
 
-    public void CambiarDualidad(bool dualidad) => Dualidad = dualidad;
+    /// <summary>
+    /// Un bono: un paquete de servicios del catálogo (5 cortes, 3 tintes y 3 cortes…) que se da a un cliente, se cobra una
+    /// vez y se va gastando en sus visitas. No se publica en la web ni se da en la agenda: se da desde la ficha del cliente.
+    /// </summary>
+    public bool EsBono { get; private set; }
+
+    /// <summary>Cuántos servicios tiene el bono (null si no es un bono). Algunos pueden estar aún por elegir.</summary>
+    public int? ServiciosBono { get; private set; }
+
+    /// <summary>Los servicios del bono y cuántos de cada uno.</summary>
+    public IReadOnlyList<ServicioDeBono> Componentes => _componentes;
+
+    /// <summary>Servicios del bono ya elegidos (la suma de las cantidades).</summary>
+    public int ServiciosElegidos => _componentes.Sum(c => c.Cantidad);
+
+    /// <summary>Servicios del bono que faltan por elegir; mientras falte alguno, no se puede dar.</summary>
+    public int ServiciosPorElegir => Math.Max(0, (ServiciosBono ?? 0) - ServiciosElegidos);
+
+    /// <summary>Un bono con todos sus servicios elegidos, que ya se puede dar a un cliente.</summary>
+    public bool BonoCompleto => EsBono && ServiciosElegidos > 0 && ServiciosPorElegir == 0;
+
+    /// <summary>
+    /// Lo que costarían por separado los servicios del bono, a los precios de hoy del catálogo: el precio que se sugiere al
+    /// darlo, que se puede cambiar. Necesita los servicios de <see cref="Componentes"/> cargados.
+    /// </summary>
+    public decimal PrecioSugerido => Math.Min(PrecioMaximo, _componentes.Sum(c => (c.Servicio?.Precio ?? 0) * c.Cantidad));
+
+    public void CambiarDualidad(bool dualidad) => Dualidad = dualidad && !EsBono;
 
     /// <summary>Posición dentro de su categoría en la web (1 = primero).</summary>
     public void ColocarEnWeb(int posicion) => OrdenPublico = Math.Clamp(posicion, 0, 10000);
 
     public void ConfigurarPublicacion(int? categoria, string? descripcion, TipoPrecioPublico tipo, int minutos, int orden, bool publicado, bool destacado)
     {
+        if (publicado && EsBono)
+            throw new ReglaDeNegocioException("Los bonos no se publican en la web: se dan desde la ficha del cliente.");
         if ((publicado && (categoria is null or <= 0 || (tipo != TipoPrecioPublico.Consultar && Precio <= 0))) ||
             descripcion?.Length > 1000 || !Enum.IsDefined(tipo) || minutos is < 5 or > 600 || orden is < 0 or > 10000)
             throw new ReglaDeNegocioException("Revisa la categoría, el precio y los datos de publicación.");
@@ -69,6 +103,62 @@ public sealed class Servicio
         servicio.Actualizar(nombre, precio, sexo);
         servicio.Traducir(nombreEn, null);
         return servicio;
+    }
+
+    /// <summary>
+    /// Un bono nuevo. <paramref name="servicios"/> es cuántos servicios tendrá: si no se indica, los que se elijan; si se
+    /// indica, los que falten se pueden elegir después.
+    /// </summary>
+    public static Servicio CrearBono(string nombre, Sexo sexo, int? servicios, IReadOnlyCollection<(Servicio Servicio, int Cantidad)> componentes, DateTime ahora)
+    {
+        var bono = new Servicio { FechaCreacion = ahora, Activo = true, EsBono = true };
+        bono.ActualizarBono(nombre, sexo, servicios, componentes);
+        return bono;
+    }
+
+    /// <summary>
+    /// Cambia el nombre, el público y los servicios del bono (un mismo servicio repetido suma sus cantidades). Los bonos ya
+    /// dados conservan los servicios con los que se dieron. Su precio de catálogo pasa a ser el sugerido.
+    /// </summary>
+    public void ActualizarBono(string nombre, Sexo sexo, int? servicios, IReadOnlyCollection<(Servicio Servicio, int Cantidad)> componentes)
+    {
+        if (!EsBono)
+            throw new ReglaDeNegocioException("Este servicio no es un bono.");
+        ArgumentNullException.ThrowIfNull(componentes);
+        foreach (var (servicio, cantidad) in componentes)
+        {
+            if (servicio.EsBono)
+                throw new ReglaDeNegocioException("Un bono no puede llevar dentro otro bono.", nameof(Componentes));
+            if (servicio.Id == Id && Id != 0)
+                throw new ReglaDeNegocioException("Un bono no puede llevarse a sí mismo.", nameof(Componentes));
+            if (cantidad is < 1 or > MaximoServiciosBono)
+                throw new ReglaDeNegocioException($"Indica de 1 a {MaximoServiciosBono} veces «{servicio.Nombre}».", nameof(Componentes));
+        }
+
+        var agrupados = componentes.GroupBy(c => c.Servicio.Id).Select(g => (Servicio: g.First().Servicio, Cantidad: g.Sum(c => c.Cantidad))).ToList();
+        var elegidos = agrupados.Sum(c => c.Cantidad);
+        var total = servicios ?? elegidos;
+        if (total < 1)
+            throw new ReglaDeNegocioException("Indica cuántos servicios tiene el bono o añade alguno.", nameof(ServiciosBono));
+        if (total > MaximoServiciosBono)
+            throw new ReglaDeNegocioException($"Un bono puede tener hasta {MaximoServiciosBono} servicios.", nameof(ServiciosBono));
+        if (elegidos > total)
+            throw new ReglaDeNegocioException($"Has elegido {elegidos} servicios y el bono es de {total}: sube el número o quita alguno.", nameof(ServiciosBono));
+        if (agrupados.Select(c => c.Servicio).FirstOrDefault(s => !s.Activo && _componentes.All(a => a.ServicioId != s.Id)) is { } archivado)
+            throw new ReglaDeNegocioException($"«{archivado.Nombre}» está archivado y ya no se ofrece.", nameof(Componentes));
+
+        // Se conservan las filas de los servicios que siguen; las demás se quitan y las nuevas se añaden
+        _componentes.RemoveAll(c => agrupados.All(a => a.Servicio.Id != c.ServicioId));
+        foreach (var (servicio, cantidad) in agrupados)
+        {
+            if (_componentes.FirstOrDefault(c => c.ServicioId == servicio.Id) is { } actual)
+                actual.Cambiar(servicio, cantidad);
+            else
+                _componentes.Add(ServicioDeBono.De(servicio, cantidad));
+        }
+
+        ServiciosBono = total;
+        Actualizar(nombre, PrecioSugerido, sexo);
     }
 
     /// <summary>Textos en inglés de la web. Vacíos, se mostrará el español.</summary>

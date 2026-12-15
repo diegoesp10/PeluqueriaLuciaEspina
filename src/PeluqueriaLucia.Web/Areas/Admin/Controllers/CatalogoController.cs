@@ -6,13 +6,21 @@ using PeluqueriaLucia.Web.Areas.Admin.Models;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-public sealed class CatalogoController(CatalogoService catalogo, PeluqueriaLucia.Application.Publico.ContenidoService contenido) : AdminController
+public sealed class CatalogoController(CatalogoService catalogo, PeluqueriaLucia.Application.Publico.ContenidoService contenido,
+    PeluqueriaLucia.Application.Bonos.BonosService bonos) : AdminController
 {
     [HttpGet]
     public async Task<IActionResult> Index(Sexo? sexo, string? q, CancellationToken ct)
     {
         var todos = await catalogo.BuscarAsync(q, sexo, incluirArchivados: true, ct);
-        return View(new CatalogoIndiceModelo(todos.Where(s => s.Activo).ToList(), todos.Where(s => !s.Activo).ToList(), sexo, q?.Trim()));
+        // Los bonos son pocos: se filtran aquí con el mismo público y las mismas palabras que los servicios
+        var palabras = (q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var paquetes = (await bonos.ListarAsync(incluirArchivados: true, ct))
+            .Where(b => (sexo is null || b.Sexo == sexo) && palabras.All(p => b.Nombre.Contains(p, StringComparison.CurrentCultureIgnoreCase)))
+            .ToList();
+        return View(new CatalogoIndiceModelo(todos.Where(s => s.Activo).ToList(),
+            todos.Where(s => !s.Activo).Concat(paquetes.Where(b => !b.Activo)).OrderBy(s => s.Nombre).ToList(), sexo, q?.Trim(),
+            paquetes.Where(b => b.Activo).ToList()));
     }
 
     [HttpGet]
@@ -40,6 +48,8 @@ public sealed class CatalogoController(CatalogoService catalogo, PeluqueriaLucia
     public async Task<IActionResult> Editar(int id, CancellationToken ct)
     {
         var servicio = await catalogo.ObtenerAsync(id, ct);
+        if (servicio is { EsBono: true })
+            return RedirectToAction("Editar", "Bonos", new { id });
         return servicio is null
             ? NotFound()
             : View("Edicion", new ServicioEdicionModelo(id, ServicioFormulario.Desde(servicio), servicio.ImagenRuta, servicio.Activo, await contenido.CategoriasAsync(ct)));
@@ -82,7 +92,7 @@ public sealed class CatalogoController(CatalogoService catalogo, PeluqueriaLucia
         if (!resultado.Exito)
             this.AvisarError(resultado.Error!.Mensaje);
         else if (resultado.Valor == Eliminacion.Archivado)
-            this.AvisarExito("El servicio aparece en visitas anteriores, así que se ha archivado en lugar de borrarse.");
+            this.AvisarAdvertencia("El servicio aparece en visitas o en bonos, así que se ha archivado en lugar de borrarse.");
         else
             this.AvisarExito("Servicio eliminado.");
 

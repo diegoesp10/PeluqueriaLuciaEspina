@@ -173,9 +173,28 @@ public sealed class VisitaFormulario
 /// <param name="Cita">La cita de la agenda que se cobra con esta visita, si la hay.</param>
 /// <param name="Usados">Movimientos de uso de una visita ya cobrada (ver <see cref="UsadosAntiguos"/>).</param>
 /// <param name="Abierto">Qué se estaba añadiendo cuando hubo un error («servicio» o «producto»), para mostrarlo abierto.</param>
+/// <param name="Bonos">Los bonos de su cliente, para pagar con ellos sus servicios.</param>
 public sealed record VisitaDetalleModelo(Visita Visita, VisitaFormulario Formulario, IReadOnlyList<Producto> ParaVenta, IReadOnlyList<Servicio> Servicios,
-    ReservaCita? Cita = null, IReadOnlyList<MovimientoStock>? Usados = null, string? Abierto = null)
+    ReservaCita? Cita = null, IReadOnlyList<MovimientoStock>? Usados = null, string? Abierto = null,
+    IReadOnlyList<Application.Bonos.ResumenBono>? Bonos = null)
 {
+    private IReadOnlyList<Application.Bonos.ResumenBono> BonosCliente => Bonos ?? [];
+
+    /// <summary>Servicios que le quedan por gastar en sus bonos (los pagados en esta visita ya cuentan como gastados).</summary>
+    public int QuedanEnBonos => BonosCliente.Sum(b => b.Quedan);
+
+    /// <summary>El bono con el que se paga una línea, si se paga así.</summary>
+    public Application.Bonos.ResumenBono? BonoDe(LineaVisita linea) =>
+        linea.BonoClienteId is { } id ? BonosCliente.FirstOrDefault(b => b.Bono.Id == id) : null;
+
+    /// <summary>El bono (el más antiguo) con el que se puede pagar una línea que aún se cobra, si alguno incluye su servicio.</summary>
+    public Application.Bonos.ResumenBono? BonoParaPagar(LineaVisita linea) =>
+        linea.ConBono ? null : BonosCliente.FirstOrDefault(b => b.QuedanDe(linea.ServicioId) > 0);
+
+    /// <summary>El bono que se vende con una línea de esta visita, si es la venta de un bono.</summary>
+    public Application.Bonos.ResumenBono? BonoVendido(LineaVisita linea) =>
+        BonosCliente.FirstOrDefault(b => b.Bono.VisitaId == Visita.Id && b.Bono.BonoId == linea.ServicioId);
+
     /// <summary>Unidades en stock de un producto, o null si ya no está a la venta.</summary>
     public int? Stock(int productoId) => ParaVenta.FirstOrDefault(p => p.Id == productoId)?.Stock;
 

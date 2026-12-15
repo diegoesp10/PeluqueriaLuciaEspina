@@ -19,7 +19,7 @@
         <div>
             <h1>@ViewData["Title"]</h1>
             <p class="subtitle">
-                El título y la descripción se ven en la web cuando anuncies el sorteo, en español y en inglés.
+                El título, la descripción y cómo participar se ven en la web cuando anuncies el sorteo, en español y en inglés.
                 @(nuevo ? "Los premios y los participantes se añaden a continuación, en la pantalla del sorteo." : "Los premios se cambian en la pantalla del sorteo.")
             </p>
         </div>
@@ -68,6 +68,19 @@
                 <label for="DescripcionEn">Descripción en inglés <span class="muted">(si escribes la española)</span></label>
                 <textarea class="input" id="DescripcionEn" name="DescripcionEn" maxlength="@Sorteo.LongitudDescripcion" rows="3" lang="en">@f.DescripcionEn</textarea>
                 @Html.ValidationMessage("DescripcionEn")
+            </div>
+
+            <div class="field">
+                <label for="ComoParticipar">Cómo participar <span class="muted">(opcional)</span></label>
+                <textarea class="input" id="ComoParticipar" name="ComoParticipar" maxlength="@Sorteo.LongitudComoParticipar" rows="5" aria-describedby="pista-como-participar"
+                          placeholder="Por ejemplo: elige uno o varios números del 00 al 99 en el salón. Cada número cuesta 3 €. Gana el que coincida con las dos últimas cifras del Niño.">@f.ComoParticipar</textarea>
+                <p class="field-hint" id="pista-como-participar">La web lo enseña con el botón «Cómo participar», en el aviso flotante, en la página de sorteos y en el tablero. Respeta los saltos de línea. Si lo dejas vacío, el botón no aparece.</p>
+                @Html.ValidationMessage("ComoParticipar")
+            </div>
+            <div class="field">
+                <label for="ComoParticiparEn">Cómo participar en inglés <span class="muted">(si escribes el español)</span></label>
+                <textarea class="input" id="ComoParticiparEn" name="ComoParticiparEn" maxlength="@Sorteo.LongitudComoParticipar" rows="5" lang="en">@f.ComoParticiparEn</textarea>
+                @Html.ValidationMessage("ComoParticiparEn")
             </div>
         </div>
 

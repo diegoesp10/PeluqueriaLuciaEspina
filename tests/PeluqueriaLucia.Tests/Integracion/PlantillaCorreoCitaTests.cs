@@ -49,6 +49,30 @@ public sealed class PlantillaCorreoCitaTests
         Assert.Equal("Sobre tu solicitud de cita en Lucía Peluquería Ecológica", cancelada.Asunto);
         Assert.Contains("Llamar al 659 306 659", cancelada.Html!);
         Assert.DoesNotContain("15:00 – 15:45", cancelada.Html!);
+        Assert.DoesNotContain("Solicita otra cita", cancelada.Html!);
+    }
+
+    [Fact]
+    public void Cancelacion_ofrece_solicitar_otra_cita_en_la_web()
+    {
+        const string Web = "https://lucia.example/citas";
+        var cancelada = PlantillaCorreoCita.Componer("ana@example.test", "No se ha podido confirmar.", null, Reserva(EstadoCita.Rechazada), Salon("659 306 659"), Web);
+        // Primero llamar; después, «o» y el botón de contorno a la página de citas
+        var llamar = cancelada.Html!.IndexOf("Llamar al 659 306 659", StringComparison.Ordinal);
+        var otra = cancelada.Html.IndexOf($"href=\"{Web}\"", StringComparison.Ordinal);
+        Assert.True(llamar > 0 && otra > llamar);
+        Assert.Contains(">o</p>", cancelada.Html);
+        Assert.Contains("Solicita otra cita</a>", cancelada.Html);
+        Assert.Contains($"O solicita otra cita en la web: {Web}", cancelada.Texto);
+
+        // Sin teléfono, pedir otra cita es la acción principal y no hay «o»
+        var sinTelefono = PlantillaCorreoCita.Componer("ana@example.test", "No se ha podido confirmar.", null, Reserva(EstadoCita.Cancelada), null, Web);
+        Assert.Contains($"href=\"{Web}\" style=\"display:inline-block;padding:15px 32px", sinTelefono.Html!);
+        Assert.DoesNotContain(">o</p>", sinTelefono.Html!);
+
+        // En una cita confirmada o una propuesta no aparece
+        foreach (var estado in new[] { EstadoCita.Confirmada, EstadoCita.PendienteAceptacion })
+            Assert.DoesNotContain("Solicita otra cita", PlantillaCorreoCita.Componer("ana@example.test", "Hola.", null, Reserva(estado), Salon("659 306 659"), Web).Html!);
     }
 
     [Fact]

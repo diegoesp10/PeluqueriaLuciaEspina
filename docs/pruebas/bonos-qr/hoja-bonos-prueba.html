@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonos de prueba</title>
+<style>
+  :root { color-scheme: light dark; --fondo: #f5f5f7; --tarjeta: #fff; --texto: #1d1d1f; --suave: #6e6e73; --borde: #d2d2d7; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #000; --tarjeta: #1c1c1e; --texto: #f5f5f7; --suave: #98989d; --borde: #38383a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; background: var(--fondo); color: var(--texto); }
+  header, main { max-width: 1100px; margin: 0 auto; }
+  header { margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--suave); }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .bono { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+  .caso { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  .oferta { margin: 0; font-size: 17px; font-weight: 600; }
+  .importes, .validez { margin: 0; color: var(--suave); font-size: 13px; }
+  img { width: 100%; max-width: 220px; height: auto; align-self: center; image-rendering: pixelated; background: #fff; border-radius: 8px; margin: 8px 0 4px; }
+  .codigo { margin: 0; text-align: center; font: 600 17px ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .06em; }
+  .validez { text-align: center; }
+  dl { margin: 8px 0 0; font-size: 13px; }
+  dt { color: var(--suave); }
+  dd { margin: 0 0 6px; overflow-wrap: anywhere; }
+  code { font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  @media print { body { background: #fff; padding: 0; } .bono { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bonos de prueba</h1>
+  <p>Inventados: no son de ninguna plataforma real. Enséñalos en otra pantalla y escanéalos con el móvil o la tablet, o imprime la hoja.</p>
+</header>
+<main>
+<article class="bono">
+  <p class="caso">C&#243;digo suelto</p>
+  <p class="oferta">Corte + lavado</p>
+<p class="importes">La clienta pagó 15,00 € · Recibes 9,00 €</p>
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcAQAAAACsbTuBAAABGElEQVR4nO2ZSw6AIAwFvYH3vyU30PBrC0FDXPqmYQFl3LyUtshx7Vs6gFGD2OCkkApIjJQJiubnruAwO8vyLGN0AouqUZeG9U+GXWBVNWrAZH/K09kJjBrEBiflORXkpJF8/p43gBXU8EnK8Ga1Av6/GqFH9bHR5QL/Xo3BSoZZ+oEF1YjxY9XHcw6wuBrl3tousMlH8wOLq1G2LHjef4YAq6hR25IaQrbs/ckcSMBqagRr/qlLAZZUI1osRssCBCylhsfQVHR6wgHWVWNk4n/U5aUGWEqNGjB+1a1PsZZhgFEjvsNaN/scG8BSaix3gZXV8Im92HYGWFqN0LhaZ2IAsLIaWwaMGsQGJ4VUQGKkTFA0rw9dwQ0lZKqzh1RoKgAAAABJRU5ErkJggg==" alt="QR con «PRUEBA-7K3M-9QX2»">
+  <p class="codigo">PRUEBA-7K3M-9QX2</p>
+<p class="validez">Válido hasta el 31/03/2027</p>
+  <dl>
+    <dt>Lleva el QR</dt><dd><code>PRUEBA-7K3M-9QX2</code></dd>
+    <dt>Qué prueba</dt><dd>Lo m&#225;s habitual: el QR solo lleva el c&#243;digo. Escan&#233;alo dos veces para probar el aviso de bono ya canjeado.</dd>
+    <dt>Imagen suelta</dt><dd><code>1-codigo-suelto.png</code></dd>
+  </dl>
+</article>
+<article class="bono">
+  <p class="caso">C&#243;digo dentro de una URL</p>
+  <p class="oferta">Mechas + corte + peinado</p>
+<p class="importes">La clienta pagó 45,00 € · Recibes 27,00 €</p>
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAewAAAHsAQAAAAA4UaPNAAACW0lEQVR4nO2ca47CMAyEuUHvf0tuwAri2OM2PLT7g53qixBqiydIo3H9SNrL7S/jegEOdcgGl+F2wa2SMEGIJD0gNSIt/HpGfcmxPU63+Glcux9f7z/tzIBDnbFsxukEpmVMsoVBMwMOdeayGY4Qn4EdLpNX+gFwqDuPbAZwTpVmwKHu5LKRjChOuxlwqHOXTZsnsQ+Uwt9mVsChzkM2Utu++nxQQQOHOgvZ6MhIkRnRcJ+jJXCo85VNucP0BW37ZFxoNsChzlo2kuTvUGE/u/3RCD1GGeBQ5yWb7ikZJsJyFMLzNGsE4FDnK5uodkcKJH5Uk8/r63IAONS5ySYN2vUMDdN9dE7gUOcum4wOtWMhd+9o5//4L8ChzlE2w0CSovSj+J7RQYsF4FBnLRutcMuPFJt/sWr7AIc6M9n0nk9twuxVQPsJONQ5y2Y3Q3mNjBetTuBQZyeb2pmmS1dPMqVlpxQ41NnJpsbIhbLhr90eqQuAQ521bJqz6PKW5Ei6YxM41LnLZpf/VHQQSz0ADnX2ssklrRkFasK5tpvus06NgEOdoWwiBBwcJyuF6nyuXAY41PnJRl6PUH1O2ZkWwOOSFnCoc5ONjnKZ3SsUJEwcqwngUOclm0yEmo08aViOk7UAcKizlo1uV5ixoC1y6Xa15+194FBnJBt1kLZLoQPXW9SAQ521bLTPKce1mLvc7QMc6vxl01Kg/jjtJy4DHOr+uWyWB9X2l9ejAYe6M8hGSuCWES33Hi+fWAEOdVay+eUADnXIBpfhdsGtkjBBiCQ9IDUiLbx9MaP+AZhg3pnTQLd7AAAAAElFTkSuQmCC" alt="QR con «https://bonos.example.com/canje?codigo=PRUEBA-4HT8-2WLN»">
+  <p class="codigo">PRUEBA-4HT8-2WLN</p>
+<p class="validez">Válido hasta el 31/03/2027</p>
+  <dl>
+    <dt>Lleva el QR</dt><dd><code>https://bonos.example.com/canje?codigo=PRUEBA-4HT8-2WLN</code></dd>
+    <dt>Qué prueba</dt><dd>La aplicaci&#243;n tiene que sacar el c&#243;digo de la direcci&#243;n.</dd>
+    <dt>Imagen suelta</dt><dd><code>2-codigo-en-url.png</code></dd>
+  </dl>
+</article>
+<article class="bono">
+  <p class="caso">C&#243;digo y c&#243;digo de seguridad</p>
+  <p class="oferta">Tratamiento de hidrataci&#243;n</p>
+<p class="importes">La clienta pagó 25,00 € · Recibes 15,00 €</p>
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbwAAAG8AQAAAACNyy1yAAAB80lEQVR4nO2cbW7CMBBEcwPuf8vcIBXYnh1/IGilrvPjWf2RwE6QRg9nvDE9rr+N80CIOZDDt4Opg+mRewf3R8IDASktPR4aj+fxddaz58HjKi+qACHm7CSnnJaDl6q+e4a2q0SIOfvIqYQXyAf+xbmugBBzbkBOUP06KDUIMee25JR3K/AIMedO5ESBsq7Nz9+kDoSYk0GOL8qWf9+s5hBizv+T0w3LDFqUzTUIMWcLOUoFY6dLs7Hi7pw6EGJOIjkd7UVYrtOCRL2IZWCEmLOHHC27iqRpQ9hq5g9CiDmZ5LgkLqXoa88U1gkZIeZkkTNw7jVzhxYh5mwkRw3YGh68WLGhr0GIOXvI6Zuxg8qn5eXTB4SYk0aOsoHHhu7FoeuFEHN2kdMKYiOBM9+aYIuGA0LMSSdHU7FnCdEu+dwlQ4g5meQE0vYQoTt9lzoQYk4uOcvAEEgL8mVHFyHmJJLjMHcqAa+x/HYgxJwscnzErlf1EIxwhJizlxxnuJuZ/ccvevKFEHM2kjOHhHnv1hJyhJiTTo5g9tZW9A2GbQYIMecO5OiBrNNuOwwRYs5NyOk2E2pp9q4xixBz0smJg6HMIP+QOhBiTgI5viizn2XVBVr/v4YQYs5Gcn49EGIO5PDtYOpgeuTewf2R8EBAuhLS4w8rohvgnuoVCgAAAABJRU5ErkJggg==" alt="QR con «BONO:PRUEBA-5RD2-8PZC;SEGURIDAD:4821»">
+  <p class="codigo">PRUEBA-5RD2-8PZC</p>
+<p class="validez">Válido hasta el 31/03/2027</p>
+  <dl>
+    <dt>Lleva el QR</dt><dd><code>BONO:PRUEBA-5RD2-8PZC;SEGURIDAD:4821</code></dd>
+    <dt>Qué prueba</dt><dd>Trae dos datos: el c&#243;digo del bono y un c&#243;digo de seguridad (4821) que se guarda aparte.</dd>
+    <dt>Imagen suelta</dt><dd><code>3-codigo-con-seguridad.png</code></dd>
+  </dl>
+</article>
+<article class="bono">
+  <p class="caso">Un QR que no es un bono</p>
+  <p class="oferta">Sin oferta</p>
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbwAAAG8AQAAAACNyy1yAAAB6UlEQVR4nO2bQRLCIAxFewPvf0tvoKOU5IemTnWRuHiMC6T8Lv68piHQ7fFbu28IMQdyeDoIHYRH3h28H0keSJDKssfN2i1ctcF1AkLM6SJnzj92Rn8dR4g5feTsML87Yf7dx/0OCDHnP8hx7ewjxJx/JGeAPSSjcxFyhJhTQo7e4TVu2stZB0LMqSBH1lz578JqDiHmFJCjzSDfr6YFMYSY00SOY/zOHEJk1qfAqgoIMaeLnJHTmmosykbpIIbiYyRHiDml5BxSBYM5bCukARkh5hSSY/KxFvNi7CzMhnQCIeb0kWN5QqhoyfgKPELM6SPHg7DSPhMJu1taeUCIOWXk7P05WVdhvgWWQY4Qc6rJWSpaM4VIl2wIMaeTHAnFynmYefZ0IMScQnI8v5WTAwb2sheGEHM6ydE8VnnW6oGehkWIOX3k6NXj7yx5QIg59eQs51s0f/CAnH38ghBzKskJua7tzMqXBetZAoSY00ROOC1guwnzrx7SXgMyQswpJkcPad+SLbCQ5SLEnFZytESQaD8UEBBiTh85vj+rM9PCLELMaSRnLMrmtFCblUOGCDGnixzt2BxH3b6IQYg5veTIoiwc0o71hM+rOYSYU0DO1w0h5kAOTwehg/DIu4P3I8kDCdKjIHt8Am7W4ijpORGnAAAAAElFTkSuQmCC" alt="QR con «https://www.example.com/carta»">
+
+  <dl>
+    <dt>Lleva el QR</dt><dd><code>https://www.example.com/carta</code></dd>
+    <dt>Qué prueba</dt><dd>La aplicaci&#243;n tiene que avisar de que no reconoce el bono, sin registrar nada.</dd>
+    <dt>Imagen suelta</dt><dd><code>4-no-es-un-bono.png</code></dd>
+  </dl>
+</article>
+
+</main>
+</body>
+</html>

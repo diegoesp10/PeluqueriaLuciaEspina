@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Clientes";
     var p = Model.Pagina;
-    var filtrando = !string.IsNullOrWhiteSpace(Model.Texto) || Model.Sexo is not null;
+    var filtrando = !string.IsNullOrWhiteSpace(Model.Texto) || Model.Sexo is not null || Model.ConBono;
 }
 
 <div>
@@ -29,6 +29,10 @@
                 <label><input type="radio" name="sexo" value="@sexo" checked="@(Model.Sexo == sexo)" data-enviar-al-cambiar /> @Formato.Texto(sexo)</label>
             }
         </div>
+        <label class="filtro-bono" title="Solo los clientes con servicios por gastar en un bono">
+            <input type="checkbox" name="bono" value="true" checked="@Model.ConBono" data-enviar-al-cambiar />
+            <icono nombre="bono" tamano="16" /> Con bono
+        </label>
     </form>
 
     @if (p.TotalElementos == 0)
@@ -54,10 +58,15 @@
         <div class="list list-avatars">
             @foreach (var c in p.Elementos)
             {
+                var quedan = Model.Quedan(c.Id);
                 <a class="row" asp-action="Detalle" asp-route-id="@c.Id">
-                    <span class="avatar @Formato.Tinte(c.Sexo)">@c.Iniciales</span>
+                    <span class="avatar @Formato.Tinte(c.Sexo) @(quedan > 0 ? "avatar-bono" : "")">@c.Iniciales</span>
                     <span class="row-main">
                         <span class="row-title">@c.NombreCompleto · #@c.Id</span>
+                        @if (quedan > 0)
+                        {
+                            <span class="pill tint-purple pill-bono"><icono nombre="bono" tamano="13" /> Bono · @FormatoBonos.Quedan(quedan)</span>
+                        }
                         @if(c.PendienteCompletar){<span class="badge">Pendiente de completar</span>}
                         @if(c.NumeroFaltas > 0){<span class="badge">@c.NumeroFaltas @(c.NumeroFaltas == 1 ? "inasistencia" : "inasistencias")</span>}
                         <span class="row-sub">@(string.Join(" · ", new[] { c.Telefono, c.Email }.Where(x => !string.IsNullOrEmpty(x))) is { Length: > 0 } contacto ? contacto : "Sin datos de contacto")@(c.CanalPreferido is null ? "" : $" · avisos {FormatoAvisos.Texto(c.CanalPreferido).ToLowerInvariant()}")</span>
@@ -66,6 +75,6 @@
                 </a>
             }
         </div>
-        <partial name="_Paginacion" model="@(new PaginacionModelo(p.Numero, p.TotalPaginas, p.TotalElementos, n => Url.Action("Index", new { q = Model.Texto, sexo = Model.Sexo, pagina = n })!))" />
+        <partial name="_Paginacion" model="@(new PaginacionModelo(p.Numero, p.TotalPaginas, p.TotalElementos, n => Url.Action("Index", new { q = Model.Texto, sexo = Model.Sexo, bono = Model.ConBono ? true : (bool?)null, pagina = n })!))" />
     }
 </div>

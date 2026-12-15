@@ -4,6 +4,7 @@
     string Localizado(string original, string? traduccion) => ingles && traduccion is { Length: > 0 } ? traduccion : original;
     var titulo = Localizado(Model.Titulo, Model.TituloEn);
     var descripcion = Localizado(Model.Descripcion ?? "", Model.DescripcionEn);
+    var comoParticipar = Localizado(Model.ComoParticipar ?? "", Model.ComoParticiparEn);
     var texto = Localizado(Model.Texto, Model.TextoEn);
     var fecha = Model.FechaSorteo.ToString(T["d 'de' MMMM 'a las' HH:mm"], ingles ? Idioma.CulturaIngles : Idioma.CulturaEspanol);
     var tarjeta = $"sorteo-{Model.SorteoId}";
@@ -20,12 +21,16 @@
     </header>
 
     <div class="sorteo-tablero-informacion">
-        <section class="sorteo-tablero-panel" aria-labelledby="reglas-sorteo">
-            <h2 id="reglas-sorteo">@(Model.Realizado ? T["Reglas del sorteo"] : T["Cómo participar"])</h2>
+        <section class="sorteo-tablero-panel" aria-labelledby="@HojaComoParticipar.Apartado">
+            <h2 id="@HojaComoParticipar.Apartado">@(Model.Realizado ? T["Reglas del sorteo"] : T["Cómo participar"])</h2>
             <p class="sorteo-tablero-texto">@texto</p>
             @if (!string.IsNullOrWhiteSpace(descripcion) && descripcion != texto)
             {
                 <p class="sorteo-tablero-texto">@descripcion</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(comoParticipar))
+            {
+                <p class="sorteo-tablero-texto sorteo-tablero-pasos">@comoParticipar</p>
             }
         </section>
         <section class="sorteo-tablero-panel" aria-labelledby="participacion-sorteo">

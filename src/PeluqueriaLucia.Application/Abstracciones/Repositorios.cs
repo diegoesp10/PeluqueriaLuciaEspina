@@ -12,8 +12,11 @@ public interface IClienteRepositorio
 {
     Task<Cliente?> ObtenerAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Busca por nombre, apellido, teléfono o email; ordena por nombre.</summary>
-    Task<Pagina<Cliente>> BuscarAsync(string? texto, Sexo? sexo, int pagina, int tamano, CancellationToken ct = default);
+    /// <summary>
+    /// Busca por nombre, apellido, teléfono o email; ordena por nombre. Con <paramref name="conBono"/>, solo los que tienen
+    /// algún bono con servicios por gastar.
+    /// </summary>
+    Task<Pagina<Cliente>> BuscarAsync(string? texto, Sexo? sexo, int pagina, int tamano, CancellationToken ct = default, bool conBono = false);
 
     Task<bool> ExisteEmailAsync(string email, int? excluirId, CancellationToken ct = default);
 
@@ -28,6 +31,9 @@ public interface IClienteRepositorio
 
     Task<bool> TieneCitasAsync(int id, CancellationToken ct = default);
 
+    /// <summary>Tiene fotos en la galería: su histórico de trabajos no se borra con la ficha.</summary>
+    Task<bool> TieneTrabajosEnGaleriaAsync(int id, CancellationToken ct = default);
+
     void Agregar(Cliente cliente);
 
     void Eliminar(Cliente cliente);
@@ -37,14 +43,22 @@ public interface IServicioRepositorio
 {
     Task<Servicio?> ObtenerAsync(int id, CancellationToken ct = default);
 
+    /// <summary>Los servicios del catálogo, sin los bonos (ver <see cref="ListarBonosAsync"/>).</summary>
     Task<IReadOnlyList<Servicio>> ListarAsync(Sexo? sexo, bool incluirArchivados, CancellationToken ct = default);
 
     /// <summary>Como <see cref="ListarAsync"/>, filtrando en SQL por palabras (LIKE) en el nombre y la descripción pública.</summary>
     Task<IReadOnlyList<Servicio>> BuscarAsync(string? texto, Sexo? sexo, bool incluirArchivados, CancellationToken ct = default);
 
+    /// <summary>Los bonos del catálogo, con sus servicios.</summary>
+    Task<IReadOnlyList<Servicio>> ListarBonosAsync(bool incluirArchivados, CancellationToken ct = default);
+
+    /// <summary>Un bono del catálogo con sus servicios; null si no existe o no es un bono.</summary>
+    Task<Servicio?> ObtenerBonoAsync(int id, CancellationToken ct = default);
+
     Task<IReadOnlyList<Servicio>> ObtenerVariosAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 
-    Task<bool> TieneVisitasAsync(int id, CancellationToken ct = default);
+    /// <summary>Aparece en visitas o en bonos (del catálogo o dados): entonces se archiva, nunca se borra.</summary>
+    Task<bool> EstaEnUsoAsync(int id, CancellationToken ct = default);
 
     /// <summary>Las citas vivas del servicio que terminan después de <paramref name="desde"/> pasan a tener (o no) dualidad.
     /// Se guardan con el resto de cambios.</summary>

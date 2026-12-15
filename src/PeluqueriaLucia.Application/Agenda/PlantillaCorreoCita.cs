@@ -24,7 +24,10 @@ public static class PlantillaCorreoCita
 
     private enum Tipo { Propuesta, Confirmada, Cancelada }
 
-    public static CorreoSaliente Componer(string destinatario, string texto, string? enlace, ReservaCita? reserva, DatosSalon? salon)
+    private const string PedirOtraCita = "Solicita otra cita";
+
+    /// <param name="pedirOtra">La página de la web para pedir cita: en una cancelación, un segundo botón «Solicita otra cita».</param>
+    public static CorreoSaliente Componer(string destinatario, string texto, string? enlace, ReservaCita? reserva, DatosSalon? salon, string? pedirOtra = null)
     {
         var tipo = enlace is not null ? Tipo.Propuesta
             : reserva?.Estado is EstadoCita.Cancelada or EstadoCita.Rechazada or EstadoCita.NoPresentada ? Tipo.Cancelada : Tipo.Confirmada;
@@ -42,15 +45,18 @@ public static class PlantillaCorreoCita
             _ => ("CITA CONFIRMADA", "Nos vemos pronto"),
         };
         var telefono = salon is { Telefonos.Count: > 0 } ? salon : null;
+        var otraCita = tipo == Tipo.Cancelada ? pedirOtra : null;
 
-        return new CorreoSaliente(destinatario, asunto, TextoPlano(texto, enlace, salon), Html(asunto, etiqueta, titulo, texto, enlace, reserva, tipo, salon, telefono),
+        return new CorreoSaliente(destinatario, asunto, TextoPlano(texto, enlace, salon, otraCita),
+            Html(asunto, etiqueta, titulo, texto, enlace, reserva, tipo, salon, telefono, otraCita: otraCita),
             salon?.Logo is { Length: > 0 } logo ? [new ImagenIncrustada(IdLogo, "logo.jpg", logo, salon.TipoLogo)] : null);
     }
 
-    private static string TextoPlano(string texto, string? enlace, DatosSalon? salon)
+    private static string TextoPlano(string texto, string? enlace, DatosSalon? salon, string? otraCita)
     {
         var t = new StringBuilder(texto.Trim());
         if (enlace is not null) t.Append("\n\nRevisa y acepta tu cita: ").Append(enlace);
+        if (otraCita is not null) t.Append("\n\nO solicita otra cita en la web: ").Append(otraCita);
         if (salon is not null)
         {
             t.Append("\n\n--\n").Append(salon.Nombre);
@@ -75,25 +81,6 @@ public static class PlantillaCorreoCita
     }
 
     /// <summary>
-    /// Código de seis cifras para completar los datos de una cita en la web, con la misma imagen que los avisos. En el
-    /// texto plano va «Tu código es 123456»; en el HTML, destacado en grande («123 456»).
-    /// </summary>
-    public static CorreoSaliente ComponerCodigo(string destinatario, string codigo, DatosSalon? salon)
-    {
-        var nombre = salon?.Nombre is { Length: > 0 } n ? n : "la peluquería";
-        var asunto = $"Tu código para pedir cita en {nombre}";
-        const string Instrucciones = "Escríbelo en el formulario de citas para completar tus datos. Caduca en 10 minutos y solo sirve una vez.";
-        var plano = new StringBuilder($"Tu código es {codigo}. {Instrucciones}\n\nSi no lo has pedido tú, ignora este correo: sin el código nadie puede ver tus datos.");
-        if (salon is not null) plano.Append("\n\n--\n").Append(salon.Nombre);
-        var html = Html(asunto, "TU CÓDIGO", "Completa tus datos", Instrucciones, null, null, Tipo.Confirmada, salon, null,
-            destacado: codigo.Length == 6 ? codigo[..3] + " " + codigo[3..] : codigo,
-            contacto: "¿No lo has pedido tú? Ignora este correo: sin el código nadie puede ver tus datos.",
-            notaPie: "Te escribimos porque se ha pedido un código para completar una cita con este correo.");
-        return new CorreoSaliente(destinatario, asunto, plano.ToString(), html,
-            salon?.Logo is { Length: > 0 } logo ? [new ImagenIncrustada(IdLogo, "logo.jpg", logo, salon.TipoLogo)] : null);
-    }
-
-    /// <summary>
     /// Aviso al ganador de un sorteo, con la misma imagen que los avisos de cita: el texto revisado por el salón y el premio
     /// destacado. Para recogerlo, el teléfono del salón.
     /// </summary>
@@ -115,8 +102,29 @@ public static class PlantillaCorreoCita
             salon?.Logo is { Length: > 0 } logo ? [new ImagenIncrustada(IdLogo, "logo.jpg", logo, salon.TipoLogo)] : null);
     }
 
+    /// <summary>
+    /// Aviso al salón de una cita que un cliente acaba de confirmar en la web: la misma imagen que los avisos a clientes,
+    /// con la ficha completa (quién, contacto, cuándo, qué cuidado…) y un botón a la agenda de ese día.
+    /// </summary>
+    public static CorreoSaliente ComponerAvisoSalon(string destinatario, AvisoSalonCorreo aviso, DatosSalon? salon)
+    {
+        var plano = new StringBuilder(aviso.Texto).Append("\n\n");
+        foreach (var f in aviso.Filas) plano.Append(f.Clave).Append(": ").Append(f.Valor).Append('\n');
+        if (aviso.EnlaceAgenda is not null) plano.Append("\nVer en la agenda: ").Append(aviso.EnlaceAgenda).Append('\n');
+        plano.Append("\n--\n").Append(NotaAvisoSalon);
+        var filas = aviso.Filas.Select(f => (f.Clave, f.Enlace is null ? H(f.Valor)
+            : $"""<a href="{H(f.Enlace)}" style="color:{Acento};text-decoration:none;white-space:nowrap;">{H(f.Valor)}</a>""")).ToList();
+        var html = Html(aviso.Asunto, "CITA CONFIRMADA EN LA WEB", "Nueva cita en la agenda", aviso.Texto, null, null, Tipo.Confirmada, salon, null,
+            contacto: "Para cambiarla o cancelarla, hazlo desde la agenda del panel: así el cliente recibe su aviso.", notaPie: NotaAvisoSalon,
+            filas: filas, boton: aviso.EnlaceAgenda is null ? null : ("Ver la cita en la agenda", aviso.EnlaceAgenda));
+        return new CorreoSaliente(destinatario, aviso.Asunto, plano.ToString(), html,
+            salon?.Logo is { Length: > 0 } logo ? [new ImagenIncrustada(IdLogo, "logo.jpg", logo, salon.TipoLogo)] : null);
+    }
+    private const string NotaAvisoSalon = "Te llega porque «Confirmación de citas» está activado en el panel principal, donde puedes desactivarlo o cambiar este correo.";
+
     private static string Html(string asunto, string etiqueta, string titulo, string texto, string? enlace, ReservaCita? reserva, Tipo tipo, DatosSalon? salon, DatosSalon? telefono,
-        string? destacado = null, string? contacto = null, string? notaPie = null)
+        string? destacado = null, string? contacto = null, string? notaPie = null, IReadOnlyList<(string Clave, string Valor)>? filas = null, (string Texto, string Destino)? boton = null,
+        string? otraCita = null)
     {
         var nombre = salon?.Nombre is { Length: > 0 } n ? n : "Tu peluquería";
         var parrafos = string.Concat(texto.Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -150,14 +158,21 @@ public static class PlantillaCorreoCita
         if (destacado is not null)
             html.Append($"""<tr><td align="center" style="padding:10px 40px 6px;"><div style="display:inline-block;padding:16px 30px;border:1px solid {Linea};border-radius:14px;background:{Ficha};font-family:{Letra};font-size:34px;font-weight:bold;letter-spacing:6px;color:{Tinta};">{H(destacado)}</div></td></tr>""");
 
-        // Ficha de la cita: lo esencial de un vistazo (no en una cancelación, que ya no tiene cita)
-        if (reserva is not null && tipo != Tipo.Cancelada)
-        {
-            html.Append($"""<tr><td style="padding:8px 40px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{Ficha};border:1px solid {Linea};border-radius:14px;">""");
-            void Fila(string clave, string valor, bool ultima = false) => html.Append($"""
+        // Ficha de la cita: lo esencial de un vistazo (no en una cancelación, que ya no tiene cita); el aviso al salón trae la suya
+        void Fila(string clave, string valor, bool ultima = false) => html.Append($"""
                 <tr><td width="34%" valign="top" style="padding:14px 0 {(ultima ? 14 : 0)}px 20px;font-family:{Letra};font-size:12px;letter-spacing:1px;text-transform:uppercase;color:{Suave};">{H(clave)}</td>
                 <td valign="top" style="padding:12px 20px {(ultima ? 14 : 0)}px 8px;font-family:{Letra};font-size:16px;line-height:1.4;color:{Tinta};">{valor}</td></tr>
                 """);
+        const string AbrirFicha = $"""<tr><td style="padding:8px 40px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{Ficha};border:1px solid {Linea};border-radius:14px;">""";
+        if (filas is { Count: > 0 })
+        {
+            html.Append(AbrirFicha);
+            for (var i = 0; i < filas.Count; i++) Fila(filas[i].Clave, filas[i].Valor, ultima: i == filas.Count - 1);
+            html.Append("</table></td></tr>");
+        }
+        else if (reserva is not null && tipo != Tipo.Cancelada)
+        {
+            html.Append(AbrirFicha);
             var direccion = salon?.DireccionCompleta is { Length: > 0 } d ? d : null;
             Fila("Día", H(Mayuscula(reserva.Inicio.ToString("dddd d 'de' MMMM 'de' yyyy", Es))));
             Fila("Hora", H($"{reserva.Inicio:HH:mm} – {reserva.Fin:HH:mm}"));
@@ -167,15 +182,20 @@ public static class PlantillaCorreoCita
             html.Append("</table></td></tr>");
         }
 
-        // Acción principal: aceptar la propuesta o, si se ha cancelado, llamar para buscar otro momento
-        var (textoBoton, destino) = tipo switch
+        // Acción principal: aceptar la propuesta o, si se ha cancelado, llamar para buscar otro momento (sin teléfono, pedir otra cita en la web)
+        var (textoBoton, destino) = boton is { } b ? (b.Texto, b.Destino) : tipo switch
         {
             Tipo.Propuesta => ("Revisar y aceptar mi cita", enlace),
             Tipo.Cancelada when telefono is not null => ($"Llamar al {telefono.Telefonos[0]}", TelefonoContacto.Enlace(telefono.Telefonos[0])),
+            Tipo.Cancelada when otraCita is not null => (PedirOtraCita, otraCita),
             _ => ((string?)null, (string?)null),
         };
         if (textoBoton is not null && destino is not null)
             html.Append($"""<tr><td align="center" style="padding:26px 40px 6px;"><a href="{H(destino)}" style="display:inline-block;padding:15px 32px;border-radius:999px;background:{Acento};color:#ffffff;font-family:{Letra};font-size:16px;font-weight:bold;text-decoration:none;">{H(textoBoton)}</a></td></tr>""");
+
+        // Alternativa: «o» y un botón de contorno para pedir otra cita en la web
+        if (otraCita is not null && destino != otraCita)
+            html.Append($"""<tr><td align="center" style="padding:10px 40px 6px;"><p style="margin:0 0 10px;font-family:{Letra};font-size:14px;font-style:italic;color:{Suave};">o</p><a href="{H(otraCita)}" style="display:inline-block;padding:13px 30px;border:2px solid {Acento};border-radius:999px;background:{Tarjeta};color:{Acento};font-family:{Letra};font-size:16px;font-weight:bold;text-decoration:none;">{PedirOtraCita}</a></td></tr>""");
 
         // Contacto para cambios
         html.Append($"""<tr><td style="padding:26px 40px 34px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid {Linea};padding-top:20px;font-family:{Letra};font-size:15px;line-height:1.6;color:{Texto};">""");

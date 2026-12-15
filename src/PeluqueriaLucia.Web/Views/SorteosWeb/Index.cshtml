@@ -71,16 +71,36 @@
                     {
                         <p class="sorteo-publico-ganador"><icono nombre="estrella" tamano="16" /> @T["¡Ya tenemos ganador! El salón se pone en contacto directamente con quien ha ganado."]</p>
                     }
-                    <a class="btn btn-gray sorteo-consultar" asp-action="Tablero" asp-route-anuncioId="@a.AnuncioId"
-                       aria-label="@T.F("Consultar tablero de {0}", a.TituloEnIdioma(ingles))">
-                        <icono nombre="cuadricula" tamano="18" /> @T["Consultar tablero"]
-                    </a>
+                    <div class="sorteo-publico-acciones">
+                        <a class="btn btn-gray" asp-action="Tablero" asp-route-anuncioId="@a.AnuncioId"
+                           aria-label="@T.F("Consultar tablero de {0}", a.TituloEnIdioma(ingles))">
+                            <icono nombre="cuadricula" tamano="18" /> @T["Consultar tablero"]
+                        </a>
+                        @if (a.ExplicaComoParticipar)
+                        {
+                            <a class="btn btn-gray" asp-action="Tablero" asp-route-anuncioId="@a.AnuncioId" asp-fragment="@HojaComoParticipar.Apartado"
+                               data-como-participar="@HojaComoParticipar.Id(a)" aria-label="@T.F("Cómo participar en {0}", a.TituloEnIdioma(ingles))">
+                                <icono nombre="informacion" tamano="18" /> @T["Cómo participar"]
+                            </a>
+                        }
+                    </div>
                 </article>
             }
         </div>
+        @* Fuera de las tarjetas: las ventanas no heredan sus estilos ni sus animaciones *@
+        @foreach (var a in Model.Where(a => a.ExplicaComoParticipar))
+        {
+            <partial name="_HojaComoParticipar" model="a" />
+        }
     }
     <div class="botones" data-anima="subir">
         <a class="btn btn-primary" asp-controller="Agenda" asp-action="Index" data-magnetico>@T["Reserva tu próxima cita"] <icono nombre="flecha-salir" tamano="14" /></a>
         <a class="enlace-flecha" asp-controller="Inicio" asp-action="Servicios">@T["Nuestros servicios"] <icono nombre="flecha" tamano="14" /></a>
     </div>
 </section>
+@section Scripts {
+    @if (Model.Any(a => a.ExplicaComoParticipar))
+    {
+        <script src="~/js/como-participar.js" asp-append-version="true" defer></script>
+    }
+}

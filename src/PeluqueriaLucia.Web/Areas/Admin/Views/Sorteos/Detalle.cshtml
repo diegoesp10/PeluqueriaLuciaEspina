@@ -50,6 +50,11 @@
                 {
                     <p class="muted small">@s.Descripcion</p>
                 }
+                @if (s.ComoParticipar is not null)
+                {
+                    <p class="etiqueta sorteo-datos-apartado">Cómo participar</p>
+                    <p class="muted small sorteo-datos-parrafos">@s.ComoParticipar</p>
+                }
             </div>
 
             <section id="fotos-sorteo" class="section" aria-labelledby="fotos-sorteo-titulo">

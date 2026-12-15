@@ -18,8 +18,9 @@ public sealed class ClientesService(IClienteRepositorio clientes, IUnidadDeTraba
     /// <summary>Resultados del buscador de clientes al registrar una visita.</summary>
     public const int MaximoSugerencias = 20;
 
-    public Task<Pagina<Cliente>> BuscarAsync(string? texto, Sexo? sexo, int pagina, CancellationToken ct = default) =>
-        clientes.BuscarAsync(texto, sexo, Pagina<Cliente>.Normalizar(pagina), TamanoPagina, ct);
+    /// <summary>Clientes por nombre, teléfono o email. Con <paramref name="conBono"/>, solo los que tienen servicios por gastar en un bono.</summary>
+    public Task<Pagina<Cliente>> BuscarAsync(string? texto, Sexo? sexo, int pagina, CancellationToken ct = default, bool conBono = false) =>
+        clientes.BuscarAsync(texto, sexo, Pagina<Cliente>.Normalizar(pagina), TamanoPagina, ct, conBono);
 
     public async Task<IReadOnlyList<Cliente>> SugerirAsync(string? texto, CancellationToken ct = default) =>
         (await clientes.BuscarAsync(texto, null, 1, MaximoSugerencias, ct)).Elementos;
@@ -77,6 +78,8 @@ public sealed class ClientesService(IClienteRepositorio clientes, IUnidadDeTraba
             return Error.NoEncontrado("El cliente");
         if (await clientes.TieneVisitasAsync(id, ct) || await clientes.TieneCitasAsync(id, ct))
             return new Error($"{cliente.NombreCompleto} tiene visitas o citas registradas y no se puede eliminar.");
+        if (await clientes.TieneTrabajosEnGaleriaAsync(id, ct))
+            return new Error($"{cliente.NombreCompleto} tiene fotos en la galería. Bórralas antes de eliminar la ficha.");
 
         clientes.Eliminar(cliente);
         await unidadDeTrabajo.GuardarCambiosAsync(ct);

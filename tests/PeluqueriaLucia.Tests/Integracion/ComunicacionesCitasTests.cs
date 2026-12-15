@@ -36,9 +36,12 @@ public sealed class ComunicacionesCitasTests
         {
             var admin = Administrador.Crear("comunicaciones", "hash-prueba", Reloj.Ahora.UtcDateTime);
             db.Add(admin); await db.SaveChangesAsync();
-            var reserva = await Agenda.SolicitarAsync(new(Guid.NewGuid(), new(2026,10,12), new(10,0), "612345678", "Ana", null, "ip", "ana@example.test", canal,apellido ?? "Prueba",sexo ?? PeluqueriaLucia.Domain.Comun.Sexo.Otro), default);
+            // El canal sale del correo: con él, por correo; sin él, por WhatsApp
+            var reserva = await Agenda.SolicitarAsync(new(Guid.NewGuid(), new(2026,10,12), new(10,0), "612345678", "Ana", null, "ip",
+                canal == CanalConfirmacion.Correo ? "ana@example.test" : null, apellido ?? "Prueba", sexo ?? PeluqueriaLucia.Domain.Comun.Sexo.Otro), default);
             Assert.True(reserva.Exito, reserva.Error?.Mensaje);
-            var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == reserva.Valor);
+            var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == reserva.Valor!.Id);
+            Assert.Equal(canal, r.Canal);
             Assert.True((await Agenda.GestionarAsync(new(r.Id, Convert.ToBase64String(r.Version), EstadoCita.Confirmada, 30, true, null, admin.Id), default)).Exito);
             var m = await db.MensajesCitas.AsNoTracking().SingleAsync();
             return (r.Id, Protector.Leer(m.TokenProtegido!, "confirmacion-cita")!);
@@ -110,9 +113,9 @@ public sealed class ComunicacionesCitasTests
         await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
         var (_, token1) = await c.ProponerAsync(CanalConfirmacion.Correo);
         var admin = await db.Administradores.AsNoTracking().SingleAsync();
-        var solicitud = await c.Agenda.SolicitarAsync(new(Guid.NewGuid(),new(2026,10,12),new(10,30),"612345678","Otro apodo",null,"otra-ip","ana@example.test",CanalConfirmacion.WhatsApp,"Prueba",PeluqueriaLucia.Domain.Comun.Sexo.Otro),default);
+        var solicitud = await c.Agenda.SolicitarAsync(new(Guid.NewGuid(),new(2026,10,12),new(10,30),"612345678","Otro apodo",null,"otra-ip","ana@example.test","Prueba",PeluqueriaLucia.Domain.Comun.Sexo.Otro),default);
         Assert.True(solicitud.Exito,solicitud.Error?.Mensaje);
-        var segunda = await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor);
+        var segunda = await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor!.Id);
         Assert.True((await c.Agenda.GestionarAsync(new(segunda.Id,Convert.ToBase64String(segunda.Version),EstadoCita.Confirmada,30,true,null,admin.Id),default)).Exito);
         var m = await db.MensajesCitas.AsNoTracking().SingleAsync(x=>x.ReservaId==segunda.Id);
         var token2 = c.Protector.Leer(m.TokenProtegido!,"confirmacion-cita")!;
@@ -226,13 +229,17 @@ public sealed class ComunicacionesCitasTests
         var nuevo = Assert.Single(c.Correo.Enviados); Assert.Contains("45 minutos", nuevo.Texto); Assert.DoesNotContain(token, nuevo.Texto);
     }
     [Fact]
-    public async Task Aplicacion_exige_correo_y_canal_incluso_sin_formulario_web()
+    public async Task Aplicacion_exige_movil_y_un_correo_valido_solo_si_se_escribe()
     {
         await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
-        var d = new SolicitarCita(Guid.NewGuid(), new(2026,10,12), new(10,0), "612345678", "Ana", null, "ip", "", CanalConfirmacion.WhatsApp);
-        Assert.False((await c.Agenda.SolicitarAsync(d, default)).Exito);
-        Assert.False((await c.Agenda.SolicitarAsync(d with { Correo = "ana@example.test", Canal = (CanalConfirmacion)99 }, default)).Exito);
+        var d = new SolicitarCita(Guid.NewGuid(), new(2026,10,12), new(10,0), "612345678", "Ana", null, "ip", "ana@", "Prueba", PeluqueriaLucia.Domain.Comun.Sexo.Mujer);
+        Assert.Equal("Correo", (await c.Agenda.SolicitarAsync(d, default)).Error?.Campo);
+        Assert.Equal("Telefono", (await c.Agenda.SolicitarAsync(d with { Telefono = "985 111 222", Correo = null }, default)).Error?.Campo);
         Assert.Empty(await db.ReservasCitas.ToListAsync());
+        // Sin correo vale: los avisos irán por WhatsApp al móvil
+        Assert.True((await c.Agenda.SolicitarAsync(d with { Correo = "  " }, default)).Exito);
+        var r = await db.ReservasCitas.AsNoTracking().SingleAsync();
+        Assert.Equal(("", CanalConfirmacion.WhatsApp), (r.Correo, r.Canal));
     }
     [Fact]
     public async Task Sin_envio_automatico_el_correo_espera_y_se_envia_a_mano_con_el_texto_retocado()
@@ -266,8 +273,8 @@ public sealed class ComunicacionesCitasTests
         var retocado = Assert.Single(await c.Comunicaciones.ListarAsync(default));
         Assert.Contains("Aquí tienes tu propuesta", Uri.UnescapeDataString(retocado.WhatsApp!.Query)); Assert.Contains(token, Uri.UnescapeDataString(retocado.WhatsApp.Query));
 
-        var segunda = await c.Agenda.SolicitarAsync(new(Guid.NewGuid(), new(2026,10,12), new(11,0), "623456789", "Eva", null, "ip-2", "eva@example.test", CanalConfirmacion.Correo, "Prueba", PeluqueriaLucia.Domain.Comun.Sexo.Otro), default);
-        var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == segunda.Valor);
+        var segunda = await c.Agenda.SolicitarAsync(new(Guid.NewGuid(), new(2026,10,12), new(11,0), "623456789", "Eva", null, "ip-2", "eva@example.test", "Prueba", PeluqueriaLucia.Domain.Comun.Sexo.Otro), default);
+        var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == segunda.Valor!.Id);
         var admin = await db.Administradores.AsNoTracking().SingleAsync();
         Assert.True((await c.Agenda.GestionarAsync(new(r.Id, Convert.ToBase64String(r.Version), EstadoCita.Confirmada, 30, true, null, admin.Id), default)).Exito);
         var correoId = (await db.MensajesCitas.AsNoTracking().SingleAsync(x => x.ReservaId == r.Id)).Id;
@@ -277,5 +284,70 @@ public sealed class ComunicacionesCitasTests
         c.Correo.Resultado = ResultadoEnvio.Aceptado;
         Assert.True((await c.Comunicaciones.EnviarCorreoAsync(correoId, null, default)).Exito);
         Assert.Equal(EstadoNotificacion.AceptadoServidor, (await db.MensajesCitas.AsNoTracking().SingleAsync(x => x.Id == correoId)).Estado);
+    }
+
+    [Theory]
+    [InlineData(CanalConfirmacion.Correo)]
+    [InlineData(CanalConfirmacion.WhatsApp)]
+    public async Task Aceptar_prepara_el_aviso_de_cita_confirmada_por_correo_o_por_whatsapp(CanalConfirmacion canal)
+    {
+        await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
+        var (_, token) = await c.ProponerAsync(canal);
+        var destino = canal == CanalConfirmacion.Correo ? "ana@example.test" : "+34612345678";
+        var propuesta = await c.Comunicaciones.ConsultarPropuestaAsync(token, default);
+        Assert.Equal((canal, destino), (propuesta!.Aviso, propuesta.Destino));
+        Assert.True((await c.Comunicaciones.AceptarAsync(token, default)).Exito);
+        var aviso = await db.MensajesCitas.AsNoTracking().SingleAsync(x => x.TokenProtegido == null);
+        Assert.Equal((canal, destino, EstadoNotificacion.Pendiente), (aviso.Canal, aviso.Destinatario, aviso.Estado));
+        Assert.Contains("queda confirmada", aviso.Texto);
+    }
+    [Fact]
+    public async Task Sin_correo_en_la_cita_avisa_al_correo_de_su_ficha_sin_ensenarlo()
+    {
+        await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
+        var ficha = PeluqueriaLucia.Domain.Clientes.Cliente.Crear("Ana", "Prueba", "ficha@example.test", "612345678", PeluqueriaLucia.Domain.Comun.Sexo.Mujer, DateTime.UtcNow);
+        db.Add(ficha); await db.SaveChangesAsync();
+        var (_, token) = await c.ProponerAsync(CanalConfirmacion.WhatsApp);
+        var propuesta = await c.Comunicaciones.ConsultarPropuestaAsync(token, default);
+        Assert.Equal((CanalConfirmacion.Correo, (string?)null), (propuesta!.Aviso, propuesta.Destino));
+        Assert.True((await c.Comunicaciones.AceptarAsync(token, default)).Exito);
+        var aviso = await db.MensajesCitas.AsNoTracking().SingleAsync(x => x.TokenProtegido == null);
+        Assert.Equal((CanalConfirmacion.Correo, "ficha@example.test"), (aviso.Canal, aviso.Destinatario));
+        Assert.Equal(ficha.Id, (await db.ReservasCitas.AsNoTracking().SingleAsync()).ClienteId);
+    }
+    [Fact]
+    public async Task Correo_rechazado_prepara_el_mismo_aviso_por_whatsapp_y_si_luego_sale_se_retira()
+    {
+        await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
+        var (_, token) = await c.ProponerAsync(CanalConfirmacion.Correo);
+        c.Correo.Resultado = ResultadoEnvio.Rechazado;
+        await c.Comunicaciones.ProcesarColaAsync(default); await c.Comunicaciones.ProcesarColaAsync(default);
+        var correo = await db.MensajesCitas.AsNoTracking().SingleAsync(x => x.Canal == CanalConfirmacion.Correo);
+        Assert.Equal(EstadoNotificacion.Error, correo.Estado);
+        var respaldo = await db.MensajesCitas.AsNoTracking().SingleAsync(x => x.Canal == CanalConfirmacion.WhatsApp);
+        Assert.Equal((EstadoNotificacion.Pendiente, "+34612345678", correo.Texto, correo.TokenProtegido), (respaldo.Estado, respaldo.Destinatario, respaldo.Texto, respaldo.TokenProtegido));
+        Assert.Contains(token, Uri.UnescapeDataString(Assert.Single(await c.Comunicaciones.ListarAsync(default), x => x.Id == respaldo.Id).WhatsApp!.Query));
+        // Si el correo se reintenta y sale, el WhatsApp ya no hace falta: el cliente no recibe el aviso dos veces
+        Assert.True((await c.Comunicaciones.ReintentarCorreoAsync(correo.Id, default)).Exito);
+        c.Correo.Resultado = ResultadoEnvio.Aceptado; await c.Comunicaciones.ProcesarColaAsync(default);
+        Assert.Equal(EstadoNotificacion.Obsoleto, (await db.MensajesCitas.AsNoTracking().SingleAsync(x => x.Id == respaldo.Id)).Estado);
+    }
+    [Fact]
+    public async Task Reconocer_en_la_web_exige_el_movil_y_los_apellidos_o_el_correo_de_una_sola_ficha()
+    {
+        await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
+        db.Add(PeluqueriaLucia.Domain.Clientes.Cliente.Crear("Ana", "García López", "ana@example.test", "612345678", PeluqueriaLucia.Domain.Comun.Sexo.Mujer, DateTime.UtcNow));
+        await db.SaveChangesAsync();
+        var clientes = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj);
+        Assert.True(await clientes.ReconocerAsync("+34 612 345 678", null, "garcia  lópez", default));
+        Assert.True(await clientes.ReconocerAsync("612345678", "ANA@example.test", null, default));
+        Assert.False(await clientes.ReconocerAsync("612345678", null, null, default));
+        Assert.False(await clientes.ReconocerAsync("612345678", "otra@example.test", "Pérez", default));
+        Assert.False(await clientes.ReconocerAsync("623456789", "ana@example.test", "García López", default));
+        Assert.False(await clientes.ReconocerAsync("985111222", null, "García López", default));
+        // Dos fichas con el mismo móvil y apellidos: es dudoso, y se responde igual que si no hubiera ninguna
+        db.Add(PeluqueriaLucia.Domain.Clientes.Cliente.Crear("Eva", "García López", null, "612345678", PeluqueriaLucia.Domain.Comun.Sexo.Mujer, DateTime.UtcNow));
+        await db.SaveChangesAsync();
+        Assert.False(await clientes.ReconocerAsync("612345678", null, "García López", default));
     }
 }

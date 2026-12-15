@@ -1,0 +1,134 @@
+@using PeluqueriaLucia.Domain.Catalogo
+@model BonoEdicionModelo
+@{
+    var nuevo = Model.Id is null;
+    ViewData["Title"] = nuevo ? "Nuevo bono" : "Editar bono";
+    var f = Model.Formulario;
+    // Las filas elegidas y una vacía para añadir otro servicio (con JavaScript se añaden más)
+    var filas = f.Componentes.Where(c => c.ServicioId is > 0).Append(new ComponenteFormulario()).ToList();
+    var vacia = new ComponenteFormulario();
+    var elegidos = f.Componentes.Where(c => c.ServicioId is > 0).Sum(c => Math.Max(0, c.Cantidad ?? 1));
+    var cuantos = f.Servicios is > 0 ? f.Servicios.Value : elegidos;
+    var sugerido = f.Componentes.Sum(c => (Model.Servicios.FirstOrDefault(s => s.Id == c.ServicioId)?.Precio ?? 0) * Math.Max(0, c.Cantidad ?? 1));
+}
+
+<div class="form-pagina">
+    <a class="back-link" asp-controller="Catalogo" asp-action="Index"><icono nombre="anterior" tamano="20" /> Catálogo</a>
+    <header class="page-head">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p class="subtitle">Un paquete de servicios para un cliente: se cobra una vez y se va gastando en sus visitas.</p>
+            @if (!Model.Activo)
+            {
+                <p class="subtitle"><span class="pill tint-gray"><icono nombre="archivar" tamano="13" /> Archivado</span></p>
+            }
+        </div>
+    </header>
+
+    <form class="form" method="post" asp-action="@(nuevo ? "Nuevo" : "Editar")" asp-route-id="@Model.Id" novalidate data-bono-editor>
+        <div asp-validation-summary="All"></div>
+
+        <div class="fields">
+            <div class="field">
+                <label for="Nombre">Nombre</label>
+                <input class="input" id="Nombre" name="Nombre" value="@f.Nombre" maxlength="@Servicio.LongitudNombre" autocomplete="off" required autofocus="@nuevo"
+                       placeholder="Por ejemplo, Bono 5 cortes" />
+            </div>
+
+            <fieldset class="field">
+                <legend class="field-label">Para</legend>
+                <div class="segmented segmented-lg segmented-block">
+                    @foreach (var sexo in new[] { Sexo.Mujer, Sexo.Hombre, Sexo.Otro })
+                    {
+                        <label><input type="radio" name="Sexo" value="@sexo" checked="@(f.Sexo == sexo)" /> @Formato.Texto(sexo)</label>
+                    }
+                </div>
+            </fieldset>
+
+            <div class="field">
+                <label for="Servicios">Número de servicios</label>
+                <input class="input num bono-total" type="number" id="Servicios" name="Servicios" value="@f.Servicios" min="1" max="@Servicio.MaximoServiciosBono"
+                       inputmode="numeric" placeholder="Los que elijas" data-bono-total />
+                <p class="field-hint">Vacío, se cuentan los que elijas abajo. Si pones más, salen como huecos para elegirlos después: hasta llenarlos no se puede dar.</p>
+            </div>
+        </div>
+
+        <section class="section bono-editor" aria-labelledby="bono-servicios-titulo">
+            <div class="section-head">
+                <h2 id="bono-servicios-titulo">Servicios del bono</h2>
+                <span class="@(cuantos > 0 && elegidos != cuantos ? "texto-aviso" : "")" data-bono-resumen aria-live="polite">@(cuantos == 0 ? "Aún sin servicios" : elegidos < cuantos ? $"{elegidos} de {cuantos} elegidos · faltan {cuantos - elegidos}" : elegidos > cuantos ? $"{elegidos} elegidos: sobran {elegidos - cuantos}" : FormatoBonos.Servicios(cuantos))</span>
+            </div>
+            <div class="bono-huecos" data-bono-huecos aria-hidden="true">
+                @for (var i = 0; i < Math.Min(Math.Max(cuantos, elegidos), Servicio.MaximoServiciosBono); i++)
+                {
+                    <span class="@(i < elegidos ? (i < cuantos ? "lleno" : "sobra") : "")"></span>
+                }
+            </div>
+            <div class="list bono-componentes" data-bono-componentes>
+                @for (var i = 0; i < filas.Count; i++)
+                {
+                    var c = filas[i];
+                    <div class="row bono-componente" data-bono-componente>
+                    <select class="input" name="Componentes[@i].ServicioId" aria-label="Servicio del bono" data-bono-servicio>
+                        <option value="">Elige un servicio</option>
+                        @foreach (var s in Model.Servicios)
+                        {
+                            <option value="@s.Id" selected="@(s.Id == c.ServicioId)" data-precio="@Formato.ImporteJs(s.Precio)">@s.Nombre · @(s.Precio > 0 ? Formato.Euros(s.Precio) : "precio por definir")@(s.Activo ? "" : " · archivado")</option>
+                        }
+                    </select>
+                    <span class="bono-cantidad">
+                        <input class="input num" type="number" name="Componentes[@i].Cantidad" value="@(c.Cantidad ?? 1)" min="1" max="@Servicio.MaximoServiciosBono"
+                               inputmode="numeric" aria-label="Veces que lo incluye" data-bono-cantidad />
+                        <span aria-hidden="true">veces</span>
+                    </span>
+                    <button type="button" class="btn btn-gray btn-icono" aria-label="Quitar este servicio" title="Quitar" data-bono-quitar><icono nombre="cerrar" tamano="15" /></button>
+                </div>
+                }
+            </div>
+            <template data-bono-plantilla>
+                <div class="row bono-componente" data-bono-componente>
+                    <select class="input" name="Componentes[nueva].ServicioId" aria-label="Servicio del bono" data-bono-servicio>
+                        <option value="">Elige un servicio</option>
+                        @foreach (var s in Model.Servicios)
+                        {
+                            <option value="@s.Id" selected="@(s.Id == vacia.ServicioId)" data-precio="@Formato.ImporteJs(s.Precio)">@s.Nombre · @(s.Precio > 0 ? Formato.Euros(s.Precio) : "precio por definir")@(s.Activo ? "" : " · archivado")</option>
+                        }
+                    </select>
+                    <span class="bono-cantidad">
+                        <input class="input num" type="number" name="Componentes[nueva].Cantidad" value="@(vacia.Cantidad ?? 1)" min="1" max="@Servicio.MaximoServiciosBono"
+                               inputmode="numeric" aria-label="Veces que lo incluye" data-bono-cantidad />
+                        <span aria-hidden="true">veces</span>
+                    </span>
+                    <button type="button" class="btn btn-gray btn-icono" aria-label="Quitar este servicio" title="Quitar" data-bono-quitar><icono nombre="cerrar" tamano="15" /></button>
+                </div>
+            </template>
+            <button type="button" class="btn btn-gray btn-sm" hidden data-bono-anadir><icono nombre="mas" tamano="16" /> Añadir otro servicio</button>
+
+            <div class="list bono-sugerido">
+                <div class="row row-kv">
+                    <span class="row-main">
+                        <span class="row-title">Precio sugerido</span>
+                        <span class="row-sub">Lo que costarían sus servicios por separado. Al darlo a un cliente puedes cambiarlo.</span>
+                    </span>
+                    <strong class="row-amount num" data-bono-precio>@Formato.Euros(sugerido)</strong>
+                </div>
+            </div>
+        </section>
+
+        <div class="acciones acciones-form">
+            <button class="btn btn-primary btn-lg">@(nuevo ? "Crear el bono" : "Guardar cambios")</button>
+        </div>
+    </form>
+
+    @if (!nuevo)
+    {
+        <form class="form zona-peligro" method="post" asp-action="Eliminar" asp-route-id="@Model.Id"
+              data-confirmar="Si «@f.Nombre» ya se ha dado a algún cliente, se archivará en lugar de borrarse: esos clientes lo conservan.">
+            <button class="btn btn-gray btn-destructive"><icono nombre="papelera" tamano="17" /> Eliminar bono</button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/bonos.js" asp-append-version="true"></script>
+}

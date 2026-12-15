@@ -41,9 +41,23 @@ public sealed class ClienteFormulario
 /// <param name="VolverAVisita">El alta se abrió desde «Nueva visita»: al guardar se vuelve allí con el cliente elegido.</param>
 public sealed record ClienteEdicionModelo(int? Id, ClienteFormulario Formulario, bool VolverAVisita = false);
 
-public sealed record ClientesIndiceModelo(Pagina<Cliente> Pagina, string? Texto, Sexo? Sexo);
+/// <param name="ConBono">Solo los clientes con servicios por gastar en un bono.</param>
+/// <param name="BonosQuedan">Servicios por gastar en sus bonos, por cliente (solo los que tienen alguno).</param>
+public sealed record ClientesIndiceModelo(Pagina<Cliente> Pagina, string? Texto, Sexo? Sexo, bool ConBono = false,
+    IReadOnlyDictionary<int, int>? BonosQuedan = null)
+{
+    public int Quedan(int clienteId) => BonosQuedan?.GetValueOrDefault(clienteId) ?? 0;
+}
 
-public sealed record ClienteDetalleModelo(Cliente Cliente, ResumenVisitas Resumen, Pagina<Visita> Visitas, DateOnly Hoy, bool TieneCitas = false);
+/// <param name="Galeria">Su histórico de trabajos con fotos, lo más reciente primero.</param>
+/// <param name="Bonos">Sus bonos, primero los que tienen servicios por gastar.</param>
+/// <param name="BonosParaDar">Bonos del catálogo completos y activos, para darle uno.</param>
+public sealed record ClienteDetalleModelo(Cliente Cliente, ResumenVisitas Resumen, Pagina<Visita> Visitas, DateOnly Hoy, bool TieneCitas = false,
+    IReadOnlyList<Domain.Galeria.TrabajoGaleria>? Galeria = null, IReadOnlyList<Application.Bonos.ResumenBono>? Bonos = null,
+    IReadOnlyList<Domain.Catalogo.Servicio>? BonosParaDar = null)
+{
+    public int QuedanEnBonos => Bonos?.Sum(b => b.Quedan) ?? 0;
+}
 
 /// <summary>Sugerencia del buscador de clientes (JSON). Canal: preferencia de aviso (0 correo, 1 WhatsApp, null sin preferencia).</summary>
 public sealed record ClienteSugerencia(int Id, string Nombre, string? Detalle, string Iniciales, int Sexo, int? Canal = null, bool ConCorreo = false, bool ConTelefono = false);

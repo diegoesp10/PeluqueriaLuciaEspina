@@ -28,7 +28,6 @@ internal sealed class ServicioConfiguracion : IEntityTypeConfiguration<Servicio>
 {
     public void Configure(EntityTypeBuilder<Servicio> builder)
     {
-        builder.ToTable("ServiciosGenericos");
         builder.Property(s => s.Nombre).IsRequired().HasMaxLength(Servicio.LongitudNombre);
         builder.Property(s => s.Precio).HasColumnType("decimal(18,2)");
           builder.Property(s => s.DescripcionPublica).HasMaxLength(Servicio.LongitudDescripcion);
@@ -38,6 +37,21 @@ internal sealed class ServicioConfiguracion : IEntityTypeConfiguration<Servicio>
 
         // La migración que añade la columna rellena las filas existentes con 1 (activo)
         builder.Property(s => s.Activo).HasColumnName("Activo");
+
+        // Bonos: un bono nunca se publica en la web, y el número de sus servicios solo lo tienen los bonos
+        builder.ToTable("ServiciosGenericos", t =>
+        {
+            t.HasCheckConstraint("CK_ServiciosGenericos_BonoSinPublicar", "[EsBono] = 0 OR [Publicado] = 0");
+            t.HasCheckConstraint("CK_ServiciosGenericos_ServiciosBono",
+                $"([EsBono] = 0 AND [ServiciosBono] IS NULL) OR ([EsBono] = 1 AND [ServiciosBono] BETWEEN 1 AND {Servicio.MaximoServiciosBono})");
+        });
+        builder.Property(s => s.EsBono).HasDefaultValue(false);
+        builder.HasMany(s => s.Componentes).WithOne().HasForeignKey(c => c.BonoId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(s => s.Componentes).HasField("_componentes").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Ignore(s => s.ServiciosElegidos);
+        builder.Ignore(s => s.ServiciosPorElegir);
+        builder.Ignore(s => s.BonoCompleto);
+        builder.Ignore(s => s.PrecioSugerido);
     }
 }
 
@@ -91,7 +105,6 @@ internal sealed class LineaVisitaConfiguracion : IEntityTypeConfiguration<LineaV
 {
     public void Configure(EntityTypeBuilder<LineaVisita> builder)
     {
-        builder.ToTable("ServiciosGenericosRealizados");
         builder.Property(l => l.VisitaId).HasColumnName("ServicioClienteId");
         builder.Property(l => l.ServicioId).HasColumnName("ServicioGenericoId");
         builder.Property(l => l.Nombre).HasColumnName("NombreAplicado").IsRequired().HasMaxLength(Servicio.LongitudNombre);
@@ -101,6 +114,15 @@ internal sealed class LineaVisitaConfiguracion : IEntityTypeConfiguration<LineaV
         builder.HasOne<Servicio>()
             .WithMany()
             .HasForeignKey(l => l.ServicioId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Ignore(l => l.ConBono);
+
+        // Pagado con un bono: a 0,00 €. Un bono gastado no se borra mientras tenga servicios pagados con él
+        builder.ToTable("ServiciosGenericosRealizados", t => t.HasCheckConstraint(
+            "CK_ServiciosGenericosRealizados_ConBonoGratis", "[BonoClienteId] IS NULL OR [PrecioAplicado] = 0"));
+        builder.HasOne<PeluqueriaLucia.Domain.Bonos.BonoCliente>()
+            .WithMany()
+            .HasForeignKey(l => l.BonoClienteId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -54,8 +54,13 @@ public sealed record DatosPremio(TipoPremio Tipo, int Id, string Nombre, string?
         new(TipoPremio.ProductoSorteo, producto.Id, producto.Nombre, producto.NombreEn, producto.Descripcion, producto.DescripcionEn);
 }
 
-/// <summary>Lo que escribe el salón de un sorteo: título y descripción, en español y en inglés, y cuándo se sortea.</summary>
-public sealed record DatosSorteo(string? Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool? DosCifras = null);
+/// <summary>
+/// Lo que escribe el salón de un sorteo: título, descripción y cómo participar, en español y en inglés, y cuándo se sortea.
+/// </summary>
+/// <param name="DosCifras">Numeración de las papeletas; null la deja como está.</param>
+/// <param name="ComoParticipar">Los pasos para participar que enseña la web; null si no se explican.</param>
+public sealed record DatosSorteo(string? Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool? DosCifras = null,
+    string? ComoParticipar = null, string? ComoParticiparEn = null);
 
 /// <summary>Un número que se mete a mano en el sorteo (por ejemplo, de unas papeletas), con el nombre de quien lo tiene si se sabe.</summary>
 public sealed record NumeroSorteo(int Numero, string? Nombre = null);
@@ -75,6 +80,7 @@ public sealed class Sorteo
 {
     public const int LongitudTitulo = 120;
     public const int LongitudDescripcion = 1000;
+    public const int LongitudComoParticipar = 2000;
     public const int LongitudMotivo = 300;
     public const int MaximoParticipantes = 5000;
     public const int MaximoPremios = 20;
@@ -103,6 +109,11 @@ public sealed class Sorteo
     public string? Descripcion { get; private set; }
 
     public string? DescripcionEn { get; private set; }
+
+    /// <summary>Cómo se participa (dónde se compran las papeletas, cuánto cuestan…), tal como lo escribe el salón; null si no se explica.</summary>
+    public string? ComoParticipar { get; private set; }
+
+    public string? ComoParticiparEn { get; private set; }
 
     /// <summary>Cuándo se sortea (hora local del salón).</summary>
     public DateTime FechaSorteo { get; private set; }
@@ -175,6 +186,8 @@ public sealed class Sorteo
     public string TituloEnIdioma(bool ingles) => ingles && TituloEn is { Length: > 0 } ? TituloEn : Titulo;
 
     public string? DescripcionEnIdioma(bool ingles) => ingles && DescripcionEn is { Length: > 0 } ? DescripcionEn : Descripcion;
+
+    public string? ComoParticiparEnIdioma(bool ingles) => ingles && ComoParticiparEn is { Length: > 0 } ? ComoParticiparEn : ComoParticipar;
 
     /// <summary>«Tinte ecológico, 2 × Champú y Cena para dos»; vacío si aún no tiene premios.</summary>
     public string PremiosEnTexto(bool ingles = false) => PremioSorteo.Unir(Premios.Select(p => p.TextoEnIdioma(ingles)), ingles);
@@ -585,6 +598,14 @@ public sealed class Sorteo
             throw new ReglaDeNegocioException($"La descripción admite hasta {LongitudDescripcion} caracteres.", "Descripcion");
         if (descripcion is not null && descripcionEn is null)
             throw new ReglaDeNegocioException("Escribe también la descripción en inglés.", "DescripcionEn");
+        var comoParticipar = TextoConParrafos(datos.ComoParticipar);
+        var comoParticiparEn = TextoConParrafos(datos.ComoParticiparEn);
+        if (comoParticipar?.Length > LongitudComoParticipar)
+            throw new ReglaDeNegocioException($"«Cómo participar» admite hasta {LongitudComoParticipar} caracteres.", "ComoParticipar");
+        if (comoParticiparEn?.Length > LongitudComoParticipar)
+            throw new ReglaDeNegocioException($"«Cómo participar» en inglés admite hasta {LongitudComoParticipar} caracteres.", "ComoParticiparEn");
+        if (comoParticipar is not null && comoParticiparEn is null)
+            throw new ReglaDeNegocioException("Escribe también cómo participar en inglés.", "ComoParticiparEn");
         if (datos.FechaSorteo.Year < 2000)
             throw new ReglaDeNegocioException("Indica cuándo se sortea.", "FechaSorteo");
 
@@ -603,9 +624,17 @@ public sealed class Sorteo
         TituloEn = tituloEn;
         Descripcion = descripcion;
         DescripcionEn = descripcionEn;
+        ComoParticipar = comoParticipar;
+        ComoParticiparEn = comoParticiparEn;
         FechaSorteo = datos.FechaSorteo.AddSeconds(-datos.FechaSorteo.Second).AddMilliseconds(-datos.FechaSorteo.Millisecond);
         ActualizadoEn = ahora;
     }
+
+    /// <summary>
+    /// Texto de varios párrafos: los saltos de línea del formulario («\r\n») cuentan como uno, igual que en el contador del
+    /// navegador, y se guardan así.
+    /// </summary>
+    private static string? TextoConParrafos(string? valor) => Texto.Opcional(valor)?.ReplaceLineEndings("\n");
 }
 
 /// <summary>

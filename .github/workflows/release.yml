@@ -1,0 +1,122 @@
+# Releases de GitHub: cada versión que llega a producción queda publicada como vX.Y.Z, con sus notas y su paquete.
+#
+# - La versión es <Version> de Directory.Build.props y las notas, su sección en CHANGELOG.md
+#   (.github/scripts/notas-de-version.sh lee las dos cosas).
+# - En cada pull request a main, «Comprobar versión y notas» dice si al fusionarla saldrá una release nueva y enseña
+#   sus notas en el resumen del job. Falla si la versión no tiene notas en el CHANGELOG.
+# - Al fusionar en main, «Pruebas y despliegue en Azure» publica la web. Solo si termina bien (la web responde en /salud
+#   con todas las migraciones), este workflow crea la release vX.Y.Z en ese mismo commit, con las notas y el paquete
+#   publicado (Linux x64, el mismo que se sube a Azure). Así una release es siempre una versión que está en producción.
+# - Si vX.Y.Z ya existe, no hace nada: para publicar cambios nuevos se sube la versión y se anotan en el CHANGELOG.
+# - Lanzado a mano (Run workflow) sobre main, crea la release de la versión de main si aún no existe; sirve para
+#   reintentarla si la automática falló después de un despliegue correcto.
+name: Release
+
+on:
+  workflow_run:
+    # Solo sus ejecuciones sobre main: las de las pull requests (rama develop) no despiertan este workflow
+    workflows: ["Pruebas y despliegue en Azure"]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  comprobar:
+    name: Comprobar versión y notas
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Versión y notas del CHANGELOG
+        id: notas
+        run: bash .github/scripts/notas-de-version.sh notas.md
+      - name: ¿Saldrá una release nueva?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.notas.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::La versión $VERSION ya está publicada: al fusionar esta PR no se crea ninguna release. Para publicar sus cambios, sube <Version> en Directory.Build.props y pasa lo de «Sin publicar» del CHANGELOG a esa versión."
+            titulo="Sin release nueva: v$VERSION ya está publicada"
+          else
+            echo "::notice::Al fusionar esta PR, cuando se publique en Azure, se creará la release v$VERSION."
+            titulo="Al fusionar se publicará la release v$VERSION"
+          fi
+          { echo "### $titulo"; echo; cat notas.md; } >> "$GITHUB_STEP_SUMMARY"
+
+  publicar:
+    name: Publicar la release
+    # Tras un despliegue correcto de main (por push o lanzado a mano), o a mano sobre main
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Dos despliegues seguidos no crean la misma release a la vez
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # El commit que se ha desplegado (o, a mano, el de main)
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+      - name: Versión y notas del CHANGELOG
+        id: notas
+        run: bash .github/scripts/notas-de-version.sh notas.md
+      - name: ¿Ya está publicada?
+        id: existe
+        env:
+          VERSION: ${{ steps.notas.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::La release v$VERSION ya existe: no se crea otra. Para publicar cambios nuevos, sube <Version> en Directory.Build.props y anótalos en el CHANGELOG."
+            echo "nueva=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "nueva=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-dotnet@v6
+        if: steps.existe.outputs.nueva == 'true'
+        with:
+          dotnet-version: 10.0.x
+      - name: Paquetes NuGet en caché
+        if: steps.existe.outputs.nueva == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Paquete de la versión (el mismo que se publica en Azure)
+        if: steps.existe.outputs.nueva == 'true'
+        env:
+          VERSION: ${{ steps.notas.outputs.version }}
+        run: |
+          dotnet publish src/PeluqueriaLucia.Web -c Release -r linux-x64 --self-contained false -o publicacion
+          # La configuración fiscal y el destinatario solo se cargan en el entorno de ejecución.
+          python3 .github/scripts/verificar-publicacion.py publicacion
+          (cd publicacion && zip -qr "../PeluqueriaLucia-$VERSION-linux-x64.zip" .)
+      - name: Crear la release
+        if: steps.existe.outputs.nueva == 'true'
+        env:
+          VERSION: ${{ steps.notas.outputs.version }}
+        run: |
+          { cat notas.md; echo; echo "---"; echo "Commit: \`$COMMIT\`"; } > cuerpo.md
+          gh release create "v$VERSION" "PeluqueriaLucia-$VERSION-linux-x64.zip" \
+            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --title "Peluquería Lucía $VERSION" --notes-file cuerpo.md --latest
+          echo "### Release v$VERSION publicada" >> "$GITHUB_STEP_SUMMARY"

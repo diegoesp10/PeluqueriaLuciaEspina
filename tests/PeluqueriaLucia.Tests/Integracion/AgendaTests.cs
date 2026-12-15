@@ -12,7 +12,7 @@ public sealed class AgendaTests
     private static AgendaService Crear(PeluqueriaDbContext db, TimeProvider reloj) => new(new RepositorioAgenda(db),
         new PeluqueriaLucia.Infrastructure.Seguridad.ProtectorSecretos(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()), reloj);
     private static readonly DateOnly Dia=new(2026,10,12);
-    private static SolicitarCita Datos(TimeOnly hora,string telefono="612345678", Guid? solicitud=null) => new(solicitud??Guid.NewGuid(),Dia,hora,telefono,"Ana prueba",null,"ip-prueba","ana@example.test",CanalConfirmacion.Correo,"Prueba",PeluqueriaLucia.Domain.Comun.Sexo.Otro);
+    private static SolicitarCita Datos(TimeOnly hora,string telefono="612345678", Guid? solicitud=null) => new(solicitud??Guid.NewGuid(),Dia,hora,telefono,"Ana prueba",null,"ip-prueba","ana@example.test","Prueba",PeluqueriaLucia.Domain.Comun.Sexo.Otro);
 
     [Theory]
     [InlineData("612 345 678","+34612345678")]
@@ -51,7 +51,7 @@ public sealed class AgendaTests
         var admin=Administrador.Crear("prueba","hash-prueba",reloj.Ahora.UtcDateTime); db.Administradores.Add(admin); await db.SaveChangesAsync();
         var primera=await agenda.SolicitarAsync(Datos(new(10,0)),default); Assert.True(primera.Exito);
         var segunda=await agenda.SolicitarAsync(Datos(new(10,30),"623456789"),default); Assert.True(segunda.Exito);
-        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==primera.Valor);
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==primera.Valor!.Id);
         var version=Convert.ToBase64String(r.Version);
         Assert.False((await agenda.GestionarAsync(new(r.Id,version,EstadoCita.Confirmada,30,false,null,admin.Id),default)).Exito);
         Assert.False((await agenda.GestionarAsync(new(r.Id,version,EstadoCita.Confirmada,60,true,null,admin.Id),default)).Exito);
@@ -67,7 +67,7 @@ public sealed class AgendaTests
         await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto();
         var reloj=new Reloj(); var agenda=Crear(db,reloj); var datos=Datos(new(10,0));
         var a=await agenda.SolicitarAsync(datos,default); var b=await agenda.SolicitarAsync(datos,default);
-        Assert.True(a.Exito); Assert.Equal(a.Valor,b.Valor); Assert.Equal(1,await db.ReservasCitas.CountAsync());
+        Assert.True(a.Exito); Assert.Equal(a.Valor!.Id,b.Valor!.Id); Assert.Equal(1,await db.ReservasCitas.CountAsync());
         Assert.DoesNotContain(new TimeOnly(10,0),(await agenda.DisponibilidadAsync(Dia,null,default)).Horas);
         reloj.Ahora=reloj.Ahora.AddHours(25);
         Assert.Contains(new TimeOnly(10,0),(await agenda.DisponibilidadAsync(Dia,null,default)).Horas);
@@ -84,7 +84,7 @@ public sealed class AgendaTests
         Assert.Contains(new TimeOnly(10,20),disponibilidad.Horas); Assert.DoesNotContain(new TimeOnly(10,15),disponibilidad.Horas);
         var admin=Administrador.Crear("intervalos","hash-prueba",reloj.Ahora.UtcDateTime);db.Add(admin);await db.SaveChangesAsync();
         var solicitud=await agenda.SolicitarAsync(Datos(new(10,0)),default);Assert.True(solicitud.Exito);
-        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor);
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor!.Id);
         Assert.True((await agenda.GestionarAsync(new(r.Id,Convert.ToBase64String(r.Version),EstadoCita.Confirmada,60,true,null,admin.Id),default)).Exito);
         disponibilidad=await agenda.DisponibilidadAsync(Dia,null,default);
         foreach(var hora in new[]{new TimeOnly(10,0),new(10,20),new(10,40)}){Assert.DoesNotContain(hora,disponibilidad.Horas);Assert.Contains(hora,disponibilidad.Ocupadas!);}
@@ -99,7 +99,7 @@ public sealed class AgendaTests
         var tramo=await db.TramosAgenda.SingleAsync(x=>x.Dia==DayOfWeek.Monday && x.Desde==new TimeOnly(9,45));
         Assert.True((await agenda.GuardarHorarioAsync(tramo.Id,tramo.Dia,new(10,0),new(12,0),default,20)).Exito);
         var admin=Administrador.Crear("duracion","hash-prueba",reloj.Ahora.UtcDateTime);db.Add(admin);await db.SaveChangesAsync();
-        var solicitud=await agenda.SolicitarAsync(Datos(new(10,0)),default); var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor);
+        var solicitud=await agenda.SolicitarAsync(Datos(new(10,0)),default); var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor!.Id);
         Assert.True((await agenda.GestionarAsync(new(r.Id,Convert.ToBase64String(r.Version),EstadoCita.Confirmada,47,true,null,admin.Id),default)).Exito);
         var disponibilidad=await agenda.DisponibilidadAsync(Dia,null,default);
         Assert.DoesNotContain(new TimeOnly(10,40),disponibilidad.Horas); Assert.Contains(new TimeOnly(11,0),disponibilidad.Horas);
@@ -299,10 +299,10 @@ public sealed class AgendaTests
         await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var reloj=new Reloj(); var agenda=Crear(db,reloj);
         var admin=Administrador.Crear("directo","hash-prueba",reloj.Ahora.UtcDateTime); db.Add(admin); await db.SaveChangesAsync();
         var solicitud=await agenda.SolicitarAsync(Datos(new(10,0)),default);
-        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor);
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor!.Id);
         Assert.False((await agenda.GestionarAsync(new(r.Id,Convert.ToBase64String(r.Version),EstadoCita.Confirmada,30,false,null,admin.Id,true),default)).Exito);
         Assert.True((await agenda.GestionarAsync(new(r.Id,Convert.ToBase64String(r.Version),EstadoCita.Confirmada,30,true,null,admin.Id,true),default)).Exito);
-        r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor);
+        r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor!.Id);
         Assert.Equal(EstadoCita.Confirmada,r.Estado); Assert.Null(r.ConfirmacionHash); Assert.NotNull(r.ClienteId);
         Assert.True((await db.Clientes.AsNoTracking().SingleAsync(x=>x.Id==r.ClienteId)).PendienteCompletar);
         var aviso=await db.MensajesCitas.AsNoTracking().SingleAsync();
@@ -315,12 +315,108 @@ public sealed class AgendaTests
         await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var reloj=new Reloj(); var agenda=Crear(db,reloj);
         var admin=PeluqueriaLucia.Domain.Seguridad.Administrador.Crear("agenda","hash",reloj.Ahora.UtcDateTime); db.Add(admin); await db.SaveChangesAsync();
         var solicitud=await agenda.SolicitarAsync(Datos(new(10,0)),default); Assert.True(solicitud.Exito,solicitud.Error?.Mensaje);
-        Assert.False((await agenda.EliminarCitaAsync(solicitud.Valor,default)).Exito,"una solicitud abierta no se elimina");
-        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor);
+        Assert.False((await agenda.EliminarCitaAsync(solicitud.Valor!.Id,default)).Exito,"una solicitud abierta no se elimina");
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor!.Id);
         Assert.True((await agenda.GestionarAsync(new(r.Id,Convert.ToBase64String(r.Version),EstadoCita.Rechazada,30,true,null,admin.Id),default)).Exito);
         Assert.Single(await db.MensajesCitas.AsNoTracking().Where(x=>x.ReservaId==r.Id).ToListAsync());
         Assert.True((await agenda.EliminarCitaAsync(r.Id,default)).Exito);
         Assert.Empty(await db.ReservasCitas.AsNoTracking().ToListAsync()); Assert.Empty(await db.MensajesCitas.AsNoTracking().ToListAsync());
         Assert.False((await agenda.EliminarCitaAsync(r.Id,default)).Exito,"ya no existe");
+    }
+
+    /// <summary>Un servicio del catálogo publicado en la web: con él, el cliente confirma la cita en el momento.</summary>
+    private static async Task<int> ServicioWebAsync(PeluqueriaDbContext db, int minutos = 30)
+    {
+        var servicio=PeluqueriaLucia.Domain.Catalogo.Servicio.Crear("Corte "+minutos,18m,PeluqueriaLucia.Domain.Comun.Sexo.Mujer,DateTime.Now);
+        servicio.ConfigurarPublicacion(await db.Set<PeluqueriaLucia.Domain.Publico.CategoriaTratamiento>().OrderBy(c=>c.Id).Select(c=>c.Id).FirstAsync(),null,
+            PeluqueriaLucia.Domain.Publico.TipoPrecioPublico.Consultar,minutos,0,true,false);
+        db.Add(servicio); await db.SaveChangesAsync();
+        return servicio.Id;
+    }
+
+    [Fact]
+    public async Task Servicio_del_catalogo_espera_la_confirmacion_del_cliente_y_guarda_la_hora_diez_minutos()
+    {
+        await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var reloj=new Reloj(); var agenda=Crear(db,reloj);
+        var servicio=await ServicioWebAsync(db); var datos=Datos(new(10,0)) with { ServicioId=servicio };
+        var a=await agenda.SolicitarAsync(datos,default);
+        Assert.True(a.Exito,a.Error?.Mensaje); Assert.Matches("^[A-F0-9]{64}$",a.Valor!.Token);
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync();
+        Assert.Equal((EstadoCita.PendienteAceptacion,reloj.Ahora.UtcDateTime.AddMinutes(AgendaService.MinutosParaConfirmar),(int?)null),(r.Estado,r.CaducaUtc,r.AdministradorId));
+        // El mismo formulario enviado dos veces no duplica la cita: es la misma, con un enlace nuevo
+        var b=await agenda.SolicitarAsync(datos,default);
+        Assert.Equal(a.Valor.Id,b.Valor!.Id); Assert.NotEqual(a.Valor.Token,b.Valor.Token); Assert.Equal(1,await db.ReservasCitas.CountAsync());
+        // Si se vuelve atrás y se cambia la hora con el mismo formulario, que lo recargue
+        Assert.False((await agenda.SolicitarAsync(datos with { Hora=new(11,0) },default)).Exito);
+        Assert.DoesNotContain(new TimeOnly(10,0),(await agenda.DisponibilidadAsync(Dia,servicio,default)).Horas);
+        // Sin confirmarla en diez minutos, la hora vuelve a quedar libre
+        reloj.Ahora=reloj.Ahora.AddMinutes(AgendaService.MinutosParaConfirmar+1);
+        Assert.Contains(new TimeOnly(10,0),(await agenda.DisponibilidadAsync(Dia,servicio,default)).Horas);
+    }
+
+    [Fact]
+    public async Task Consulta_y_hora_que_pasa_del_cierre_las_revisa_antes_el_salon()
+    {
+        await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var reloj=new Reloj(); var agenda=Crear(db,reloj);
+        var consulta=await agenda.SolicitarAsync(Datos(new(10,0)),default);
+        Assert.True(consulta.Exito,consulta.Error?.Mensaje); Assert.Null(consulta.Valor!.Token);
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==consulta.Valor.Id);
+        Assert.Equal((EstadoCita.Pendiente,reloj.Ahora.UtcDateTime.AddHours(24)),(r.Estado,r.CaducaUtc));
+        // 200 minutos a las 12:30 acaban pasado el cierre de las 13:00: el salón decide si alarga ese día
+        var largo=await ServicioWebAsync(db,200);
+        var alargada=await agenda.SolicitarAsync(Datos(new(12,30),"623456789") with { ServicioId=largo },default);
+        Assert.True(alargada.Exito,alargada.Error?.Mensaje); Assert.Null(alargada.Valor!.Token);
+        Assert.Equal(EstadoCita.Pendiente,(await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==alargada.Valor.Id)).Estado);
+    }
+
+    [Fact]
+    public async Task Correo_es_opcional_y_sin_el_los_avisos_iran_por_whatsapp()
+    {
+        await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var agenda=Crear(db,new Reloj());
+        var mal=await agenda.SolicitarAsync(Datos(new(10,0)) with { Correo="ana@correo" },default);
+        Assert.Equal(("Revisa el correo electrónico o déjalo en blanco.","Correo"),(mal.Error!.Mensaje,mal.Error.Campo));
+        Assert.True((await agenda.SolicitarAsync(Datos(new(10,0)) with { Correo=null },default)).Exito);
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync();
+        Assert.Equal(("",CanalConfirmacion.WhatsApp),(r.Correo,r.Canal));
+    }
+
+    [Fact]
+    public async Task Dias_con_hueco_son_los_que_tienen_alguna_hora_libre_en_la_web()
+    {
+        await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var reloj=new Reloj(); var agenda=Crear(db,reloj);
+        var admin=Administrador.Crear("dias","hash-prueba",reloj.Ahora.UtcDateTime); db.Add(admin); await db.SaveChangesAsync();
+        Assert.True((await agenda.CerrarDiaAsync(Dia.AddDays(1),"Festivo",default)).Exito);
+        // El lunes, lleno: tiempo bloqueado de la apertura al cierre de sus dos tramos
+        Assert.True((await agenda.CrearCitaAsync(new(Dia,new(9,45),195,null,"Formación",null,null,null,true,admin.Id),default)).Exito);
+        Assert.True((await agenda.CrearCitaAsync(new(Dia,new(15,0),240,null,"Formación",null,null,null,true,admin.Id),default)).Exito);
+        var dias=await agenda.DiasConHuecoAsync(null,default);
+        Assert.DoesNotContain(Dia,dias); Assert.DoesNotContain(Dia.AddDays(1),dias); Assert.Contains(Dia.AddDays(2),dias);
+        Assert.DoesNotContain(new DateOnly(2026,10,9),dias); Assert.DoesNotContain(new DateOnly(2026,10,10).AddDays(AgendaService.DiasReservables+1),dias);
+        // Coincide con la disponibilidad de cada día, también con un cuidado que no cabe en todos los tramos
+        var largo=await ServicioWebAsync(db,200);
+        foreach(var servicio in new int?[]{null,largo})
+        {
+            var conHueco=await agenda.DiasConHuecoAsync(servicio,default);
+            for(var d=new DateOnly(2026,10,10);d<=new DateOnly(2026,10,10).AddDays(AgendaService.DiasReservables);d=d.AddDays(1))
+                Assert.True((await agenda.DisponibilidadAsync(d,servicio,default)).Horas.Count>0==conHueco.Contains(d),$"{d} con el servicio {servicio}");
+        }
+    }
+
+    [Fact]
+    public async Task Cambiar_los_datos_antes_de_confirmar_cancela_la_cita_y_libera_la_hora()
+    {
+        await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var agenda=Crear(db,new Reloj());
+        var servicio=await ServicioWebAsync(db);
+        var pedida=await agenda.SolicitarAsync(Datos(new(10,0)) with { ServicioId=servicio },default);
+        Assert.True((await agenda.DescartarSinConfirmarAsync(pedida.Valor!.Token!,default)).Exito);
+        var r=await db.ReservasCitas.AsNoTracking().SingleAsync();
+        Assert.Equal((EstadoCita.Cancelada,(string?)null),(r.Estado,r.ConfirmacionHash));
+        Assert.Contains(new TimeOnly(10,0),(await agenda.DisponibilidadAsync(Dia,servicio,default)).Horas);
+        Assert.False((await agenda.DescartarSinConfirmarAsync(pedida.Valor.Token!,default)).Exito);
+        Assert.False((await agenda.DescartarSinConfirmarAsync("no-es-un-enlace",default)).Exito);
+        // Sigue contando en el límite de solicitudes por IP (cinco por hora)
+        for(var i=0;i<4;i++) Assert.True((await agenda.SolicitarAsync(Datos(new(11+i/2,i%2*30),$"61234560{i}"),default)).Exito);
+        var sexta=await agenda.SolicitarAsync(Datos(new(15,0),"612345609"),default);
+        Assert.Equal("Ya hay varias solicitudes desde tus datos. Contacta con el salón para revisarlas.",sexta.Error?.Mensaje);
     }
 }

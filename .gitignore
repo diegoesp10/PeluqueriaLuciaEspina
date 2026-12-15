@@ -411,3 +411,22 @@ appsettings.Production.json
 AlmacenResenas/
 AlmacenProductos/
 AlmacenSorteos/
+AlmacenGaleria/
+
+# Ajustes privados y archivos de desarrollo
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.pem
+*.key
+*.p12
+*.bak
+*.bacpac
+*.dacpac
+.claude/
+CLAUDE.md
+scripts/copiar-bd-a-azure.ps1
+captura cmd .png

@@ -246,6 +246,61 @@ public sealed class SorteosTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Como_participar_se_guarda_y_llega_al_anuncio_y_al_tablero_de_la_web()
+    {
+        var tinte = await ServicioAsync("Tinte", "Dye");
+        var champu = await ServicioAsync("Champú", "Shampoo");
+        var hoy = Sorteos().Hoy;
+        var datos = Datos("Sorteo de invierno") with
+        {
+            ComoParticipar = "Elige tu número en el salón.\r\nCada número cuesta 3 €.",
+            ComoParticiparEn = "Pick your number at the salon.\r\nEach number costs €3.",
+        };
+        var id = await ConPremioAsync(datos, new PremioElegido(TipoPremio.Servicio, tinte));
+        Assert.True((await Sorteos().AgregarPremioAsync(id, new PremioElegido(TipoPremio.Servicio, champu), 2)).Exito);
+        Assert.True((await Sorteos().AnunciarAsync(id, "Participa", "Join in", hoy, hoy.AddDays(5))).Exito);
+
+        var guardado = (await Sorteos().ObtenerAsync(id))!;
+        Assert.Equal(("Elige tu número en el salón.\nCada número cuesta 3 €.", "Pick your number at the salon.\nEach number costs €3."),
+            (guardado.ComoParticipar, guardado.ComoParticiparEn));
+        var anuncio = Assert.Single(await Sorteos().AnunciosVisiblesAsync());
+        Assert.True(anuncio.ExplicaComoParticipar);
+        Assert.Equal(guardado.ComoParticiparEn, anuncio.ComoParticiparEnIdioma(true));
+        // El resumen del aviso: el primer premio y cuántos más hay
+        Assert.Equal(("Tinte", "Dye", 1), (anuncio.PremioPrincipalEnIdioma(false), anuncio.PremioPrincipalEnIdioma(true), anuncio.OtrosPremios));
+        var tablero = (await Sorteos().TableroAnunciadoAsync(anuncio.AnuncioId, 1))!;
+        Assert.Equal((guardado.ComoParticipar, guardado.ComoParticiparEn), (tablero.ComoParticipar, tablero.ComoParticiparEn));
+
+        // Vaciarlo lo quita de la web
+        Assert.True((await Sorteos().EditarAsync(id, datos with { ComoParticipar = null, ComoParticiparEn = null })).Exito);
+        Assert.False(Assert.Single(await Sorteos().AnunciosVisiblesAsync()).ExplicaComoParticipar);
+        Assert.Equal(0, await _bd.EscalarAsync<int>($"SELECT COUNT(*) FROM Sorteos WHERE Id = {id} AND (ComoParticipar IS NOT NULL OR ComoParticiparEn IS NOT NULL)"));
+        var sinIngles = await Sorteos().EditarAsync(id, datos with { ComoParticiparEn = " " });
+        Assert.Equal("ComoParticiparEn", sinIngles.Error?.Campo);
+    }
+
+    [Fact]
+    public async Task La_migracion_de_como_participar_conserva_los_sorteos_que_ya_habia()
+    {
+        await using var bd = await BaseDeDatosPrueba.CrearAsync("20261201201249_NumeracionSorteosDosCifras");
+        await bd.EjecutarAsync("""
+            INSERT INTO Sorteos (Titulo, TituloEn, Descripcion, DescripcionEn, FechaSorteo, Estado, CreadoEn, ActualizadoEn, DosCifras, NumerosHasta)
+            VALUES (N'Sorteo de Navidad', N'Christmas giveaway', N'Del 00 al 99', N'From 00 to 99', '2027-01-06T18:00:00', 0, '2026-12-01', '2026-12-01', 1, 99);
+            """);
+
+        await using (var db = bd.Contexto())
+            await db.Database.MigrateAsync();
+
+        Assert.Equal("Sorteo de Navidad|Christmas giveaway|Del 00 al 99|1|99|0", await bd.EscalarAsync<string>(
+            "SELECT CONCAT(Titulo, '|', TituloEn, '|', Descripcion, '|', DosCifras, '|', NumerosHasta, '|', IIF(ComoParticipar IS NULL AND ComoParticiparEn IS NULL, 0, 1)) FROM Sorteos"));
+        await using (var db = bd.Contexto())
+        {
+            var sorteo = await new SorteoRepositorio(db).ObtenerAsync(await bd.EscalarAsync<int>("SELECT Id FROM Sorteos"), default);
+            Assert.Null(sorteo!.ComoParticiparEnIdioma(true));
+        }
+    }
+
+    [Fact]
     public async Task Borrar_la_ficha_del_ganador_o_el_premio_conserva_el_historial_con_sus_nombres()
     {
         var champu = (await Productos().CrearAsync(new DatosProducto(ProductoTests.Ficha("CH-S"), new CategoriaElegida(null, "Champús"), 2), [], null)).Valor;
@@ -289,14 +344,11 @@ public sealed class SorteosTests : IAsyncLifetime
     public async Task La_migracion_pasa_el_premio_de_cada_sorteo_a_su_lista_de_premios_sin_borrar_nada()
     {
         await using var bd = await BaseDeDatosPrueba.CrearAsync("20261029175921_SorteosYCostesDeProductos");
-        int tinte;
-        await using (var db = bd.Contexto())
-        {
-            var servicio = Servicio.Crear("Tinte", 30m, Sexo.Mujer, DateTime.Now, "Dye");
-            db.Add(servicio);
-            await db.SaveChangesAsync();
-            tinte = servicio.Id;
-        }
+        // Con SQL y las columnas de entonces: el modelo actual tiene columnas que esa base aún no tiene
+        var tinte = await bd.EscalarAsync<int>("""
+            INSERT INTO ServiciosGenericos (Nombre, NombreEn, Precio, Sexo, Activo, FechaCreacion, DuracionMinutos, OrdenPublico, Publicado, Destacado, TipoPrecioPublico, Dualidad)
+            OUTPUT INSERTED.Id VALUES (N'Tinte', N'Dye', 30, 1, 1, GETDATE(), 30, 0, 0, 0, 0, 0)
+            """);
         // Un sorteo con un servicio y otro cuyo producto ya se borró (queda el nombre)
         await bd.EjecutarAsync($"""
             INSERT INTO Sorteos (Titulo, TituloEn, TipoPremio, ServicioId, ProductoId, Premio, PremioEn, FechaSorteo, Estado, CreadoEn, ActualizadoEn)

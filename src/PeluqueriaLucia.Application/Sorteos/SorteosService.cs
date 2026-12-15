@@ -66,21 +66,34 @@ public sealed record PremioPublico(TipoPremio Tipo, string Nombre, string? Nombr
 
 /// <summary>Un anuncio de sorteo tal como lo enseña la web (sin datos de los participantes ni del ganador).</summary>
 public sealed record AnuncioPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn,
-    IReadOnlyList<PremioPublico> Premios, DateTime FechaSorteo, bool Realizado, string Texto, string? TextoEn, DateOnly Hasta, Guid? FotoPortada = null)
+    string? ComoParticipar, string? ComoParticiparEn, IReadOnlyList<PremioPublico> Premios, DateTime FechaSorteo, bool Realizado, string Texto,
+    string? TextoEn, DateOnly Hasta, Guid? FotoPortada = null)
 {
     public string TituloEnIdioma(bool ingles) => ingles && TituloEn is { Length: > 0 } ? TituloEn : Titulo;
 
     public string? DescripcionEnIdioma(bool ingles) => ingles && DescripcionEn is { Length: > 0 } ? DescripcionEn : Descripcion;
 
+    /// <summary>Los pasos para participar; null si el salón no los ha escrito.</summary>
+    public string? ComoParticiparEnIdioma(bool ingles) => ingles && ComoParticiparEn is { Length: > 0 } ? ComoParticiparEn : ComoParticipar;
+
+    /// <summary>La web ofrece «Cómo participar»: el salón lo ha explicado y aún no se ha sorteado.</summary>
+    public bool ExplicaComoParticipar => !Realizado && ComoParticipar is { Length: > 0 };
+
     /// <summary>«Corte, 2 × Champú y Cena para dos»; vacío si el sorteo aún no tiene premios.</summary>
     public string PremiosEnIdioma(bool ingles) => PremioSorteo.Unir(Premios.Select(p => p.TextoEnIdioma(ingles)), ingles);
+
+    /// <summary>El primer premio del lote («2 × Champú»), para los resúmenes; null si aún no tiene premios.</summary>
+    public string? PremioPrincipalEnIdioma(bool ingles) => Premios.Count > 0 ? Premios[0].TextoEnIdioma(ingles) : null;
+
+    /// <summary>Cuántos premios hay además del principal.</summary>
+    public int OtrosPremios => Math.Max(0, Premios.Count - 1);
 
     public string TextoEnIdioma(bool ingles) => ingles && TextoEn is { Length: > 0 } ? TextoEn : Texto;
 }
 
 /// <summary>Disponibilidad pública de un sorteo anunciado, sin nombres, contactos ni datos de la extracción.</summary>
 public sealed record TableroSorteoPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string Texto, string? TextoEn,
-    string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool Realizado, bool DosCifras, int? NumerosHasta, int UltimaOcupada,
+    string? Descripcion, string? DescripcionEn, string? ComoParticipar, string? ComoParticiparEn, DateTime FechaSorteo, bool Realizado, bool DosCifras, int? NumerosHasta, int UltimaOcupada,
     int Ocupadas, int PersonasConFicha, int PapeletasSinFicha, int Pagina, IReadOnlyList<int> NumerosOcupados, IReadOnlyList<Guid> Fotos)
 {
     public const int PapeletasPorPagina = 100;

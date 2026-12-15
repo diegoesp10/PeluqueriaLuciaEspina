@@ -14,13 +14,27 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
     IWhatsAppManual whatsApp, IUrlPublica urlPublica, TimeProvider reloj, IAjustesComunicaciones ajustes, IDatosSalon? salon = null) : IComunicacionesCitas
 {
     public const int LongitudTexto = 2000;
+
+    /// <summary>
+    /// Avisos por enviar (la pestaña «Pendientes» de Comunicaciones y el número rojo del menú): sin enviar, rechazados por el
+    /// servidor de correo o con el envío sin confirmar. Los enviados, los marcados a mano y los obsoletos ya no cuentan.
+    /// </summary>
+    public static readonly EstadoNotificacion[] EstadosPorEnviar = [EstadoNotificacion.Pendiente, EstadoNotificacion.Error, EstadoNotificacion.Incierto];
     private DateTime Utc => reloj.GetUtcNow().UtcDateTime;
+    private DateTime Ahora => TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), AgendaService.Zona).DateTime;
     public bool CorreoConfigurado => correo.Configurado;
     public bool EnlaceConfigurado => urlPublica.Obtener() is not null;
     public bool EnvioAutomatico => ajustes.EnvioAutomatico;
     private static bool Editable(MensajeCita m) => m.Estado is EstadoNotificacion.Pendiente or EstadoNotificacion.Error;
+
+    /// <summary>
+    /// Cita por llegar, pedida o dada a un cliente (no tiempo bloqueado) y no cancelada: su aviso pendiente es su confirmación
+    /// o su propuesta, así que, si no se envía, el cliente no sabe que la tiene y la cita se borra.
+    /// </summary>
+    private bool SeBorraSinAviso(ReservaCita r) => r.Origen != OrigenCita.Bloqueo &&
+        r.Estado is EstadoCita.Pendiente or EstadoCita.PendienteAceptacion or EstadoCita.Confirmada && r.Inicio > Ahora;
     internal static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-    private static bool TokenValido(string? token) => token is { Length: 64 } && Regex.IsMatch(token, "^[A-F0-9]{64}$");
+    internal static bool TokenValido(string? token) => token is { Length: 64 } && Regex.IsMatch(token, "^[A-F0-9]{64}$");
     private async Task<ReservaCita?> PropuestaAsync(string token, CancellationToken ct)
     {
         if (!TokenValido(token)) return null;
@@ -30,9 +44,32 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
     public async Task<PropuestaCita?> ConsultarPropuestaAsync(string token, CancellationToken ct)
     {
         var r = await PropuestaAsync(token, ct);
-        return r is null ? null : new(r.Inicio, r.Fin, r.ServicioNombre, r.CaducaUtc);
+        if (r is null) return null;
+        var (canal, _) = await AvisoAsync(r, ct);
+        // Solo lo que escribió el cliente: el correo de su ficha no se enseña
+        var destino = canal == CanalConfirmacion.WhatsApp ? r.Telefono : AgendaService.NormalizarCorreo(r.Correo);
+        return new(r.Inicio, r.Fin, r.ServicioNombre, r.CaducaUtc, canal, destino);
     }
-    public Task<Resultado> AceptarAsync(string token, CancellationToken ct) => datos.ExclusivoAsync<Resultado>(async () =>
+
+    /// <summary>
+    /// Canal del aviso de confirmación (ver <see cref="AvisosCita.Canal"/>) con la ficha de la cita, la vinculada o la que se
+    /// reconoce sin dudas, y el correo al que iría: el de la cita o, si no trae, el de la ficha.
+    /// </summary>
+    private async Task<(CanalConfirmacion Canal, string? Correo)> AvisoAsync(ReservaCita r, CancellationToken ct)
+    {
+        var ficha = r.ClienteId is { } id ? await datos.BuscarAsync<PeluqueriaLucia.Domain.Clientes.Cliente>(x => x.Id == id, ct)
+            // Las reservas antiguas pueden tener contactos sin normalizar: entonces no se reconoce ninguna ficha
+            : AgendaService.NormalizarTelefono(r.Telefono) == r.Telefono
+                ? (await ClientesAgendaService.FichaDeAsync(datos, r.Telefono, r.Correo, r.Apellido, ct)).Ficha : null;
+        var correoAviso = AgendaService.NormalizarCorreo(r.Correo) ?? AgendaService.NormalizarCorreo(ficha?.Email);
+        return (AvisosCita.Canal(ficha?.CanalPreferido, correoAviso, correo.Configurado), correoAviso);
+    }
+
+    public async Task<Resultado> AceptarAsync(string token, CancellationToken ct)
+    {
+        // Quién firma el aviso de confirmación (nombre y teléfonos): se lee una vez, fuera del bloqueo de la agenda
+        var s = salon is null ? null : await salon.ObtenerAsync(ct);
+        return await datos.ExclusivoAsync<Resultado>(async () =>
     {
         var r = await PropuestaAsync(token, ct);
         if (r is null) return new Error("El enlace ha caducado, ya se ha utilizado o la propuesta ha cambiado. Contacta con el equipo.");
@@ -48,8 +85,16 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
         r.Estado = EstadoCita.Confirmada; r.AceptadaUtc = Utc; r.ActualizadaUtc = Utc; r.ConfirmacionHash = null;
         // Una propuesta aceptada no debe volver a enviarse desde una cola que aún no se haya procesado.
         foreach (var m in await datos.ListarAsync<MensajeCita>(x => x.ReservaId == r.Id && x.Estado == EstadoNotificacion.Pendiente, ct)) m.Estado = EstadoNotificacion.Obsoleto;
+        // Ya vinculada: si no trajo correo, cuenta el de su ficha. El aviso queda en la cola de Comunicaciones.
+        var (canal, correoAviso) = await AvisoAsync(r, ct);
+        r.Canal = canal;
+        if (canal == CanalConfirmacion.Correo) r.Correo = correoAviso!;
+        datos.Agregar(AvisosCita.Crear(r, canal, AvisosCita.Confirmada(r, s), Utc));
+        // Y al salón, si tiene activada «Confirmación de citas» en el panel
+        await AvisosSalonService.EncolarConfirmacionAsync(datos, r, Utc, ajustes, ct);
         return Resultado.Ok();
     }, ct);
+    }
 
     /// <summary>Enlace de aceptación de una propuesta. Valido=false si la propuesta ya no vale o falta la URL pública.</summary>
     private async Task<(bool Valido, string? Enlace)> EnlaceAsync(MensajeCita m, CancellationToken ct)
@@ -66,16 +111,39 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
     }
     public async Task<IReadOnlyList<ComunicacionCita>> ListarAsync(CancellationToken ct)
     {
+        var mensajes = await datos.UltimosMensajesAsync(ct);
+        // Las citas de los avisos por enviar: su hora y si cancelar el envío las borra
+        var ids = mensajes.Where(Editable).Select(m => m.ReservaId).Distinct().ToList();
+        var citas = ids.Count == 0 ? [] : (await datos.ListarAsync<ReservaCita>(x => ids.Contains(x.Id), ct)).ToDictionary(x => x.Id);
         var lista = new List<ComunicacionCita>();
-        foreach (var m in await datos.UltimosMensajesAsync(ct))
+        foreach (var m in mensajes)
         {
             var texto = m.Estado == EstadoNotificacion.Obsoleto ? null : await TextoAsync(m, ct);
             var enlace = texto is not null && m.Canal == CanalConfirmacion.WhatsApp && m.Estado == EstadoNotificacion.Pendiente
                 ? whatsApp.Preparar(m.Destinatario, texto) : null;
-            lista.Add(new(m.Id, m.ReservaId, m.Destinatario, m.Canal, m.Estado, texto ?? m.Texto, enlace, m.CreadoUtc, Editable(m), m.Texto));
+            var cita = Editable(m) ? citas.GetValueOrDefault(m.ReservaId) : null;
+            lista.Add(new(m.Id, m.ReservaId, m.Destinatario, m.Canal, m.Estado, texto ?? m.Texto, enlace, m.CreadoUtc, Editable(m), m.Texto,
+                cita?.Inicio, cita is not null && SeBorraSinAviso(cita)));
         }
         return lista;
     }
+
+    public Task<Resultado<DateTime?>> CancelarEnvioAsync(Guid id, CancellationToken ct) => datos.ExclusivoAsync<Resultado<DateTime?>>(async () =>
+    {
+        var m = await datos.BuscarAsync<MensajeCita>(x => x.Id == id, ct);
+        if (m is null || !Editable(m)) return new Error("Este aviso ya se ha enviado o gestionado.");
+        var avisos = await datos.ListarAsync<MensajeCita>(x => x.ReservaId == m.ReservaId, ct);
+        if (avisos.Any(x => x.Estado == EstadoNotificacion.Enviando)) return new Error("Se está enviando un aviso de esta cita. Espera unos segundos.");
+        var r = await datos.BuscarAsync<ReservaCita>(x => x.Id == m.ReservaId, ct);
+        if (r is not null && SeBorraSinAviso(r))
+        {
+            AgendaService.QuitarCita(datos, r, avisos);
+            return Resultado.Ok<DateTime?>(r.Inicio);
+        }
+        // Cancelada o ya pasada: la cita se queda; no sale este aviso ni su copia por WhatsApp
+        foreach (var a in avisos.Where(Editable)) { a.Estado = EstadoNotificacion.Obsoleto; a.ProcesadoUtc = Utc; }
+        return Resultado.Ok<DateTime?>(null);
+    }, ct);
     public Task<Resultado> ActualizarTextoAsync(Guid id, string texto, CancellationToken ct) => datos.ExclusivoAsync<Resultado>(async () =>
     {
         var limpio = (texto ?? string.Empty).Trim();
@@ -92,7 +160,8 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
         var (valido, enlace) = await EnlaceAsync(m, ct);
         if (!valido) return null;
         var reserva = await datos.BuscarAsync<ReservaCita>(x => x.Id == m.ReservaId, ct);
-        return PlantillaCorreoCita.Componer(m.Destinatario, m.Texto, enlace, reserva, salon is null ? null : await salon.ObtenerAsync(ct));
+        var pedirOtra = urlPublica.Obtener() is { } url ? new Uri(url, "citas").AbsoluteUri : null;
+        return PlantillaCorreoCita.Componer(m.Destinatario, m.Texto, enlace, reserva, salon is null ? null : await salon.ObtenerAsync(ct), pedirOtra);
     }
 
     public async Task<Resultado> EnviarCorreoAsync(Guid id, string? texto, CancellationToken ct)
@@ -136,10 +205,38 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
         {
             var m = await datos.BuscarAsync<MensajeCita>(x => x.Id == id, CancellationToken.None);
             if (m is { Estado: EstadoNotificacion.Enviando })
-            { m.Estado = resultado switch { ResultadoEnvio.Aceptado => EstadoNotificacion.AceptadoServidor, ResultadoEnvio.Rechazado => EstadoNotificacion.Error, _ => EstadoNotificacion.Incierto }; m.ProcesadoUtc = Utc; }
+            {
+                m.Estado = resultado switch { ResultadoEnvio.Aceptado => EstadoNotificacion.AceptadoServidor, ResultadoEnvio.Rechazado => EstadoNotificacion.Error, _ => EstadoNotificacion.Incierto }; m.ProcesadoUtc = Utc;
+                if (resultado == ResultadoEnvio.Rechazado) await PasarAWhatsAppAsync(m);
+                else if (resultado == ResultadoEnvio.Aceptado) await RetirarWhatsAppDeRespaldoAsync(m);
+            }
             return true;
         }, CancellationToken.None);
         return resultado;
+    }
+
+    /// <summary>
+    /// Un correo rechazado (dirección mal escrita, buzón inexistente…) no deja al cliente sin aviso: se prepara el mismo
+    /// mensaje, con su enlace si lo lleva, por WhatsApp al móvil de la cita, una sola vez por correo rechazado.
+    /// </summary>
+    private async Task PasarAWhatsAppAsync(MensajeCita rechazado)
+    {
+        var r = await datos.BuscarAsync<ReservaCita>(x => x.Id == rechazado.ReservaId, CancellationToken.None);
+        if (r is null || AvisosCita.TelefonoWhatsApp(r.Telefono) is not { } movil) return;
+        if (await datos.ExisteAsync<MensajeCita>(x => x.ReservaId == r.Id && x.Canal == CanalConfirmacion.WhatsApp &&
+            x.Estado != EstadoNotificacion.Obsoleto && x.CreadoUtc >= rechazado.CreadoUtc, CancellationToken.None)) return;
+        datos.Agregar(new MensajeCita { Id = Guid.NewGuid(), ReservaId = r.Id, Canal = CanalConfirmacion.WhatsApp, Destinatario = movil,
+            Texto = rechazado.Texto, TokenProtegido = rechazado.TokenProtegido, CreadoUtc = Utc, Estado = EstadoNotificacion.Pendiente });
+    }
+    /// <summary>
+    /// El correo reintentado ha salido: el WhatsApp que se preparó cuando se rechazó, si aún no se ha enviado, ya no hace
+    /// falta (el cliente recibiría el mismo aviso dos veces).
+    /// </summary>
+    private async Task RetirarWhatsAppDeRespaldoAsync(MensajeCita enviado)
+    {
+        foreach (var respaldo in await datos.ListarAsync<MensajeCita>(x => x.ReservaId == enviado.ReservaId && x.Canal == CanalConfirmacion.WhatsApp &&
+            x.Estado == EstadoNotificacion.Pendiente && x.TokenProtegido == enviado.TokenProtegido && x.CreadoUtc >= enviado.CreadoUtc, CancellationToken.None))
+        { respaldo.Estado = EstadoNotificacion.Obsoleto; respaldo.ProcesadoUtc = Utc; }
     }
     public Task<Resultado> MarcarWhatsAppAsync(Guid id, CancellationToken ct) => datos.ExclusivoAsync<Resultado>(async () =>
     {
