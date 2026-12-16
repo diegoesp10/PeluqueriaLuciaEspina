@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lucia-mantenimiento",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Las rutas del dominio se crean una sola vez fuera de aquí (ver README): wrangler no sabe ponerlas en «fail open».
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  }
+}

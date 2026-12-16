@@ -905,7 +905,9 @@ svg[focusable="false"] { vertical-align: -.15em; }
 
 /* Desplegable con buscador (select-buscable.js): la opción elegida lleva una marca y «Sin indicar» va atenuada */
 .select-buscable .search { max-width: none; }
-.select-buscable .search > .input { min-height: 44px; }
+.select-buscable .search > .input { min-height: 44px; text-overflow: ellipsis; }
+/* Se pulsa como un desplegable; ya dentro, se escribe con el cursor de texto */
+.select-buscable .search:not(:focus-within), .select-buscable .search:not(:focus-within) > .input { cursor: pointer; }
 .combo-lista .row-marca { margin-left: auto; color: var(--accent); flex: none; }
 .combo-lista .row-quitar .row-title { color: var(--label-2); font-style: italic; }
 
@@ -915,6 +917,31 @@ svg[focusable="false"] { vertical-align: -.15em; }
 }
 .combo-lista .row-libre .row-title { color: var(--accent); font-weight: 600; }
 .combo-lista .row-icono { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--fill); color: var(--accent); }
+
+/* Lista flotante (formularios con data-lista-flotante): va en la capa superior, fuera de la tarjeta, y select-buscable.js
+   la coloca bajo el campo y con su ancho. Su clase no puede coincidir con la de otra lista: .lista-servicios, la de la
+   carta de servicios, es una rejilla de dos columnas en pantallas grandes. */
+.combo-lista-flotante {
+  position: fixed;
+  inset: auto;
+  z-index: 100;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--separator);
+  border-radius: 16px;
+  color: var(--label);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(25 18 42 / 18%);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* No hereda el interlineado amplio de los textos de la web pública */
+  line-height: 1.35;
+  animation: none;
+}
+.combo-lista-flotante .row { min-height: 48px; padding: 8px 12px; border-radius: 11px; }
+.combo-lista-flotante .row:hover { background: var(--surface-hover); }
+.combo-lista-flotante .row[aria-selected='true'] { color: var(--accent); }
 
 /* Reserva pública: «¿Para quién es el cuidado?» y el campo de consulta libre (solo sin JavaScript) */
 .agenda-para { min-width: 0; margin: 0; padding: 0; border: 0; }

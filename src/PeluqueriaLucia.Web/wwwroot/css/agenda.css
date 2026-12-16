@@ -5,25 +5,6 @@
 /* Ritmo común entre contenido, campos y acciones. */
 .agenda-servicio { gap: 14px; }
 .agenda-servicio .combo { min-width: 0; }
-.combo-lista.lista-servicios {
-  position: fixed;
-  inset: auto;
-  z-index: 100;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 4px;
-  border: 1px solid var(--separator);
-  border-radius: 16px;
-  color: var(--label);
-  background: var(--surface);
-  box-shadow: 0 12px 32px rgb(25 18 42 / 18%);
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  animation: none;
-}
-.lista-servicios .row { border-radius: 11px; min-height: 48px; padding: 10px 12px; }
-.lista-servicios .row:hover { background: var(--surface-hover); }
-.lista-servicios .row[aria-selected="true"] { color: var(--accent); }
 .agenda-servicio > label:not(:first-child) { margin-top: 8px; }
 .agenda-servicio > .btn { margin-top: 8px; }
 .agenda-mes { gap: 16px; }
@@ -258,6 +239,10 @@
   .agenda-formulario { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; align-content:start; }
   .agenda-formulario > * { grid-column:1 / -1; }
   .agenda-formulario > .form-field { grid-column:auto; align-content:start; margin:8px 0; }
+}
+/* Con sitio de sobra, el buscador de servicios muestra entera «Consultar en la peluquería» sin estrechar el calendario */
+@media(min-width:1400px) {
+  .agenda-calendario { grid-template-columns:minmax(240px,300px) minmax(0,1fr); }
 }
 @media(min-width:1180px) and (min-height:680px) {
   .agenda-escena { display:flex; flex-direction:column; justify-content:center; height:calc(100vh - var(--alto-cabecera,117px)); height:calc(100dvh - var(--alto-cabecera,117px)); }

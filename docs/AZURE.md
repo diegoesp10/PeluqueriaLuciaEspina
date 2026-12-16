@@ -137,6 +137,7 @@ Verifica el destino, el punto de restauración y los recuentos antes de aplicar 
 2. Cloudflare → **SSL/TLS → Servidores de origen → Crear certificado** (15 años). Conviértelo a PFX y súbelo en la Web App → **Certificados → Traer su propio certificado**; enlázalo a los dos dominios (SNI).
 3. Cloudflare → **SSL/TLS → modo Completo (estricto)**; activa la nube **naranja** en los registros.
 4. Web App → **Redes → Restricciones de acceso**: permite solo los rangos de IP de Cloudflare (https://www.cloudflare.com/ips/) y deniega el resto. Desde ese momento, añade `Seguridad__CabeceraIpCliente = CF-Connecting-IP`.
+5. Página de mantenimiento mientras la web no responde, en lugar del «502» de Cloudflare: la sirve el Worker `lucia-mantenimiento` (gratuito), ver `infra/cloudflare/README.md`.
 
 ## Coste aproximado
 

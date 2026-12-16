@@ -18,6 +18,22 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
 
 ## [Sin publicar]
 
+### Añadido
+
+- Página de mantenimiento con el estilo del salón mientras la web no responde (por ejemplo, durante una publicación),
+  en lugar del «502» de Cloudflare. Se recarga sola cuando la web vuelve y ofrece llamar al salón. La sirve un Worker
+  gratuito de Cloudflare que no depende de esta versión: ver `infra/cloudflare/README.md`.
+
+### Corregido
+
+- Reserva de cita: en pantallas grandes, la lista del buscador de servicios salía en dos columnas estrechas y partía los
+  nombres a mitad de palabra; ahora es una lista de una columna bajo el campo, con su ancho, también en el móvil (solo
+  se abre hacia arriba si debajo no caben unas cuatro opciones). El buscador dice «Busca tu servicio» y, al pasar el ratón,
+  muestra la mano como un desplegable (al escribir, el cursor de texto). Al elegir «Consultar en la peluquería», el
+  campo la muestra escrita y la lista la marca, como cualquier otro servicio (se sigue enviando sin servicio); desde
+  1400 px de ancho la columna del buscador es algo más ancha para que se lea entera y, si un nombre no cabe, acaba en
+  «…». Sin migración.
+
 <!--
 ### Añadido
 ### Cambiado
