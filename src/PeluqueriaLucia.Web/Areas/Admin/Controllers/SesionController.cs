@@ -3,7 +3,7 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>Comprobación del panel abierto, sin prolongar la sesión por el sondeo automático.</summary>
+/// <summary>Sondeo del panel abierto: Autenticacion no cuenta esta ruta como uso, así que no prolonga la sesión.</summary>
 public sealed class SesionController : AdminController
 {
     [HttpGet(Autenticacion.RutaEstado)]

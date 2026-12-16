@@ -6,12 +6,7 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Configuracion;
 
-/// <summary>
-/// <c>/salud</c>: lo que comprueba el despliegue tras publicar. Responde 200 («OK») solo si la aplicación llega a su base
-/// de datos y esta tiene todas las migraciones del código; si no, 503 con el motivo. Así, publicar el código antes que sus
-/// migraciones, o una conexión rota (identidad, firewall, cadena), hace fallar el despliegue en lugar de descubrirse en
-/// la primera pantalla. No da más detalles (ni servidor ni nombres de migraciones).
-/// </summary>
+/// <summary>200 solo si la base de datos responde y no le falta ninguna migración; si no, 503 y el despliegue falla.</summary>
 public static class Salud
 {
     public const string Ruta = "/salud";
@@ -40,7 +35,6 @@ public static class Salud
     }
 }
 
-/// <summary>La base de datos responde y no le falta ninguna migración del código publicado.</summary>
 internal sealed class SaludBaseDeDatos(PeluqueriaDbContext db) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)

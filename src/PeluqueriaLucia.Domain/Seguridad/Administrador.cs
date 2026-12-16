@@ -2,12 +2,10 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Seguridad;
 
-/// <summary>Persona que puede entrar al panel de administración.</summary>
 public sealed class Administrador
 {
     public const int LongitudUsuario = 50;
 
-    /// <summary>Intentos fallidos seguidos que bloquean la cuenta.</summary>
     public const int MaximoIntentosFallidos = 5;
 
     public static readonly TimeSpan DuracionBloqueo = TimeSpan.FromMinutes(15);
@@ -18,10 +16,9 @@ public sealed class Administrador
 
     public int Id { get; private set; }
 
-    /// <summary>Nombre de usuario, siempre en minúsculas y sin espacios alrededor.</summary>
     public string Usuario { get; private set; } = string.Empty;
 
-    /// <summary>Hash de la contraseña (PBKDF2 con sal). La contraseña nunca se guarda.</summary>
+    /// <summary>PBKDF2 con sal; la contraseña nunca se guarda.</summary>
     public string HashContrasena { get; private set; } = string.Empty;
 
     public DateTime CreadoEn { get; private set; }
@@ -78,7 +75,6 @@ public sealed class Administrador
 
     public bool EstaBloqueado(DateTime ahora) => BloqueadoHasta is { } hasta && hasta > ahora;
 
-    /// <summary>Cuenta un fallo; al llegar al máximo, la cuenta queda bloqueada un tiempo.</summary>
     public void RegistrarFallo(DateTime ahora)
     {
         IntentosFallidos++;
@@ -105,6 +101,6 @@ public sealed class Administrador
         BloqueadoHasta = null;
     }
 
-    /// <summary>Actualiza el hash al algoritmo vigente sin cambiar la contraseña.</summary>
+    /// <summary>Pasa el hash al algoritmo vigente sin cambiar la contraseña.</summary>
     public void ActualizarHash(string hashContrasena) => HashContrasena = hashContrasena;
 }

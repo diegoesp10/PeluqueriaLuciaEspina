@@ -4,7 +4,7 @@ namespace Comunicaciones.WhatsApp;
 
 public interface IWhatsAppManual { Uri Preparar(string telefonoInternacional, string mensaje); }
 
-/// <summary>Prepara un mensaje para que una persona lo envíe en WhatsApp. Abrir el enlace no lo envía.</summary>
+/// <summary>Abrir el enlace no envía el mensaje: lo envía una persona desde WhatsApp.</summary>
 public sealed class WhatsAppManual : IWhatsAppManual
 {
     public Uri Preparar(string telefonoInternacional, string mensaje)

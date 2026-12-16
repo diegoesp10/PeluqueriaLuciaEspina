@@ -19,7 +19,6 @@ using SkiaSharp;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>Inventario y ventas de productos contra SQL Server real: unicidad, agregados, concurrencia y ficheros.</summary>
 public sealed class ProductosTests : IAsyncLifetime
 {
     private readonly string _carpeta = Path.GetFullPath(Path.Combine(".artifacts", "productos-prueba-" + Guid.NewGuid().ToString("N")));
@@ -404,7 +403,6 @@ public sealed class ProductosTests : IAsyncLifetime
         return new ArchivoImagen(new MemoryStream(bytes), nombre, bytes.Length);
     }
 
-    /// <summary>Servicios de aplicación con un contexto nuevo, como en una petición web.</summary>
     private (ProductosService Productos, VisitasService Visitas, PeluqueriaDbContext Db) Servicios()
     {
         var db = _bd.Contexto();

@@ -5,18 +5,12 @@ using Microsoft.Net.Http.Headers;
 
 namespace PeluqueriaLucia.Web.Seguridad;
 
-/// <summary>Cabeceras de seguridad, filtro de IP del panel y recuento de peticiones por IP.</summary>
 public static class SeguridadMiddleware
 {
     private const string ClaveNonce = "csp-nonce";
 
-    /// <summary>Valor único por petición que autoriza los pocos scripts que van dentro de la página.</summary>
     public static string Nonce(HttpContext contexto) => (string)contexto.Items[ClaveNonce]!;
 
-    /// <summary>
-    /// Política de contenido estricta: solo se ejecutan scripts propios (ficheros de la web o con el nonce de la
-    /// petición), no se puede incrustar la web en otra página y los formularios solo envían a la propia web.
-    /// </summary>
     public static IApplicationBuilder UseCabecerasDeSeguridad(this IApplicationBuilder app) =>
         app.Use((contexto, siguiente) =>
         {
@@ -46,7 +40,6 @@ public static class SeguridadMiddleware
             return siguiente(contexto);
         });
 
-    /// <summary>Si hay redes permitidas configuradas, el panel solo responde a ellas; al resto, 404.</summary>
     public static IApplicationBuilder UseFiltroIpPanel(this IApplicationBuilder app)
     {
         var redes = app.ApplicationServices.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.RedesPermitidasPanel

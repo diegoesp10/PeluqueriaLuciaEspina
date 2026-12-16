@@ -10,40 +10,31 @@ namespace PeluqueriaLucia.Domain.Sorteos;
 /// <summary>Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
 public enum EstadoSorteo
 {
-    /// <summary>Se pueden cambiar los datos, los premios y los participantes, y sortear.</summary>
     Abierto = 0,
 
-    /// <summary>Tiene ganador. Se puede repetir o elegir otro ganador, pero ya no cambian los premios ni los participantes.</summary>
     Realizado = 1,
 
-    /// <summary>No se hará; queda en el historial.</summary>
     Cancelado = 2,
 }
 
-/// <summary>Qué es cada premio. Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
+/// <summary>Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
 public enum TipoPremio
 {
-    /// <summary>Un servicio del catálogo de la peluquería.</summary>
     Servicio = 0,
 
-    /// <summary>Un producto de la tienda de la peluquería.</summary>
     Producto = 1,
 
-    /// <summary>Un producto de sorteo: algo que no es de la peluquería, dado de alta para sortearlo.</summary>
     ProductoSorteo = 2,
 }
 
-/// <summary>Cómo salió el ganador. Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
+/// <summary>Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
 public enum FormaGanador
 {
-    /// <summary>Sorteado al azar entre los participantes.</summary>
     AlAzar = 0,
 
-    /// <summary>Lo eligió el salón.</summary>
     ElegidoPorElSalon = 1,
 }
 
-/// <summary>Lo que se elige como premio, con sus textos del momento.</summary>
 public sealed record DatosPremio(TipoPremio Tipo, int Id, string Nombre, string? NombreEn, string? Descripcion = null, string? DescripcionEn = null)
 {
     public static DatosPremio De(Servicio servicio) => new(TipoPremio.Servicio, servicio.Id, servicio.Nombre, servicio.NombreEn);
@@ -54,28 +45,14 @@ public sealed record DatosPremio(TipoPremio Tipo, int Id, string Nombre, string?
         new(TipoPremio.ProductoSorteo, producto.Id, producto.Nombre, producto.NombreEn, producto.Descripcion, producto.DescripcionEn);
 }
 
-/// <summary>
-/// Lo que escribe el salón de un sorteo: título, descripción y cómo participar, en español y en inglés, y cuándo se sortea.
-/// </summary>
-/// <param name="DosCifras">Numeración de las papeletas; null la deja como está.</param>
-/// <param name="ComoParticipar">Los pasos para participar que enseña la web; null si no se explican.</param>
+/// <summary><c>DosCifras</c> null deja la numeración de las papeletas como está.</summary>
 public sealed record DatosSorteo(string? Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn, DateTime FechaSorteo, bool? DosCifras = null,
     string? ComoParticipar = null, string? ComoParticiparEn = null);
 
-/// <summary>Un número que se mete a mano en el sorteo (por ejemplo, de unas papeletas), con el nombre de quien lo tiene si se sabe.</summary>
 public sealed record NumeroSorteo(int Numero, string? Nombre = null);
 
-/// <summary>Lo que ha pasado al meter números a mano: cuántos han entrado y cuáles ya estaban en el sorteo.</summary>
 public sealed record NumerosAgregados(int Agregados, IReadOnlyList<int> Repetidos, bool DosCifras = false);
 
-/// <summary>
-/// Un sorteo entre los clientes que elige el salón. El premio puede ser un lote: servicios del catálogo, productos de la
-/// tienda y productos de sorteo, cada uno con su cantidad. Cada participante lleva un número: los clientes reciben el
-/// siguiente libre (o el que se elija) y también se pueden meter números a mano, sin ficha (por ejemplo, las papeletas de un
-/// sorteo que ya estaba en marcha en otro sitio). El ganador sale al azar (o lo elige el salón) y cada extracción queda en
-/// el historial: cuándo, quién, con qué número, cómo, entre cuántos y cuándo recibió el premio. Los anuncios lo dan a
-/// conocer en la web entre las fechas que se elijan.
-/// </summary>
 public sealed class Sorteo
 {
     public const int LongitudTitulo = 120;
@@ -86,7 +63,6 @@ public sealed class Sorteo
     public const int MaximoPremios = 20;
     public const int MaximoFotos = 5;
 
-    /// <summary>El número más alto que puede llevar un participante.</summary>
     public const int NumeroMaximo = 99999;
     public const int UltimoDeDosCifras = 99;
 
@@ -110,22 +86,17 @@ public sealed class Sorteo
 
     public string? DescripcionEn { get; private set; }
 
-    /// <summary>Cómo se participa (dónde se compran las papeletas, cuánto cuestan…), tal como lo escribe el salón; null si no se explica.</summary>
     public string? ComoParticipar { get; private set; }
 
     public string? ComoParticiparEn { get; private set; }
 
-    /// <summary>Cuándo se sortea (hora local del salón).</summary>
+    /// <summary>Hora local del salón.</summary>
     public DateTime FechaSorteo { get; private set; }
 
     public EstadoSorteo Estado { get; private set; }
 
     public string? MotivoCancelacion { get; private set; }
 
-    /// <summary>
-    /// Hasta qué número llega el talonario (del 1 a este), para el tablero: los números que no tiene nadie salen libres. Null
-    /// si no se ha dicho: el tablero llega hasta el número más alto que hay.
-    /// </summary>
     public int? NumerosHasta { get; private set; }
     public bool DosCifras { get; private set; }
 
@@ -142,7 +113,7 @@ public sealed class Sorteo
     /// <summary>Control de concurrencia: dos «Sortear» a la vez no pueden dar dos ganadores.</summary>
     public byte[] Version { get; private set; } = [];
 
-    /// <summary>Los premios en el orden en que se añadieron.</summary>
+    /// <summary>En el orden en que se añadieron.</summary>
     public IReadOnlyList<PremioSorteo> Premios => [.. _premios.OrderBy(p => p.Id == 0).ThenBy(p => p.Id)];
 
     public IReadOnlyList<ParticipanteSorteo> Participantes => _participantes;
@@ -173,12 +144,10 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Todas las extracciones, de la primera a la última.</summary>
     public IReadOnlyList<ExtraccionSorteo> Extracciones => [.. _extracciones.OrderBy(e => e.Fecha).ThenBy(e => e.Id)];
 
     public IReadOnlyList<AnuncioSorteo> Anuncios => [.. _anuncios.OrderBy(a => a.Desde).ThenBy(a => a.Id)];
 
-    /// <summary>La extracción que vale: la última. Null si aún no se ha sorteado.</summary>
     public ExtraccionSorteo? Ganador => Extracciones.LastOrDefault();
 
     public bool Abierto => Estado == EstadoSorteo.Abierto;
@@ -189,7 +158,6 @@ public sealed class Sorteo
 
     public string? ComoParticiparEnIdioma(bool ingles) => ingles && ComoParticiparEn is { Length: > 0 } ? ComoParticiparEn : ComoParticipar;
 
-    /// <summary>«Tinte ecológico, 2 × Champú y Cena para dos»; vacío si aún no tiene premios.</summary>
     public string PremiosEnTexto(bool ingles = false) => PremioSorteo.Unir(Premios.Select(p => p.TextoEnIdioma(ingles)), ingles);
 
     public static Sorteo Crear(DatosSorteo datos, DateTime ahora)
@@ -199,17 +167,12 @@ public sealed class Sorteo
         return sorteo;
     }
 
-    /// <summary>Cambia los datos mientras no se haya sorteado.</summary>
     public void Editar(DatosSorteo datos, DateTime ahora)
     {
         ComprobarAbierto("cambiar sus datos");
         Aplicar(datos, ahora);
     }
 
-    /// <summary>
-    /// Añade un premio al lote: un servicio, un producto de la tienda o un producto de sorteo. Si ya estaba, suma la
-    /// cantidad. Guarda el nombre y la descripción del momento.
-    /// </summary>
     public PremioSorteo AgregarPremio(DatosPremio premio, int cantidad, DateTime ahora)
     {
         ArgumentNullException.ThrowIfNull(premio);
@@ -237,10 +200,7 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>
-    /// Pone al día el nombre y la descripción de un premio que ha cambiado (por ejemplo, se ha corregido un producto de
-    /// sorteo). Solo mientras el sorteo está abierto: los realizados y cancelados conservan lo que se sorteó.
-    /// </summary>
+    /// <summary>Solo en sorteos abiertos: los realizados y cancelados conservan lo que se sorteó.</summary>
     public bool ActualizarPremio(DatosPremio datos, DateTime ahora)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -254,10 +214,6 @@ public sealed class Sorteo
         return cambiado;
     }
 
-    /// <summary>
-    /// Añade clientes, cada uno con el siguiente número libre; los que ya estaban se pasan por alto. Devuelve cuántos se han
-    /// añadido.
-    /// </summary>
     public int AgregarParticipantes(IEnumerable<Cliente> clientes, DateTime ahora)
     {
         ComprobarAbierto("cambiar los participantes");
@@ -270,10 +226,6 @@ public sealed class Sorteo
         return nuevos.Count;
     }
 
-    /// <summary>
-    /// Añade un cliente con el número elegido o, sin número, con el siguiente libre. Devuelve false si ya participaba (y no
-    /// se pidió número); con número, que ya participe es un error, para que se cambie su número si es lo que se quería.
-    /// </summary>
     public bool AgregarCliente(Cliente cliente, int? numero, DateTime ahora)
     {
         ArgumentNullException.ThrowIfNull(cliente);
@@ -293,10 +245,6 @@ public sealed class Sorteo
         return true;
     }
 
-    /// <summary>
-    /// Mete números a mano, sin ficha de cliente (papeletas, un sorteo que ya estaba en marcha en otro sitio…). Los que ya
-    /// están en el sorteo se pasan por alto y se devuelven para avisar.
-    /// </summary>
     public NumerosAgregados AgregarNumeros(IEnumerable<NumeroSorteo> numeros, DateTime ahora)
     {
         ArgumentNullException.ThrowIfNull(numeros);
@@ -320,10 +268,6 @@ public sealed class Sorteo
         return new NumerosAgregados(nuevos.Count, repetidos, DosCifras);
     }
 
-    /// <summary>
-    /// Cambia el número de un participante y, si es un número sin ficha, el nombre de quien lo tiene (el de un cliente es el
-    /// de su ficha).
-    /// </summary>
     public void CambiarNumero(int numero, int nuevo, string? nombre, DateTime ahora)
     {
         ComprobarAbierto("cambiar los participantes");
@@ -341,7 +285,6 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Dice hasta qué número llega el talonario (null: hasta el más alto que haya).</summary>
     public void CambiarTalonario(int? hasta, DateTime ahora)
     {
         ComprobarAbierto("cambiar el talonario");
@@ -358,19 +301,14 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>El número más alto del tablero: el del talonario o, si hay números más altos o no se ha dicho, el mayor.</summary>
     public int UltimoNumero => DosCifras ? UltimoDeDosCifras : Math.Max(NumerosHasta ?? 0, UltimoNumeroOcupado);
     public int TotalPapeletas => UltimoNumero - NumeroMinimo + 1;
 
     private int UltimoNumeroOcupado => _participantes.Count == 0 ? 0 : _participantes.Max(p => p.Numero);
 
-    /// <summary>Ha ganado en alguna extracción (también en las de antes de repetir).</summary>
     public bool HaGanado(ParticipanteSorteo participante) => _extracciones.Any(e => e.Es(participante));
 
-    /// <summary>
-    /// Sortea el premio: <paramref name="azar"/> da un número entre 0 y el número de participantes (sin incluirlo), que
-    /// elige al ganador en el orden de sus números. Hacen falta al menos un premio y dos participantes.
-    /// </summary>
+    /// <summary><paramref name="azar"/> devuelve un índice de 0 al número de candidatos (sin incluirlo), ordenados por su número.</summary>
     public ExtraccionSorteo Sortear(Func<int, int> azar, DateTime ahora, int? administradorId)
     {
         ComprobarAbierto("sortearlo");
@@ -380,10 +318,6 @@ public sealed class Sorteo
         return Extraer(Candidatos(), azar, null, ahora, administradorId);
     }
 
-    /// <summary>
-    /// Vuelve a sortear un sorteo realizado (por ejemplo, si el ganador no responde) entre los participantes que aún no han
-    /// ganado. La extracción anterior se conserva en el historial con el motivo de la repetición.
-    /// </summary>
     public ExtraccionSorteo Repetir(Func<int, int> azar, string? motivo, DateTime ahora, int? administradorId)
     {
         if (Estado != EstadoSorteo.Realizado)
@@ -396,11 +330,6 @@ public sealed class Sorteo
         return Extraer(candidatos, azar, limpio, ahora, administradorId);
     }
 
-    /// <summary>
-    /// El salón decide quién gana (entre los participantes, por su número): por ejemplo, el número que ha salido en un
-    /// sorteo hecho en otro sitio. Si ya había ganador, hace falta el motivo y la extracción anterior se conserva en el
-    /// historial.
-    /// </summary>
     public ExtraccionSorteo ElegirGanador(int numero, string? motivo, DateTime ahora, int? administradorId)
     {
         if (Estado == EstadoSorteo.Cancelado)
@@ -421,7 +350,6 @@ public sealed class Sorteo
         return extraccion;
     }
 
-    /// <summary>Anota que se ha avisado al ganador actual y por dónde.</summary>
     public void MarcarAvisado(CanalConfirmacion canal, DateTime ahora)
     {
         var ganador = Ganador ?? throw new ReglaDeNegocioException("Aún no hay ganador al que avisar.");
@@ -431,7 +359,6 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Anota que el ganador ya tiene su premio. Desde entonces el ganador no cambia.</summary>
     public void MarcarEntregado(DateTime ahora)
     {
         var ganador = Ganador ?? throw new ReglaDeNegocioException("Aún no hay ganador al que entregar el premio.");
@@ -449,14 +376,12 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Un sorteo con ganador forma parte del historial y no se borra (si no se va a hacer, se cancela).</summary>
     public void ComprobarQueSePuedeEliminar()
     {
         if (_extracciones.Count > 0)
             throw new ReglaDeNegocioException("Este sorteo ya tiene ganador y se conserva en el historial.");
     }
 
-    /// <summary>Un aviso en la web entre dos fechas (incluidas), en español y en inglés.</summary>
     public AnuncioSorteo Anunciar(string? texto, string? textoEn, DateOnly desde, DateOnly hasta, DateTime ahora)
     {
         if (Estado == EstadoSorteo.Cancelado)
@@ -473,7 +398,6 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Cambia el texto o las fechas de un anuncio.</summary>
     public void CambiarAnuncio(int anuncioId, string? texto, string? textoEn, DateOnly desde, DateOnly hasta, DateTime ahora)
     {
         if (Estado == EstadoSorteo.Cancelado)
@@ -482,10 +406,6 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>
-    /// Deja de enseñar un anuncio en la web desde hoy. Si ya se veía desde antes, queda en el historial hasta ayer
-    /// («Terminado»); si aún no había empezado (o empezó hoy), se quita.
-    /// </summary>
     public void TerminarAnuncio(int anuncioId, DateTime ahora)
     {
         var anuncio = Anuncio(anuncioId);
@@ -502,14 +422,12 @@ public sealed class Sorteo
     private AnuncioSorteo Anuncio(int anuncioId) =>
         _anuncios.FirstOrDefault(a => a.Id == anuncioId) ?? throw new ReglaDeNegocioException("Ese anuncio ya no está.");
 
-    /// <summary>Los participantes que aún no han ganado, por su número.</summary>
     private List<ParticipanteSorteo> Candidatos() => [.. _participantes.Where(p => !HaGanado(p)).OrderBy(p => p.Numero).ThenBy(p => p.Id)];
 
     private ParticipanteSorteo Participante(int numero) =>
         _participantes.FirstOrDefault(p => p.Numero == numero)
         ?? throw new ReglaDeNegocioException($"El número {NumeroEnPantalla(numero)} ya no está en el sorteo.", "Participantes");
 
-    /// <summary>El siguiente al más alto o, si se ha llegado al máximo, el primero libre.</summary>
     public int? SiguienteNumeroDisponible()
     {
         if (_participantes.Count == 0)
@@ -569,7 +487,6 @@ public sealed class Sorteo
             throw new ReglaDeNegocioException("Añade al menos un premio antes de sortear.", "Premio");
     }
 
-    /// <summary>Entregado el premio, el ganador ya no cambia.</summary>
     private void ComprobarSinEntregar()
     {
         if (Ganador is { EntregadoEn: { } entregado } ganador)
@@ -630,17 +547,11 @@ public sealed class Sorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>
-    /// Texto de varios párrafos: los saltos de línea del formulario («\r\n») cuentan como uno, igual que en el contador del
-    /// navegador, y se guardan así.
-    /// </summary>
+    /// <summary>Los «\r\n» del formulario cuentan como un salto, igual que en el contador del navegador, y se guardan así.</summary>
     private static string? TextoConParrafos(string? valor) => Texto.Opcional(valor)?.ReplaceLineEndings("\n");
 }
 
-/// <summary>
-/// Un premio del sorteo: un servicio del catálogo, un producto de la tienda o un producto de sorteo, con su cantidad y sus
-/// textos del momento. Si luego se borra o cambia el servicio o el producto, el premio conserva lo que se sorteó.
-/// </summary>
+/// <summary>Guarda los textos del momento: si luego cambia o se borra el artículo (su Id queda en null), conserva lo que se sorteó.</summary>
 public sealed class PremioSorteo
 {
     public const int LongitudNombre = 120;
@@ -672,16 +583,12 @@ public sealed class PremioSorteo
 
     public TipoPremio Tipo { get; private set; }
 
-    /// <summary>El servicio del catálogo, si sigue existiendo.</summary>
     public int? ServicioId { get; private set; }
 
-    /// <summary>El producto de la tienda, si sigue existiendo.</summary>
     public int? ProductoId { get; private set; }
 
-    /// <summary>El producto de sorteo, si sigue existiendo.</summary>
     public int? ProductoSorteoId { get; private set; }
 
-    /// <summary>Nombre del momento: no cambia aunque cambie o se borre el servicio o el producto (salvo en sorteos abiertos).</summary>
     public string Nombre { get; private set; } = string.Empty;
 
     public string? NombreEn { get; private set; }
@@ -692,7 +599,6 @@ public sealed class PremioSorteo
 
     public int Cantidad { get; private set; }
 
-    /// <summary>El número del servicio o producto del premio; null si ya no existe.</summary>
     public int? ArticuloId => Tipo switch
     {
         TipoPremio.Servicio => ServicioId,
@@ -704,13 +610,8 @@ public sealed class PremioSorteo
 
     public string? DescripcionEnIdioma(bool ingles) => ingles && DescripcionEn is { Length: > 0 } ? DescripcionEn : Descripcion;
 
-    /// <summary>«2 × Champú» o «Champú».</summary>
     public string TextoEnIdioma(bool ingles) => Cantidad > 1 ? $"{Cantidad} × {NombreEnIdioma(ingles)}" : NombreEnIdioma(ingles);
 
-    /// <summary>
-    /// Une los premios como se diría: «Corte, Champú y Cena para dos» o, en inglés, «Cut, Shampoo and Dinner for two».
-    /// En español, «e» delante de palabra que empieza por el sonido «i» («Corte e Hidratación»).
-    /// </summary>
     public static string Unir(IEnumerable<string> partes, bool ingles)
     {
         var lista = partes.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
@@ -730,7 +631,6 @@ public sealed class PremioSorteo
         Cantidad += cantidad;
     }
 
-    /// <summary>Copia el nombre y la descripción del momento. Devuelve si ha cambiado algo.</summary>
     internal bool Actualizar(DatosPremio datos)
     {
         var nombre = Comun.Texto.Obligatorio(datos.Nombre, LongitudNombre, "El nombre del premio", "Premio");
@@ -747,10 +647,7 @@ public sealed class PremioSorteo
 
     private static string? Recortar(string? texto, int maximo) => texto?.Length > maximo ? texto[..maximo] : texto;
 
-    /// <summary>
-    /// «i…», «í…», «hi…» o «hí…», salvo «hia…», «hie…» o «hio…» (hiato, hielo), que suenan «y». Con cantidad («2 × Iluminador»)
-    /// lo que sigue es el número, así que va «y».
-    /// </summary>
+    /// <summary>Sonido «i» (lleva «e»): no cuentan «hia», «hie», «hio» (hielo), que suenan «y», ni «2 × Iluminador», que empieza por el número.</summary>
     private static bool EmpiezaPorI(string texto)
     {
         var palabra = texto.TrimStart().ToLowerInvariant();
@@ -761,10 +658,7 @@ public sealed class PremioSorteo
     }
 }
 
-/// <summary>
-/// Quien entra en un sorteo, con su número (único en el sorteo): un cliente con su ficha o un número metido a mano, con el
-/// nombre de quien lo tiene si se sabe.
-/// </summary>
+/// <summary>Un cliente con su ficha o un número metido a mano, sin ficha; el número es único en el sorteo.</summary>
 public sealed class ParticipanteSorteo
 {
     public const int LongitudNombre = 120;
@@ -792,23 +686,19 @@ public sealed class ParticipanteSorteo
 
     public int SorteoId { get; private set; }
 
-    /// <summary>La ficha del cliente; null en los números metidos a mano.</summary>
     public int? ClienteId { get; private set; }
 
     public Cliente? Cliente { get; private set; }
 
-    /// <summary>Su número en el sorteo.</summary>
     public int Numero { get; private set; }
 
-    /// <summary>En un número metido a mano, quién lo tiene (opcional). Los clientes llevan el nombre de su ficha.</summary>
+    /// <summary>Solo en los números metidos a mano; los clientes llevan el nombre de su ficha.</summary>
     public string? Nombre { get; private set; }
 
     public DateTime AnadidoEn { get; private set; }
 
-    /// <summary>El nombre de la ficha o el escrito a mano; null en un número sin nombre.</summary>
     public string? NombreVisible => Cliente?.NombreCompleto is { Length: > 0 } nombre ? nombre : Nombre;
 
-    /// <summary>«Nº 7 · Ana López» o, sin nombre, «Nº 7».</summary>
     public string Etiqueta => EtiquetaPara(false);
 
     public string EtiquetaPara(bool dosCifras)
@@ -834,11 +724,7 @@ public sealed class ParticipanteSorteo
     }
 }
 
-/// <summary>
-/// Una extracción del sorteo: quién ganó y con qué número, cuándo, cómo (al azar entre cuántos, o elegido por el salón),
-/// por qué se repitió si hubo una anterior, si se le avisó y por dónde, y cuándo recibió el premio. Guarda el nombre del
-/// ganador del momento.
-/// </summary>
+/// <summary>Guarda el nombre del ganador del momento: queda aunque se borre su ficha.</summary>
 public sealed class ExtraccionSorteo
 {
     private ExtraccionSorteo()
@@ -864,17 +750,15 @@ public sealed class ExtraccionSorteo
 
     public Sorteo? Sorteo { get; private set; }
 
-    /// <summary>La ficha del ganador; null si se ha borrado (queda su nombre).</summary>
     public int? ClienteId { get; private set; }
 
     public Cliente? Cliente { get; private set; }
 
     public string Ganador { get; private set; } = string.Empty;
 
-    /// <summary>El número con el que ganó; null en extracciones de antes de que hubiera números cuyo participante ya no está.</summary>
+    /// <summary>Null en extracciones de antes de que hubiera números cuyo participante ya no está.</summary>
     public int? Numero { get; private set; }
 
-    /// <summary>«Nº 7 · Ana López», «Nº 7» (un número sin nombre) o, sin número, el nombre.</summary>
     public string Etiqueta => EtiquetaPara(Sorteo?.DosCifras ?? false);
 
     public string EtiquetaPara(bool dosCifras)
@@ -890,10 +774,8 @@ public sealed class ExtraccionSorteo
 
     public DateTime Fecha { get; private set; }
 
-    /// <summary>Entre cuántos se sorteó (los que aún no habían ganado).</summary>
     public int Participantes { get; private set; }
 
-    /// <summary>Por qué se repitió el sorteo o se eligió otro ganador.</summary>
     public string? Motivo { get; private set; }
 
     public int? AdministradorId { get; private set; }
@@ -902,13 +784,8 @@ public sealed class ExtraccionSorteo
 
     public DateTime? AvisadoEn { get; private set; }
 
-    /// <summary>Cuándo recibió el premio. Null mientras no se le ha dado.</summary>
     public DateTime? EntregadoEn { get; private set; }
 
-    /// <summary>
-    /// Es la extracción de ese participante: por su número o, en las extracciones de antes de que hubiera números, por su
-    /// ficha.
-    /// </summary>
     public bool Es(ParticipanteSorteo participante) =>
         Numero is { } numero ? numero == participante.Numero : ClienteId is { } clienteId && clienteId == participante.ClienteId;
 
@@ -918,18 +795,15 @@ public sealed class ExtraccionSorteo
         AvisadoEn = ahora;
     }
 
-    /// <summary>Cómo se guarda el ganador cuando es un número sin nombre: «Nº 7».</summary>
     private static string NombreSinNombre(int numero) => $"Nº {numero}";
 
     internal void Entregar(DateTime ahora) => EntregadoEn = ahora;
 }
 
-/// <summary>Aviso del sorteo en la web pública entre dos fechas (incluidas), en español y en inglés.</summary>
 public sealed class AnuncioSorteo
 {
     public const int LongitudTexto = 500;
 
-    /// <summary>Lo más que puede durar un anuncio.</summary>
     public const int DiasMaximos = 366;
 
     private AnuncioSorteo()
@@ -959,7 +833,6 @@ public sealed class AnuncioSorteo
         Hasta = hasta;
     }
 
-    /// <summary>Lo deja en el historial hasta el día anterior a <paramref name="dia"/>.</summary>
     internal void TerminarAntesDe(DateOnly dia) => Hasta = dia.AddDays(-1);
 
     public int Id { get; private set; }

@@ -9,10 +9,6 @@ using PeluqueriaLucia.Web.Publico;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Productos de sorteo: lo que el salón sortea y no es de la peluquería (una cena, unas entradas…), con su nombre y su
-/// descripción, y en qué sorteos ha estado, quién lo ganó y si se le entregó.
-/// </summary>
 public sealed class ProductosSorteoController(ProductosSorteoService productos, SorteosService sorteos, SorteosPublicos publicos) : AdminController
 {
     private const string AvisoConcurrencia = "Un sorteo con este premio acaba de cambiar en otra pestaña y no se ha guardado nada. Vuelve a intentarlo.";
@@ -20,7 +16,7 @@ public sealed class ProductosSorteoController(ProductosSorteoService productos, 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct) => View(new ProductosSorteoModelo(await productos.ListarAsync(ct)));
 
-    /// <param name="sorteo">Si se crea desde un sorteo abierto, se añade a él como premio.</param>
+    /// <summary>Si se crea desde un sorteo abierto (<paramref name="sorteo"/>), se añade a él como premio.</summary>
     [HttpGet]
     public async Task<IActionResult> Nuevo(int? sorteo, CancellationToken ct) =>
         View("Edicion", new ProductoSorteoEdicionModelo(null, new ProductoSorteoFormulario(), await DestinoAsync(sorteo, ct)));
@@ -129,7 +125,6 @@ public sealed class ProductosSorteoController(ProductosSorteoService productos, 
         return RedirectToAction(nameof(Ficha), new { id });
     }
 
-    /// <summary>El sorteo al que se añadirá el producto nuevo, si existe y sigue abierto.</summary>
     private async Task<Sorteo?> DestinoAsync(int? sorteo, CancellationToken ct) =>
         sorteo is { } id && await sorteos.ObtenerAsync(id, ct) is { Abierto: true } abierto ? abierto : null;
 

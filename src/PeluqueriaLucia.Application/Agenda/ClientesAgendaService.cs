@@ -8,11 +8,7 @@ public sealed class ClientesAgendaService(IRepositorioAgenda datos, TimeProvider
 {
     private static readonly System.Globalization.CompareInfo Comparador = System.Globalization.CultureInfo.GetCultureInfo("es-ES").CompareInfo;
 
-    /// <summary>
-    /// La ficha de quien pide la cita, si es inequívoca: la única que comparte el móvil o el correo, con el mismo móvil y,
-    /// además, el mismo correo o los mismos apellidos (sin mayúsculas ni acentos). Si hay varias parecidas o solo coincide
-    /// uno de los datos, null (lo resuelve el salón). Hay más candidatas en <paramref name="candidatas"/>.
-    /// </summary>
+    /// <summary>La única inequívoca: mismo móvil y, además, mismo correo o apellidos (sin mayúsculas ni acentos); si hay dudas, null.</summary>
     internal static async Task<(Cliente? Ficha, int Candidatas)> FichaDeAsync(IRepositorioAgenda datos, string telefono, string? correo, string? apellido, CancellationToken ct)
     {
         var candidatos = await datos.ClientesPorContactoAsync(telefono, correo ?? "", ct);
@@ -31,10 +27,7 @@ public sealed class ClientesAgendaService(IRepositorioAgenda datos, TimeProvider
         return a.Length > 0 && Comparador.Compare(a, b, System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) == 0;
     }
 
-    /// <summary>
-    /// Si quien escribe estos datos en la web tiene ficha en el salón (con la regla de <see cref="FichaDeAsync"/>). Solo
-    /// responde sí o no: ningún dato de la ficha sale de aquí. Las coincidencias dudosas cuentan como no.
-    /// </summary>
+    /// <summary>Solo sí o no: ningún dato de la ficha sale de aquí; las coincidencias dudosas cuentan como no.</summary>
     public async Task<bool> ReconocerAsync(string? telefono, string? correo, string? apellido, CancellationToken ct)
     {
         if (AgendaService.NormalizarTelefono(telefono) is not { } movil) return false;
@@ -43,11 +36,7 @@ public sealed class ClientesAgendaService(IRepositorioAgenda datos, TimeProvider
         return (await FichaDeAsync(datos, movil, email, apellido, ct)).Ficha is not null;
     }
 
-    /// <summary>
-    /// Une la cita a la ficha de su cliente: la reconocida sin dudas (y, si la cita no trae correo, toma el de la ficha para
-    /// los avisos) o, si no hay ninguna parecida, una ficha nueva con los datos de la cita. Si hay dudas, la deja pendiente
-    /// de que el salón la vincule.
-    /// </summary>
+    /// <summary>La reconocida sin dudas o, si no hay ninguna parecida, una nueva; con dudas, la vincula después el salón.</summary>
     internal static async Task VincularAsync(IRepositorioAgenda datos, ReservaCita r, DateTime utc, CancellationToken ct)
     {
         // La identidad ya revisada por administración se conserva al aceptar una nueva duración.

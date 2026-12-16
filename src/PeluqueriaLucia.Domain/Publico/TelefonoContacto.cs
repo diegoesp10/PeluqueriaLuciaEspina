@@ -2,10 +2,6 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Publico;
 
-/// <summary>
-/// Teléfono de contacto de la peluquería que enseñan la web y los avisos a clientes. Puede haber varios, en orden; el
-/// administrador los cambia en «Contacto de la web». Se guardan tal como se escriben (con espacios), validados.
-/// </summary>
 public sealed class TelefonoContacto
 {
     public const int LongitudMaxima = 30;
@@ -18,10 +14,6 @@ public sealed class TelefonoContacto
 
     public static TelefonoContacto Crear(string numero, int orden) => new() { Numero = Normalizar(numero), Orden = orden };
 
-    /// <summary>
-    /// Admite cifras, espacios, guiones, puntos, paréntesis y un «+» inicial; entre 9 y 15 cifras (fijos, móviles y
-    /// números con prefijo internacional). Deja un solo espacio entre grupos.
-    /// </summary>
     public static string Normalizar(string? numero)
     {
         var texto = string.Join(' ', (numero ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
@@ -31,7 +23,7 @@ public sealed class TelefonoContacto
         return valido ? texto : throw new ReglaDeNegocioException($"Revisa el teléfono «{texto}»: entre 9 y 15 cifras, con espacios si quieres.", "Telefonos");
     }
 
-    /// <summary>Enlace para llamar desde el móvil: sin prefijo se entiende España («tel:+34659306659»).</summary>
+    /// <summary>Sin prefijo se entiende España («tel:+34…»).</summary>
     public static string Enlace(string numero)
     {
         var cifras = new string(numero.Where(char.IsAsciiDigit).ToArray());

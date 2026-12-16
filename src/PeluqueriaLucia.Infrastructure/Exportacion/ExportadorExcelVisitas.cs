@@ -5,18 +5,11 @@ using PeluqueriaLucia.Domain.Visitas;
 
 namespace PeluqueriaLucia.Infrastructure.Exportacion;
 
-/// <summary>
-/// Libro de Excel para la gestoría. Empieza por un «Resumen» que separa, cada uno con su color, lo <b>facturado</b> (lo que
-/// se ha hecho: servicios y productos, azul), lo <b>cobrado</b> (lo que ha entrado, en efectivo y con tarjeta, verde; lo
-/// pendiente, naranja), los <b>gastos</b> (lo que ha salido, rojo) y el resultado. Después, la hoja «Visitas» (una fila por
-/// visita, con las columnas de facturado, cobrado y pendiente con los mismos colores) y, si los hay, «Productos» (una fila
-/// por producto y visita) y «Gastos» (una fila por gasto).
-/// </summary>
+/// <summary>Libro para la gestoría: separa lo facturado (lo hecho: servicios y productos), lo cobrado (lo que ha entrado) y los gastos.</summary>
 internal sealed class ExportadorExcelVisitas(TimeProvider reloj) : IExportadorVisitas
 {
     private const string FormatoEuros = "#,##0.00 €";
 
-    /// <summary>Colores de cada bloque: el fuerte para las cabeceras y el suave para el fondo de sus filas.</summary>
     private static readonly (XLColor Fuerte, XLColor Suave) Facturado = (XLColor.FromHtml("#2F5FC4"), XLColor.FromHtml("#E8EFFC"));
     private static readonly (XLColor Fuerte, XLColor Suave) Cobrado = (XLColor.FromHtml("#1E7F52"), XLColor.FromHtml("#E5F4EC"));
     private static readonly (XLColor Fuerte, XLColor Suave) Pendiente = (XLColor.FromHtml("#B45F06"), XLColor.FromHtml("#FDF0E1"));
@@ -65,7 +58,6 @@ internal sealed class ExportadorExcelVisitas(TimeProvider reloj) : IExportadorVi
         hoja.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14);
     }
 
-    /// <summary>Una franja de color encima de las cabeceras («FACTURADO», «COBRADO»…) y el fondo suave en su cabecera.</summary>
     private static void Franja(IXLWorksheet hoja, int fila, int desde, int hasta, string texto, (XLColor Fuerte, XLColor Suave) color)
     {
         var franja = hoja.Range(fila, desde, fila, hasta);
@@ -133,7 +125,6 @@ internal sealed class ExportadorExcelVisitas(TimeProvider reloj) : IExportadorVi
         hoja.Column(5).Width = Math.Min(hoja.Column(5).Width, 60);
     }
 
-    /// <summary>Una fila por gasto (pagos del salón), con su total: separados de las visitas, que son cobros.</summary>
     private static void HojaGastos(XLWorkbook libro, IReadOnlyList<Gasto> gastos, string descripcionPeriodo)
     {
         var hoja = libro.Worksheets.Add("Gastos");
@@ -177,10 +168,6 @@ internal sealed class ExportadorExcelVisitas(TimeProvider reloj) : IExportadorVi
         hoja.Column(7).Width = Math.Min(hoja.Column(7).Width, 60);
     }
 
-    /// <summary>
-    /// Lo facturado (servicios y productos), lo cobrado (por forma de pago) y lo pendiente, los gastos (por tipo y por forma
-    /// de pago) y el resultado, cada bloque con su color.
-    /// </summary>
     private static void HojaResumen(XLWorkbook libro, IReadOnlyList<Visita> visitas, IReadOnlyList<Gasto> gastos, string descripcionPeriodo)
     {
         var hoja = libro.Worksheets.Add("Resumen");

@@ -16,10 +16,6 @@ using PeluqueriaLucia.Tests.Web;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>
-/// Contenido de la web en los dos idiomas: lo nuevo nace en español e inglés; lo anterior al inglés se traduce cuando se
-/// pueda y, mientras, la web en inglés muestra el español.
-/// </summary>
 public sealed class TextosInglesTests
 {
     private static readonly DateTime Ahora = new(2026, 10, 14, 10, 0, 0);
@@ -162,7 +158,6 @@ public sealed class TextosInglesTests
     }
 }
 
-/// <summary>La respuesta del salón a una reseña: nueva en los dos idiomas; en la web inglesa, la inglesa o la española.</summary>
 public sealed class TextosInglesResenasTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

@@ -4,11 +4,6 @@ using PeluqueriaLucia.Web.Areas.Admin.Models;
 
 namespace PeluqueriaLucia.Web.Infraestructura.Impresion;
 
-/// <summary>
-/// Construye el ticket de una visita en comandos ESC/POS para la impresora térmica: el mismo contenido que el ticket en
-/// pantalla (cabecera del negocio, líneas, total, desglose de IVA, cómo se pagó y código de opinión), en texto de ancho
-/// fijo con página de códigos CP850 para las tildes y la ñ, y corte de papel al final.
-/// </summary>
 public static class TicketEscPos
 {
     private const byte Esc = 0x1B;

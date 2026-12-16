@@ -12,7 +12,6 @@ namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 public sealed class AgendaController(IAgendaService agenda, ClientesAgendaService clientesAgenda, ClientesService clientes, VisitasService visitas,
     PeluqueriaLucia.Application.Bonos.BonosService bonos) : AdminController
 {
-    /// <summary>Calendario del mes con el detalle del día elegido. «estado» filtra el día: abiertas, canceladas, completadas o todas.</summary>
     [HttpGet("/admin/agenda")]
     public async Task<IActionResult> Index(DateOnly? dia, FiltroCitas estado = FiltroCitas.Abiertas, CancellationToken ct = default)
     {
@@ -63,7 +62,6 @@ public sealed class AgendaController(IAgendaService agenda, ClientesAgendaServic
         else Avisar(await agenda.GestionarAsync(new(id,version,estado,minutos,telefonoValidado,nota,AdministradorId,confirmarDirecto),ct), "Reserva actualizada.");
         return RedirectToAction(nameof(Index),new { dia=dia?.ToString("yyyy-MM-dd") });
     }
-    /// <summary>Cita dada por teléfono o en persona, o tiempo bloqueado. Busca la ficha del cliente sin JavaScript.</summary>
     [HttpGet("/admin/agenda/nueva")]
     public async Task<IActionResult> Nueva(DateOnly? dia, TimeOnly? hora, int? clienteId, string? q, bool bloqueo, CancellationToken ct)
     {
@@ -98,8 +96,6 @@ public sealed class AgendaController(IAgendaService agenda, ClientesAgendaServic
         return new(f, cliente, q, encontrados, servicios, dia);
     }
 
-    /// <summary>Horas libres de un día para una cita de esa duración (selector de horas de «Nueva cita»). Con un servicio
-    /// con dualidad, las citas ya dadas no quitan horas. Alargadas: las que acaban pasado el cierre del tramo (con su cierre).</summary>
     [HttpGet("/admin/agenda/huecos")]
     public async Task<IActionResult> Huecos(DateOnly dia, int minutos, int? servicioId, CancellationToken ct)
     {

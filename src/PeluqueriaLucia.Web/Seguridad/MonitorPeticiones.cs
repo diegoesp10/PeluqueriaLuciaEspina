@@ -2,13 +2,9 @@ using System.Collections.Concurrent;
 
 namespace PeluqueriaLucia.Web.Seguridad;
 
-/// <summary>Peticiones de una IP en la última hora, para la pantalla de seguridad del panel.</summary>
 public sealed record ActividadIp(string Ip, int Peticiones, int Rechazadas, int AlPanel, DateTime UltimaVez);
 
-/// <summary>
-/// Cuenta en memoria las peticiones por IP, por minutos, durante la última hora. Tiene un tope de IPs para que un
-/// ataque con muchas direcciones no pueda llenar la memoria. Se reinicia con la aplicación.
-/// </summary>
+/// <summary>En memoria, por IP y minuto, la última hora. Con tope de IPs para que un ataque con muchas direcciones no llene la memoria.</summary>
 public sealed class MonitorPeticiones(TimeProvider reloj)
 {
     private const int MaximoIps = 2000;

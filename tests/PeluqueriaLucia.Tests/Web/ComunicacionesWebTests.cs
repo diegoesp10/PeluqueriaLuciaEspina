@@ -6,7 +6,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>Calendario mensual del panel, filtros y borrado de citas cerradas, y la página de Comunicaciones.</summary>
 public sealed class ComunicacionesWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

@@ -10,7 +10,6 @@ public sealed record TratamientoWeb(int Id, int CategoriaId, string Nombre, stri
         s.TipoPrecioPublico == TipoPrecioPublico.Consultar ? null : s.Precio, s.TipoPrecioPublico, s.DuracionMinutos, s.OrdenPublico, s.Publicado && s.Activo, s.Destacado,
         s.NombreEn, s.DescripcionPublicaEn);
 
-    /// <summary>Textos que ve el visitante: en inglés si hay traducción; si no, el español.</summary>
     public string NombreEnIdioma(bool ingles) => ingles && NombreEn is { Length: > 0 } ? NombreEn : Nombre;
 
     public string? DescripcionEnIdioma(bool ingles) => ingles && DescripcionEn is { Length: > 0 } ? DescripcionEn : Descripcion;

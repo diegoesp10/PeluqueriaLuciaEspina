@@ -10,7 +10,6 @@ using SkiaSharp;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>El recorrido completo en el panel: alta con foto, venta en una visita, cobro, ticket e historial de stock.</summary>
 public sealed class ProductosWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>, IDisposable
 {
     private readonly string _carpeta = Path.GetFullPath(Path.Combine(".artifacts", "productos-web-" + Guid.NewGuid().ToString("N")));

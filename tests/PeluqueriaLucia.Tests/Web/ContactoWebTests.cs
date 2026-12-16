@@ -4,7 +4,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>Los teléfonos de contacto se editan en el panel y la web los enseña todos, en su orden.</summary>
 public sealed class ContactoWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

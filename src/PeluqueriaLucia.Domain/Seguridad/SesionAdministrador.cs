@@ -1,17 +1,12 @@
 namespace PeluqueriaLucia.Domain.Seguridad;
 
-/// <summary>
-/// Una sesión abierta en el panel. El navegador guarda un token aleatorio; aquí solo se guarda su hash, así que ni
-/// quien lea la base de datos puede suplantar la sesión. Cada llamada al panel la valida, y cerrarla la anula al momento.
-/// </summary>
+/// <summary>Solo se guarda el hash del token del navegador: ni quien lea la base de datos puede suplantar la sesión.</summary>
 public sealed class SesionAdministrador
 {
     public const int LongitudAgente = 300;
 
-    /// <summary>Tiempo sin usar el panel tras el que la sesión caduca.</summary>
     public static readonly TimeSpan Inactividad = TimeSpan.FromHours(12);
 
-    /// <summary>Duración máxima de una sesión aunque se use todos los días.</summary>
     public static readonly TimeSpan DuracionMaxima = TimeSpan.FromDays(14);
 
     private SesionAdministrador()

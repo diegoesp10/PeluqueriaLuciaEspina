@@ -5,7 +5,7 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Application.Clientes;
 
-/// <param name="CanalPreferido">Canal de los avisos de sus citas; null, sin preferencia (se elige en cada cita).</param>
+/// <summary>CanalPreferido null: sin preferencia, se elige en cada cita.</summary>
 public sealed record DatosCliente(string Nombre, string Apellido, string? Email, string? Telefono, Sexo Sexo, string? Apodo = null,
     Domain.Agenda.CanalConfirmacion? CanalPreferido = null);
 
@@ -15,10 +15,8 @@ public sealed class ClientesService(IClienteRepositorio clientes, IUnidadDeTraba
 {
     public const int TamanoPagina = 25;
 
-    /// <summary>Resultados del buscador de clientes al registrar una visita.</summary>
     public const int MaximoSugerencias = 20;
 
-    /// <summary>Clientes por nombre, teléfono o email. Con <paramref name="conBono"/>, solo los que tienen servicios por gastar en un bono.</summary>
     public Task<Pagina<Cliente>> BuscarAsync(string? texto, Sexo? sexo, int pagina, CancellationToken ct = default, bool conBono = false) =>
         clientes.BuscarAsync(texto, sexo, Pagina<Cliente>.Normalizar(pagina), TamanoPagina, ct, conBono);
 
@@ -86,9 +84,6 @@ public sealed class ClientesService(IClienteRepositorio clientes, IUnidadDeTraba
         return Resultado.Ok();
     }
 
-    /// <summary>
-    /// Email y teléfono son opcionales: solo se comprueban si vienen rellenos, y nunca contra el propio cliente.
-    /// </summary>
     private async Task<Error?> BuscarDuplicadoAsync(DatosCliente datos, int? excluirId, CancellationToken ct)
     {
         var email = datos.Email?.Trim();

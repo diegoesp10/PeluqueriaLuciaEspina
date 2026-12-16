@@ -4,16 +4,9 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 namespace PeluqueriaLucia.Web.Infraestructura;
 
 /// <summary>
-/// Pinta un icono de Font Awesome Free en SVG en línea: <c>&lt;icono-fa nombre="house" /&gt;</c> (relleno) o
-/// <c>&lt;icono-fa nombre="house" contorno="true" /&gt;</c> (estilo «regular», de contorno). Va dentro de la página, sin
-/// fuentes de iconos ni conexiones externas, así que cumple la CSP. Todos ocupan un cuadrado del mismo ancho (como
-/// <c>fa-fw</c>), para que una fila de iconos quede alineada.
+/// SVG en línea, sin fuentes ni conexiones externas (cumple la CSP). Font Awesome Free 7.3.1 by @fontawesome -
+/// https://fontawesome.com · Iconos: licencia CC BY 4.0 · Copyright 2026 Fonticons, Inc. Ver NOTICE.md. Trazos sin cambios.
 /// </summary>
-/// <remarks>
-/// Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com · Iconos: licencia CC BY 4.0
-/// (https://fontawesome.com/license/free) · Copyright 2026 Fonticons, Inc. Ver NOTICE.md. Los trazos son los de
-/// <c>svgs/solid</c> y <c>svgs/regular</c> del paquete npm <c>@fortawesome/fontawesome-free</c>, sin cambios.
-/// </remarks>
 [HtmlTargetElement("icono-fa", TagStructure = TagStructure.WithoutEndTag)]
 public sealed class IconoFontAwesomeTagHelper : TagHelper
 {
@@ -34,13 +27,11 @@ public sealed class IconoFontAwesomeTagHelper : TagHelper
         [("bars", false)] = new(448, "M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z"),
     }.ToFrozenDictionary();
 
-    /// <summary>Nombre del icono en Font Awesome (<c>house</c>, <c>calendar-days</c>…).</summary>
     public string Nombre { get; set; } = string.Empty;
 
-    /// <summary>Estilo «regular» (de contorno) en vez del relleno («solid»).</summary>
     public bool Contorno { get; set; }
 
-    /// <summary>Lado del icono en píxeles.</summary>
+    /// <summary>Lado en píxeles.</summary>
     public int Tamano { get; set; } = 22;
 
     public override void Process(TagHelperContext context, TagHelperOutput output)

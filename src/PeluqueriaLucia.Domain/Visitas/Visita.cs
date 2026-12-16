@@ -6,13 +6,9 @@ using PeluqueriaLucia.Domain.Productos;
 
 namespace PeluqueriaLucia.Domain.Visitas;
 
-/// <summary>
-/// Una visita de un cliente: los servicios que se le hicieron, los productos que se llevó o se usaron en el servicio y cómo
-/// se cobró. Mientras está pendiente se puede editar (servicios, productos y precios); cobrada, ya no cambia.
-/// </summary>
 public sealed class Visita
 {
-    /// <summary>Tope de lo que da el cliente en efectivo, para frenar un cero de más.</summary>
+    /// <summary>Tope del efectivo entregado, para frenar un cero de más.</summary>
     public const decimal EntregadoMaximo = 10_000m;
 
     private readonly List<LineaVisita> _lineas = [];
@@ -30,7 +26,6 @@ public sealed class Visita
 
     public Cliente? Cliente { get; private set; }
 
-    /// <summary>La cita de la agenda que se cobra con esta visita, si la hay.</summary>
     public Guid? ReservaId { get; private set; }
 
     /// <summary>Forma de pago prevista al registrar la visita; al cobrar queda la definitiva.</summary>
@@ -42,22 +37,16 @@ public sealed class Visita
 
     public decimal? TotalTarjeta { get; private set; }
 
-    /// <summary>
-    /// Lo que dio el cliente en efectivo al cobrar (la calculadora del cambio), si se escribió: sale en el ticket con el
-    /// cambio. Solo en los pagos en efectivo o mixtos; null si no se escribió y en las visitas cobradas antes de guardarlo.
-    /// </summary>
+    /// <summary>Solo en pagos en efectivo o mixtos, para el ticket; null si no se escribió o la visita se cobró antes de guardarlo.</summary>
     public decimal? EfectivoEntregado { get; private set; }
 
-    /// <summary>Lo que se le devolvió: lo entregado menos lo pagado en efectivo; null si no se sabe lo entregado.</summary>
     public decimal? Cambio => EfectivoEntregado is { } entregado ? entregado - (TotalEfectivo ?? 0) : null;
 
     /// <summary>Tipo de IVA conservado de los tickets antiguos; null utiliza la configuración del negocio.</summary>
     public decimal? PorcentajeIva { get; private set; }
 
-    /// <summary>Servicios hechos.</summary>
     public IReadOnlyList<LineaVisita> Lineas => _lineas;
 
-    /// <summary>Productos vendidos y usados en el servicio.</summary>
     public IReadOnlyList<LineaProductoVisita> Productos => _productos;
 
     public decimal TotalServicios => _lineas.Sum(l => l.Precio);
@@ -98,11 +87,6 @@ public sealed class Visita
         return visita;
     }
 
-    /// <summary>
-    /// La visita de una cita de la agenda, para cobrarla: con el servicio de la cita si sigue en el catálogo con precio. Si
-    /// no (una consulta, o un servicio archivado o con el precio por definir), empieza sin servicios y se añaden antes de
-    /// cobrar. La forma de pago se elige al cobrar.
-    /// </summary>
     public static Visita DesdeCita(Cliente cliente, Guid reservaId, DateTime fecha, Servicio? servicio)
     {
         ArgumentNullException.ThrowIfNull(cliente);
@@ -120,7 +104,6 @@ public sealed class Visita
         return visita;
     }
 
-    /// <summary>Una visita vacía para cobrar la venta de un bono (ver <see cref="BonoCliente.Dar"/>).</summary>
     internal static Visita AbrirVenta(Cliente cliente, DateTime fecha) => new()
     {
         Cliente = cliente,
@@ -130,7 +113,6 @@ public sealed class Visita
         Estado = EstadoVisita.Pendiente,
     };
 
-    /// <summary>Enlaza con su cita una visita que se registró aparte, para que la agenda la reconozca.</summary>
     public void VincularCita(Guid reservaId)
     {
         if (ReservaId is { } actual && actual != reservaId)
@@ -138,7 +120,6 @@ public sealed class Visita
         ReservaId = reservaId;
     }
 
-    /// <summary>Añade un servicio del catálogo a una visita pendiente, a su precio o al indicado.</summary>
     public LineaVisita AgregarServicio(Servicio servicio, decimal? precio = null)
     {
         ArgumentNullException.ThrowIfNull(servicio);
@@ -153,10 +134,7 @@ public sealed class Visita
         return linea;
     }
 
-    /// <summary>
-    /// La venta de un bono a su cliente, al precio acordado: una línea más de la visita, que se cobra como las demás. Solo la
-    /// usa <see cref="BonoCliente.Dar"/>, que crea a la vez el bono del cliente.
-    /// </summary>
+    /// <summary>Solo para <see cref="BonoCliente.Dar"/>, que crea a la vez el bono del cliente.</summary>
     internal LineaVisita VenderBono(Servicio bono, decimal precio)
     {
         ComprobarPendiente("añadir un bono", "Bono");
@@ -165,10 +143,7 @@ public sealed class Visita
         return linea;
     }
 
-    /// <summary>
-    /// Paga un servicio de la visita con un bono de su cliente: pasa a 0,00 € y cuenta como gastado del bono.
-    /// <paramref name="usados"/> son los servicios iguales ya gastados de ese bono, en esta y en otras visitas.
-    /// </summary>
+    /// <summary><paramref name="usados"/>: servicios iguales ya gastados de ese bono, en esta y en otras visitas.</summary>
     public void PagarConBono(int lineaId, BonoCliente bono, int usados)
     {
         ArgumentNullException.ThrowIfNull(bono);
@@ -183,7 +158,6 @@ public sealed class Visita
         linea.PagarConBono(bono.Id);
     }
 
-    /// <summary>Un servicio pagado con bono vuelve a cobrarse, al <paramref name="precio"/> indicado; el bono lo recupera.</summary>
     public void QuitarBono(int lineaId, decimal precio)
     {
         ComprobarPendiente("cambiar cómo se paga", "Servicios");
@@ -192,7 +166,6 @@ public sealed class Visita
         linea.QuitarBono(precio);
     }
 
-    /// <summary>Quita un servicio de una visita pendiente. La visita no puede quedarse vacía.</summary>
     public void QuitarServicio(int lineaId)
     {
         ComprobarPendiente("quitar servicios", "Servicios");
@@ -203,11 +176,7 @@ public sealed class Visita
         _lineas.Remove(linea);
     }
 
-    /// <summary>
-    /// Cambia los precios de una visita pendiente (por ejemplo, justo antes de cobrarla): el de cada línea de servicio y el
-    /// de cada unidad de los productos vendidos, por número de línea. Las líneas que ya no están se pasan por alto, y lo
-    /// usado en el servicio sigue a 0,00 €. Si algún precio no vale, no cambia ninguno.
-    /// </summary>
+    /// <summary>Precios por número de línea; las que ya no están se pasan por alto y lo usado en el servicio sigue a 0,00 €.</summary>
     public void CambiarPrecios(IReadOnlyDictionary<int, decimal>? servicios, IReadOnlyDictionary<int, decimal>? productos)
     {
         var deServicios = (servicios ?? new Dictionary<int, decimal>())
@@ -231,11 +200,6 @@ public sealed class Visita
         deProductos.ForEach(p => p.Linea!.CambiarPrecio(p.Precio));
     }
 
-    /// <summary>
-    /// Añade unidades de un producto a una visita pendiente: vendido o usado en el servicio (incluido, a 0,00 €). Si ya
-    /// estaba igual (mismo uso y precio), se suman a esa línea. Lo vendido y lo usado que se ha terminado sale del stock al
-    /// cobrar; si no hay bastante, queda en negativo.
-    /// </summary>
     public LineaProductoVisita AgregarProducto(Producto producto, int cantidad, decimal? precioUnitario = null, UsoProducto uso = UsoProducto.Venta)
     {
         ArgumentNullException.ThrowIfNull(producto);
@@ -256,7 +220,6 @@ public sealed class Visita
         return existente;
     }
 
-    /// <summary>Quita una línea de producto de una visita pendiente. La visita no puede quedarse vacía.</summary>
     public void QuitarProducto(int lineaId)
     {
         ComprobarPendiente("quitar productos");
@@ -267,15 +230,7 @@ public sealed class Visita
         _productos.Remove(linea);
     }
 
-    /// <summary>
-    /// Cobra la visita. En pago mixto, efectivo y tarjeta tienen que sumar exactamente el total;
-    /// en los demás casos el importe completo va a la forma elegida. <paramref name="entregado"/> es lo que da el cliente en
-    /// efectivo, si se ha escrito: tiene que llegar a lo que paga en efectivo y se guarda para el ticket (con tarjeta no se
-    /// guarda).
-    /// Lo vendido y lo usado en el servicio que se ha terminado se descuenta del stock de <paramref name="existencias"/> (los
-    /// productos de la visita): devuelve un movimiento de venta por producto vendido y otro de uso por producto terminado. Lo
-    /// usado que sigue en uso no mueve el stock. Si falta stock, queda en negativo.
-    /// </summary>
+    /// <summary><paramref name="existencias"/>: los productos de la visita, para descontar su stock (puede quedar en negativo).</summary>
     public IReadOnlyList<MovimientoStock> Cobrar(
         FormaPago formaPago, decimal? efectivo, decimal? tarjeta,
         IReadOnlyCollection<Producto>? existencias = null, DateTime? ahora = null, int? administradorId = null,
@@ -348,7 +303,7 @@ public sealed class Visita
         return movimientos;
     }
 
-    /// <summary>Una visita cobrada forma parte de la caja y no se puede borrar.</summary>
+    /// <summary>Una visita cobrada forma parte de la caja.</summary>
     public void ComprobarQueSePuedeEliminar()
     {
         if (EstaCobrada)

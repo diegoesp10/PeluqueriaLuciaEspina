@@ -2,27 +2,20 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Gastos;
 
-/// <summary>Cómo se pagó un gasto. Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
+/// <summary>Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
 public enum MedioPagoGasto
 {
     Efectivo = 1,
     Tarjeta = 2,
     Transferencia = 3,
 
-    /// <summary>Recibo domiciliado en el banco.</summary>
     Domiciliacion = 4,
 
     Bizum = 5,
 }
 
-/// <summary>Lo que se escribe de un gasto.</summary>
 public sealed record DatosGasto(DateTime Fecha, int TipoId, string? Concepto, decimal Importe, MedioPagoGasto MedioPago, string? Nota = null);
 
-/// <summary>
-/// Un pago del salón (no un cobro): el sueldo de una empleada, la cuota de autónomos, unas dietas, un viaje… Sale en el
-/// listado de visitas, en su día, y en el Excel en su propia hoja, para mandárselo al asesor con el resto de las cuentas. Su
-/// tipo es uno de los que edita el salón (<see cref="TipoGasto"/>).
-/// </summary>
 public sealed class Gasto
 {
     public const int LongitudConcepto = 200;
@@ -35,18 +28,16 @@ public sealed class Gasto
 
     public int Id { get; private set; }
 
-    /// <summary>Cuándo se pagó (hora local del salón).</summary>
+    /// <summary>Hora local del salón.</summary>
     public DateTime Fecha { get; private set; }
 
     public int TipoId { get; private set; }
 
-    /// <summary>Su tipo, de los que edita el salón. Se carga al listar y al exportar.</summary>
+    /// <summary>Solo se carga al listar y al exportar.</summary>
     public TipoGasto? Tipo { get; private set; }
 
-    /// <summary>El nombre de su tipo («Dietas», «Viajes y desplazamientos»…).</summary>
     public string NombreTipo => Tipo?.Nombre ?? "Sin tipo";
 
-    /// <summary>Qué se pagó y a quién: «Nómina de octubre», «Billete de tren a Madrid (feria)».</summary>
     public string Concepto { get; private set; } = string.Empty;
 
     public decimal Importe { get; private set; }
@@ -59,7 +50,6 @@ public sealed class Gasto
 
     public DateTime ActualizadoEn { get; private set; }
 
-    /// <param name="tipo">El tipo elegido (<see cref="DatosGasto.TipoId"/>), o null si no existe.</param>
     public static Gasto Crear(DatosGasto datos, TipoGasto? tipo, DateTime ahora)
     {
         var gasto = new Gasto { CreadoEn = ahora };
@@ -67,7 +57,6 @@ public sealed class Gasto
         return gasto;
     }
 
-    /// <param name="tipo">El tipo elegido (<see cref="DatosGasto.TipoId"/>), o null si no existe.</param>
     public void Editar(DatosGasto datos, TipoGasto? tipo, DateTime ahora)
     {
         ArgumentNullException.ThrowIfNull(datos);

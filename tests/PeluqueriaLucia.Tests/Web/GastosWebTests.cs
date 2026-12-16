@@ -7,10 +7,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// Gastos desde el panel: se anotan desde el listado de visitas, salen en su día con signo menos y en el Excel, y se corrigen
-/// y se borran volviendo a la misma pantalla.
-/// </summary>
 public sealed class GastosWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

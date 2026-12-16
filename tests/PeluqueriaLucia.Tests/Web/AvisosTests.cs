@@ -4,7 +4,6 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>Notificaciones del panel: éxito (verde), advertencia (amarilla) y error (rojo), del más grave al más leve.</summary>
 public sealed class AvisosTests
 {
     [Fact]

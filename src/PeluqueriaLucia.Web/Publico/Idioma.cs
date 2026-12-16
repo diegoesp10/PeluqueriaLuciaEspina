@@ -2,17 +2,12 @@ using System.Globalization;
 
 namespace PeluqueriaLucia.Web.Publico;
 
-/// <summary>
-/// Idioma de la web pública. El español vive en la raíz (<c>/citas</c>) y el inglés bajo <c>/en</c> (<c>/en/citas</c>).
-/// El prefijo se convierte en <c>PathBase</c>: los enlaces que genera MVC (<c>asp-action</c>, <c>~/</c>) lo conservan solos.
-/// El panel de administración solo existe en español.
-/// </summary>
+/// <summary>El inglés va bajo <c>/en</c>, que pasa a <c>PathBase</c>: los enlaces de MVC lo conservan solos. El panel, solo en español.</summary>
 public static class Idioma
 {
     public const string Espanol = "es";
     public const string Ingles = "en";
 
-    /// <summary>Nombre del dato <c>language</c> que viaja en formularios, consultas y llamadas JSON (ver docs/IDIOMA.md).</summary>
     public const string Parametro = "language";
 
     public static readonly CultureInfo CulturaEspanol = CultureInfo.GetCultureInfo("es-ES");
@@ -26,7 +21,6 @@ public static class Idioma
 
     public static bool EsIngles(HttpContext contexto) => Actual(contexto) == Ingles;
 
-    /// <summary>URL equivalente en el otro idioma, conservando ruta y consulta.</summary>
     public static string UrlEn(HttpContext contexto, string idioma)
     {
         var raiz = contexto.Items[ClaveBase] as string ?? contexto.Request.PathBase.Value ?? string.Empty;
@@ -34,11 +28,9 @@ public static class Idioma
         return raiz + (idioma == Ingles ? Prefijo : string.Empty) + ruta + contexto.Request.QueryString;
     }
 
-    /// <summary>Ruta fuera de la web traducida (el panel, por ejemplo), aunque la página actual esté en inglés.</summary>
     public static string SinIdioma(HttpContext contexto, string ruta) =>
         (contexto.Items[ClaveBase] as string ?? contexto.Request.PathBase.Value ?? string.Empty) + ruta;
 
-    /// <summary>Precios en euros con el formato de cada idioma: «20,00 €» / «€20.00».</summary>
     public static NumberFormatInfo FormatoEuros(HttpContext contexto)
     {
         if (!EsIngles(contexto)) return CulturaEspanol.NumberFormat;

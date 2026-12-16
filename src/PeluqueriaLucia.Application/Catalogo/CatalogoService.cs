@@ -6,16 +6,14 @@ using PeluqueriaLucia.Domain.Comun;
 namespace PeluqueriaLucia.Application.Catalogo;
 
 public sealed record DatosPublicacion(int? CategoriaId, string? Descripcion, Domain.Publico.TipoPrecioPublico TipoPrecio, int DuracionMinutos, int Orden, bool Publicado, bool Destacado, string? DescripcionEn = null);
-/// <summary>El nombre en inglés es obligatorio al crear; en los servicios anteriores al inglés puede faltar y la web muestra el español.</summary>
-/// <param name="Dualidad">Se pueden dar otras citas a la misma hora que este servicio (ver <see cref="Servicio.Dualidad"/>).</param>
+/// <summary>Nombre en inglés obligatorio al crear; los servicios de antes pueden no tenerlo y la web muestra el español.</summary>
 public sealed record DatosServicio(string Nombre, decimal Precio, Sexo Sexo, DatosPublicacion? Publicacion = null, string? NombreEn = null, bool Dualidad = false);
 
-/// <summary>Qué se hizo al pedir eliminar un servicio.</summary>
 public enum Eliminacion
 {
     Eliminado,
 
-    /// <summary>Aparece en visitas o en bonos, así que se archiva en lugar de borrarse para no perder el historial.</summary>
+    /// <summary>Aparece en visitas o en bonos: se archiva para no perder el historial.</summary>
     Archivado,
 }
 
@@ -33,7 +31,6 @@ public sealed class CatalogoService(
     public Task<IReadOnlyList<Servicio>> ListarAsync(Sexo? sexo, bool incluirArchivados, CancellationToken ct = default) =>
         servicios.ListarAsync(sexo, incluirArchivados, ct);
 
-    /// <summary>Buscador del catálogo: palabras en el nombre o la descripción pública, filtradas en la base de datos.</summary>
     public Task<IReadOnlyList<Servicio>> BuscarAsync(string? texto, Sexo? sexo, bool incluirArchivados, CancellationToken ct = default) =>
         servicios.BuscarAsync(texto, sexo, incluirArchivados, ct);
 

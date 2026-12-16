@@ -10,7 +10,6 @@ using SkiaSharp;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>El ticket en ESC/POS para la impresora térmica del salón, que el navegador manda por WebUSB.</summary>
 public sealed class TicketTermicoTests
 {
     private static readonly DateTime Fecha = new(2026, 10, 13, 17, 30, 0);
@@ -40,7 +39,6 @@ public sealed class TicketTermicoTests
         return visita;
     }
 
-    /// <summary>Las líneas del ticket en papel de 32 caracteres, sin los comandos ESC/POS.</summary>
     private static string[] Lineas(Visita visita) =>
         Cp850().GetString(TicketEscPos.Construir(new TicketModelo(visita, Negocio), new ImpresoraTickets { AnchoCaracteres = 32 })).Split('\n')
             .Select(l => System.Text.RegularExpressions.Regex.Replace(l, "\x1B..", string.Empty))
@@ -49,7 +47,6 @@ public sealed class TicketTermicoTests
 
     private static string Fila(string izquierda, string derecha) => izquierda + new string(' ', 32 - izquierda.Length - derecha.Length) + derecha;
 
-    /// <summary>Las líneas que siguen a «Contado (…)» hasta «Impuestos incluidos».</summary>
     private static string[] ComoSePago(Visita visita)
     {
         var lineas = Lineas(visita);

@@ -4,18 +4,9 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Sorteos;
 
-/// <summary>
-/// Lee los números que se escriben a mano para un sorteo. Una línea por persona (o separadas por «;»): primero los números,
-/// sueltos o en rangos, separados por comas o espacios, y después, si se quiere, el nombre de quien los tiene.
-/// <list type="bullet">
-/// <item>«1-50»: del 1 al 50, sin nombre.</item>
-/// <item>«51 María López»: el 51, de María López.</item>
-/// <item>«60, 61, 75 Juan»: esos tres, de Juan.</item>
-/// </list>
-/// </summary>
+/// <summary>Una línea (o «;») por persona: números o rangos separados por comas o espacios y, si se quiere, el nombre («1-50», «51 María López», «60, 61, 75 Juan»).</summary>
 public static partial class LectorNumerosSorteo
 {
-    /// <summary>Lo más largo que se acepta escribir de una vez.</summary>
     public const int LongitudMaxima = 20_000;
 
     public static IReadOnlyList<NumeroSorteo> Leer(string? texto, bool dosCifras = false)
@@ -69,7 +60,7 @@ public static partial class LectorNumerosSorteo
 
     private static string Recortar(string texto) => texto.Length > 40 ? texto[..40] + "…" : texto;
 
-    /// <summary>«12» o «1-50» (también con espacios alrededor del guion o con «–»). Acaba en espacio, coma o fin de línea.</summary>
+    /// <summary>«12» o «1-50» (también «1 – 50»); acaba en espacio, coma o fin de línea.</summary>
     [GeneratedRegex(@"(?<desde>\d+)(?:\s*[-–]\s*(?<hasta>\d+))?(?=[\s,]|$)", RegexOptions.CultureInvariant)]
     private static partial Regex NumeroORango();
 }

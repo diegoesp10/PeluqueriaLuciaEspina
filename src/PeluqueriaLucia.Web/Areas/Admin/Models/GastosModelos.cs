@@ -32,17 +32,12 @@ public sealed class GastoFormulario
     };
 }
 
-/// <param name="Volver">La pantalla del listado de visitas desde la que se vino, para volver a ella.</param>
-/// <param name="Tipos">
-/// Los tipos del desplegable, en su orden: los activos y, si el gasto lleva uno archivado, también ese (para no cambiárselo
-/// sin querer al guardar).
-/// </param>
 public sealed record GastoEdicionModelo(int? Id, GastoFormulario Formulario, string? Volver, IReadOnlyList<TipoGasto> Tipos)
 {
     public static IReadOnlyList<MedioPagoGasto> Medios { get; } =
         [MedioPagoGasto.Efectivo, MedioPagoGasto.Tarjeta, MedioPagoGasto.Transferencia, MedioPagoGasto.Domiciliacion, MedioPagoGasto.Bizum];
 
-    /// <summary>Los activos y el que ya lleva el gasto, aunque esté archivado.</summary>
+    /// <summary>Incluye el tipo archivado que ya lleva el gasto, para no cambiárselo sin querer al guardar.</summary>
     public static IReadOnlyList<TipoGasto> Desplegable(IReadOnlyList<TipoGasto> todos, int? actual) =>
         [.. todos.Where(t => t.Activo || t.Id == actual)];
 }
@@ -54,8 +49,6 @@ public sealed class TipoGastoFormulario
     public string Nombre { get; set; } = string.Empty;
 }
 
-/// <param name="Editando">El tipo que se está renombrando (su fila pasa a ser un formulario).</param>
-/// <param name="Volver">La pantalla del gasto desde la que se vino, para volver a ella.</param>
 public sealed record TiposGastoModelo(IReadOnlyList<TipoConUso> Tipos, TipoGastoFormulario Nuevo, int? Editando = null, string? Volver = null)
 {
     public IReadOnlyList<TipoConUso> Activos => [.. Tipos.Where(t => t.Tipo.Activo)];
@@ -70,7 +63,6 @@ public sealed record TiposGastoModelo(IReadOnlyList<TipoConUso> Tipos, TipoGasto
     };
 }
 
-/// <summary>Iconos y textos de los gastos en el panel.</summary>
 public static class FormatoGastos
 {
     public static string Icono(MedioPagoGasto medio) => medio switch

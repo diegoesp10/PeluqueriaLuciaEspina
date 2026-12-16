@@ -2,16 +2,12 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Gastos;
 
-/// <summary>
-/// De qué es un gasto, como lo agrupa el asesor: «Personal», «Dietas», «Viajes y desplazamientos»… Los edita el salón: se
-/// añaden, se renombran (los gastos ya anotados cambian de nombre con ellos) y se archivan cuando ya no se usan, para que no
-/// salgan al anotar uno nuevo. Un tipo con gastos no se borra; uno sin gastos, sí.
-/// </summary>
+/// <summary>Renombrarlo cambia el nombre en los gastos ya anotados; con gastos no se borra, se archiva.</summary>
 public sealed class TipoGasto
 {
     public const int LongitudNombre = 80;
 
-    /// <summary>Lo más que se puede tener, entre activos y archivados.</summary>
+    /// <summary>Contando activos y archivados.</summary>
     public const int Maximo = 100;
 
     private TipoGasto()
@@ -22,7 +18,6 @@ public sealed class TipoGasto
 
     public string Nombre { get; private set; } = string.Empty;
 
-    /// <summary>Si sale al anotar un gasto. Los archivados los conservan los gastos que ya los llevaban.</summary>
     public bool Activo { get; private set; }
 
     /// <summary>Orden en el desplegable y en el resumen del Excel («Otros», al final).</summary>

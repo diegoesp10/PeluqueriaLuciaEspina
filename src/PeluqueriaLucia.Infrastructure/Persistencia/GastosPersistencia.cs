@@ -25,10 +25,7 @@ internal sealed class GastoConfiguracion : IEntityTypeConfiguration<Gasto>
     }
 }
 
-/// <summary>
-/// Tipos de gasto que edita el salón. La migración que crea la tabla la rellena con los de antes (1 a 14 y 99, «Otros»),
-/// con los mismos números, así que los gastos ya anotados conservan su tipo.
-/// </summary>
+/// <summary>La migración la rellenó con los tipos de antes y sus mismos números (1 a 14 y 99, «Otros»): los gastos anotados conservan su tipo.</summary>
 internal sealed class TipoGastoConfiguracion : IEntityTypeConfiguration<TipoGasto>
 {
     public void Configure(EntityTypeBuilder<TipoGasto> builder)
@@ -82,7 +79,6 @@ internal sealed class GastoRepositorio(PeluqueriaDbContext db) : IGastoRepositor
 
     public void Eliminar(Gasto gasto) => db.Gastos.Remove(gasto);
 
-    /// <summary>Los gastos del periodo; con filtro de cliente, ninguno (no son de un cliente).</summary>
     internal static IQueryable<Gasto> Filtrar(PeluqueriaDbContext db, FiltroVisitas filtro)
     {
         var consulta = db.Gastos.AsQueryable();

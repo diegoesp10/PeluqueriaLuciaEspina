@@ -5,35 +5,24 @@ using PeluqueriaLucia.Domain.Sorteos;
 
 namespace PeluqueriaLucia.Application.Sorteos;
 
-/// <summary>Productos de sorteo guardados.</summary>
 public interface IProductoSorteoRepositorio
 {
     Task<ProductoSorteo?> ObtenerAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Todos (también los eliminados), por nombre, con cuántas veces han estado en sorteos.</summary>
     Task<IReadOnlyList<ResumenProductoSorteo>> ResumenAsync(CancellationToken ct = default);
 
-    /// <summary>Los que se pueden añadir a un sorteo (no eliminados), por nombre.</summary>
     Task<IReadOnlyList<ProductoSorteo>> ActivosAsync(CancellationToken ct = default);
 
-    /// <summary>Uno no eliminado con ese nombre (sin distinguir mayúsculas), salvo <paramref name="excepto"/>.</summary>
     Task<ProductoSorteo?> ActivoPorNombreAsync(string nombre, int? excepto, CancellationToken ct = default);
 
-    /// <summary>Los sorteos en los que ha estado como premio, lo último primero, con sus premios y extracciones (solo lectura).</summary>
     Task<IReadOnlyList<Sorteo>> SorteosAsync(int id, CancellationToken ct = default);
 
     void Agregar(ProductoSorteo producto);
 }
 
-/// <param name="EnMarcha">Sorteos abiertos en los que es premio.</param>
-/// <param name="Sorteados">Sorteos realizados en los que fue premio.</param>
-/// <param name="Entregados">De esos, en cuántos el ganador ya lo ha recibido.</param>
 public sealed record ResumenProductoSorteo(ProductoSorteo Producto, int EnMarcha, int Sorteados, int Entregados);
 
-/// <summary>
-/// Productos de sorteo: lo que el salón sortea y no es de la peluquería (una cena, unas entradas…). Se dan de alta con su
-/// nombre y su descripción y se añaden a los sorteos junto a servicios y productos de la tienda.
-/// </summary>
+/// <summary>Lo que el salón sortea y no es de la peluquería (una cena, unas entradas…).</summary>
 public sealed class ProductosSorteoService(IProductoSorteoRepositorio productos, ISorteoRepositorio sorteos, IUnidadDeTrabajo unidadDeTrabajo, TimeProvider reloj)
 {
     /// <summary>Hora del salón, aunque el servidor esté en otra zona.</summary>
@@ -45,7 +34,6 @@ public sealed class ProductosSorteoService(IProductoSorteoRepositorio productos,
 
     public Task<ProductoSorteo?> ObtenerAsync(int id, CancellationToken ct = default) => productos.ObtenerAsync(id, ct);
 
-    /// <summary>Los sorteos en los que ha estado: cuándo, quién ganó y si se le entregó.</summary>
     public Task<IReadOnlyList<Sorteo>> HistorialAsync(int id, CancellationToken ct = default) => productos.SorteosAsync(id, ct);
 
     public Task<Resultado<int>> CrearAsync(FichaProductoSorteo ficha, CancellationToken ct = default) =>
@@ -59,10 +47,7 @@ public sealed class ProductosSorteoService(IProductoSorteoRepositorio productos,
             return Resultado.Ok(producto.Id);
         });
 
-    /// <summary>
-    /// Guarda los cambios y los lleva a los sorteos aún abiertos que lo tienen como premio (los realizados conservan lo que
-    /// se sorteó). Devuelve en cuántos sorteos abiertos se ha puesto al día.
-    /// </summary>
+    /// <summary>Lleva los cambios a los sorteos abiertos (los realizados conservan lo que se sorteó) y devuelve a cuántos.</summary>
     public async Task<Resultado<int>> EditarAsync(int id, FichaProductoSorteo ficha, CancellationToken ct = default)
     {
         var producto = await productos.ObtenerAsync(id, ct);
@@ -85,10 +70,7 @@ public sealed class ProductosSorteoService(IProductoSorteoRepositorio productos,
         });
     }
 
-    /// <summary>
-    /// Borrado lógico: deja de ofrecerse para nuevos sorteos. Los sorteos en los que ya está lo conservan. Devuelve en
-    /// cuántos sorteos abiertos sigue (para avisar).
-    /// </summary>
+    /// <summary>Borrado lógico: los sorteos que ya lo tienen lo conservan. Devuelve en cuántos abiertos sigue, para avisar.</summary>
     public async Task<Resultado<int>> EliminarAsync(int id, CancellationToken ct = default)
     {
         var producto = await productos.ObtenerAsync(id, ct);

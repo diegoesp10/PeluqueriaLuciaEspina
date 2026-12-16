@@ -4,7 +4,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>Toda la aplicación (web pública, acceso y panel) comparte la paleta morada de tokens.css, sin hojas de tema aparte.</summary>
 public sealed class TemaWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]
@@ -34,11 +33,6 @@ public sealed class TemaWebTests(SeguridadWebFixture fixture) : IClassFixture<Se
         Assert.Contains("\"theme_color\": \"#5c2d91\"", await publico.GetStringAsync("/site.webmanifest"));
     }
 
-    /// <summary>
-    /// El panel nunca corta un menú ni un texto: hasta 1180 px pasa al menú hamburguesa (sin barra de solo iconos), las filas
-    /// bajan de línea en vez de acabar en puntos suspensivos, los controles segmentados bajan a otra fila si no caben y las
-    /// ventanas siguen centradas.
-    /// </summary>
     [Fact]
     public async Task El_panel_pasa_al_menu_hamburguesa_y_no_corta_textos()
     {

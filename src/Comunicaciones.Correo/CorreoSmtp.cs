@@ -9,7 +9,7 @@ namespace Comunicaciones.Correo;
 public enum SeguridadSmtp { StartTls, Tls }
 public sealed record ConfiguracionSmtp(string Servidor, int Puerto, SeguridadSmtp Seguridad, string Usuario,
     string Contrasena, string Remitente, string NombreRemitente);
-/// <summary>Imagen que va dentro del correo y se cita en el HTML como «cid:Id» (el logo): se ve aunque el lector bloquee las imágenes externas.</summary>
+/// <summary>Se cita en el HTML como «cid:Id» (el logo): se ve aunque el lector bloquee las imágenes externas.</summary>
 public sealed record ImagenIncrustada(string Id, string NombreFichero, byte[] Datos, string TipoMime);
 public sealed record CorreoSaliente(string Destinatario, string Asunto, string Texto, string? Html = null, IReadOnlyList<ImagenIncrustada>? Imagenes = null);
 public enum ResultadoEnvio { Aceptado, Rechazado, Incierto }
@@ -20,10 +20,8 @@ public interface IEnviadorCorreo
     Task<ResultadoEnvio> EnviarAsync(CorreoSaliente correo, CancellationToken ct = default);
 }
 
-/// <summary>Transporte SMTP reutilizable. No conoce reservas, base de datos ni configuración del anfitrión.</summary>
 public sealed class EnviadorCorreoSmtp(IConfiguracionSmtp configuracion) : IEnviadorCorreo
 {
-    /// <summary>Mensaje MIME: texto plano y HTML alternativos; las imágenes incrustadas van con su Content-Id.</summary>
     public static MimeMessage Construir(ConfiguracionSmtp c, CorreoSaliente correo, MailboxAddress destino)
     {
         var mensaje = new MimeMessage();

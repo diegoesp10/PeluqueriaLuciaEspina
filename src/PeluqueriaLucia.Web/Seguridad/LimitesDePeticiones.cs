@@ -5,10 +5,6 @@ using Microsoft.Extensions.Options;
 
 namespace PeluqueriaLucia.Web.Seguridad;
 
-/// <summary>
-/// Límite de llamadas por IP con ventana deslizante. Cada zona tiene el suyo (web pública, panel y formulario de acceso)
-/// y hay además un tope global. Al superarlo se responde 429 con la cabecera Retry-After y queda anotado en el monitor.
-/// </summary>
 public static class LimitesDePeticiones
 {
     public const string Publico = "publico";
@@ -16,9 +12,8 @@ public static class LimitesDePeticiones
     public const string Acceso = "acceso";
     public const string Resenas = "resenas";
     public const string Reservas = "reservas";
-    /// <summary>Fotos de la galería pública: una página carga muchas a la vez, así que tienen su propio cupo, más amplio.</summary>
+    /// <summary>Cupo propio y más amplio: una página de la galería carga muchas fotos a la vez.</summary>
     public const string FotosGaleria = "fotos-galeria";
-    /// <summary>La web comprueba si quien pide cita ya tiene ficha (solo sí o no) mientras escribe sus datos.</summary>
     public const string ReconocerCliente = "reconocer-cliente";
 
     public static IServiceCollection AddLimitesDePeticiones(this IServiceCollection services)

@@ -8,16 +8,11 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>Inventario de la tienda: fichas con referencia y fotos, stock y su historial.</summary>
 public sealed class ProductosController(ProductosService productos) : AdminController
 {
-    /// <summary>Hasta seis fotos de 10 MB en un envío, con margen para el resto del formulario.</summary>
     private const long TamanoMaximoEnvio = Producto.MaximoFotos * 10L * 1024 * 1024 + 1024 * 1024;
 
-    /// <summary>
-    /// Tras un conflicto de concurrencia se redirige: los datos se vuelven a leer en otra petición, porque los de esta
-    /// tienen en memoria el cambio que no se ha guardado.
-    /// </summary>
+    /// <summary>Tras un conflicto de concurrencia se redirige: esta petición tiene en memoria el cambio sin guardar.</summary>
     private const string AvisoConcurrencia = "El producto acaba de cambiar (por ejemplo, con un cobro) y no se ha guardado nada. Revisa los datos actuales y vuelve a intentarlo.";
 
     [HttpGet]
@@ -97,7 +92,6 @@ public sealed class ProductosController(ProductosService productos) : AdminContr
         return View(new ProductoFichaModelo(producto, await productos.MovimientosAsync(id, pagina, ct), new MovimientoFormulario(), await productos.CostesAsync(id, ct)));
     }
 
-    /// <summary>Anota lo que ha costado el producto desde una fecha; si es lo más reciente, pasa a ser su coste.</summary>
     [HttpPost]
     public async Task<IActionResult> RegistrarCoste(int id, CosteFormulario anotacion, CancellationToken ct)
     {
@@ -120,7 +114,6 @@ public sealed class ProductosController(ProductosService productos) : AdminContr
             await productos.CostesAsync(id, ct), anotacion));
     }
 
-    /// <summary>Entrada de mercancía, uso en el salón o recuento.</summary>
     [HttpPost]
     public async Task<IActionResult> Movimiento(int id, MovimientoFormulario movimiento, CancellationToken ct)
     {
@@ -186,7 +179,6 @@ public sealed class ProductosController(ProductosService productos) : AdminContr
         return RedirectToAction(nameof(Index));
     }
 
-    /// <summary>Categorías de la tienda: crear, renombrar, eliminar (borrado lógico que archiva sus productos) y recuperar.</summary>
     [HttpGet]
     public async Task<IActionResult> Categorias(int? editar, CancellationToken ct) =>
         View(new CategoriasModelo(await productos.CategoriasAsync(ct), new CategoriaProductoFormulario(), editar));
@@ -271,7 +263,7 @@ public sealed class ProductosController(ProductosService productos) : AdminContr
         return RedirectToAction(nameof(Categorias));
     }
 
-    /// <summary>Las fotos están en una carpeta privada: solo se ven con sesión en el panel.</summary>
+    /// <summary>Las fotos están en una carpeta privada: solo se sirven con sesión en el panel.</summary>
     [HttpGet("/admin/productos/foto/{id:guid}")]
     public IActionResult Foto(Guid id, bool mini = false) =>
         productos.RutaFoto(id, mini) is { } ruta ? PhysicalFile(ruta, "image/jpeg") : NotFound();

@@ -6,16 +6,13 @@ using PeluqueriaLucia.Domain.Seguridad;
 
 namespace PeluqueriaLucia.Application.Seguridad;
 
-/// <summary>Una sesión recién abierta. El token solo existe aquí y en la cookie cifrada del navegador.</summary>
+/// <summary>El token solo existe aquí y en la cookie cifrada del navegador.</summary>
 public sealed record SesionIniciada(Guid SesionId, string Token, int AdministradorId, string Usuario, DateTime ExpiraEn);
 
-/// <summary>Sesión comprobada en una petición al panel.</summary>
 public sealed record SesionValida(Guid SesionId, int AdministradorId, string Usuario);
 
-/// <summary>Quién hace la petición: se guarda con cada sesión e intento de acceso.</summary>
 public sealed record Origen(string Ip, string? Agente);
 
-/// <summary>Entrada al panel, validación del token de sesión en cada llamada, cierre de sesiones y contraseñas.</summary>
 public sealed class AccesoService(
     IAdministradorRepositorio administradores,
     ISesionRepositorio sesiones,
@@ -29,11 +26,6 @@ public sealed class AccesoService(
     public const int LongitudMinimaContrasena = 15;
 
     private const string MensajeCredenciales = "El usuario o la contraseña no son correctos.";
-
-    /// <summary>
-    /// Hash de una contraseña que no existe. Si el usuario no existe se verifica contra él igualmente, para que la
-    /// respuesta tarde lo mismo y no delate qué usuarios existen.
-    /// </summary>
 
     private DateTime Ahora => reloj.GetUtcNow().UtcDateTime;
 
@@ -64,10 +56,7 @@ public sealed class AccesoService(
         return Resultado.Ok(sesion);
     }
 
-    /// <summary>
-    /// Comprueba usuario y contraseña sin abrir sesión. Lo usa el segundo factor (MFA) como primer paso:
-    /// solo si la contraseña es correcta se genera el desafío. Anota los intentos fallidos igual que el acceso normal.
-    /// </summary>
+    /// <summary>Sin abrir sesión: es el primer paso del MFA. Anota los intentos fallidos como el acceso normal.</summary>
     public async Task<Resultado<Administrador>> VerificarContrasenaAsync(string usuario, string contrasena, Origen origen, CancellationToken ct = default)
     {
         var nombre = Administrador.NormalizarUsuario(usuario);
@@ -101,13 +90,10 @@ public sealed class AccesoService(
         return Resultado.Ok(administrador);
     }
 
-    /// <summary>
-    /// Abre una sesión cuando el segundo factor (MFA) ya se ha superado. Marca el acceso y limita las sesiones abiertas.
-    /// </summary>
+    /// <summary>Solo cuando el segundo factor (MFA) ya se ha superado.</summary>
     public Task<SesionIniciada> AbrirSesionMfaAsync(Administrador administrador, Origen origen, CancellationToken ct = default) =>
         AbrirSesionAsync(administrador, origen, ct);
 
-    /// <summary>Registra el acceso, cierra las sesiones más antiguas por encima del límite y crea una sesión nueva.</summary>
     private async Task<SesionIniciada> AbrirSesionAsync(Administrador administrador, Origen origen, CancellationToken ct)
     {
         administrador.RegistrarAcceso(Ahora);
@@ -121,9 +107,6 @@ public sealed class AccesoService(
         return new SesionIniciada(sesion.Id, token, administrador.Id, administrador.Usuario, sesion.ExpiraEn);
     }
 
-    /// <summary>
-    /// Comprueba el token de sesión de una petición: que exista, que coincida, que no esté cerrada ni caducada.
-    /// </summary>
     public async Task<SesionValida?> ValidarSesionAsync(Guid sesionId, string? token, string ip, CancellationToken ct = default, bool registrarUso = true)
     {
         if (string.IsNullOrEmpty(token))
@@ -151,7 +134,6 @@ public sealed class AccesoService(
         await unidadDeTrabajo.GuardarCambiosAsync(ct);
     }
 
-    /// <summary>Cierra una sesión concreta, solo si es del mismo administrador.</summary>
     public async Task<Resultado> CerrarSesionDeAsync(int administradorId, Guid sesionId, CancellationToken ct = default)
     {
         var sesion = await sesiones.ObtenerAsync(sesionId, ct);
@@ -170,7 +152,6 @@ public sealed class AccesoService(
         return otras.Count;
     }
 
-    /// <summary>Cierra todas las sesiones abiertas de un administrador, incluida la actual.</summary>
     public async Task CerrarTodasSesionesAsync(int administradorId, CancellationToken ct = default)
     {
         var abiertas = await sesiones.ListarAbiertasAsync(administradorId, Ahora, ct);
@@ -184,7 +165,7 @@ public sealed class AccesoService(
     public Task<IReadOnlyList<IntentoAcceso>> UltimosIntentosAsync(int cantidad, CancellationToken ct = default) =>
         intentos.UltimosAsync(cantidad, ct);
 
-    /// <summary>Cambia la contraseña desde el panel y cierra el resto de sesiones abiertas.</summary>
+    /// <summary>También cierra el resto de sesiones abiertas.</summary>
     public async Task<Resultado> CambiarContrasenaAsync(
         int administradorId, Guid sesionActual, string actual, string nueva, CancellationToken ct = default, string? codigo = null)
     {
@@ -242,10 +223,7 @@ public sealed class AccesoService(
         return true;
     }
 
-    /// <summary>
-    /// Crea el administrador, o le pone una contraseña nueva si ya existe (cerrando todas sus sesiones).
-    /// Solo se usa desde la línea de comandos del servidor, nunca desde la web.
-    /// </summary>
+    /// <summary>Solo desde la línea de comandos del servidor. Si ya existe, cambia su contraseña y cierra sus sesiones.</summary>
     public async Task<Resultado<bool>> EstablecerAdministradorAsync(string usuario, string contrasena, CancellationToken ct = default, bool soloCrear = false)
     {
         var nombre = Administrador.NormalizarUsuario(usuario);

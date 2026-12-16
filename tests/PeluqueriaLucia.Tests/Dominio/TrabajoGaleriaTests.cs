@@ -3,10 +3,6 @@ using PeluqueriaLucia.Domain.Galeria;
 
 namespace PeluqueriaLucia.Tests.Dominio;
 
-/// <summary>
-/// Trabajos de la galería: datos, consentimiento, cuándo se pueden publicar y cuándo salen de la web solos, y el orden y el
-/// tipo de las fotos (antes, después o resultado).
-/// </summary>
 public sealed class TrabajoGaleriaTests
 {
     private static readonly DateTime Ahora = new(2026, 12, 15, 11, 0, 0);

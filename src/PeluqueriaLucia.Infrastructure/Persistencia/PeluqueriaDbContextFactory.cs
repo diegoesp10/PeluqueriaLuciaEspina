@@ -3,9 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace PeluqueriaLucia.Infrastructure.Persistencia;
 
-/// <summary>
-/// Las herramientas de EF utilizan el mismo servicio conectado que la web y no leen cadenas de appsettings.
-/// </summary>
+/// <summary>Las herramientas de EF usan el mismo servicio conectado que la web, no cadenas de appsettings.</summary>
 internal sealed class PeluqueriaDbContextFactory : IDesignTimeDbContextFactory<PeluqueriaDbContext>
 {
     public PeluqueriaDbContext CreateDbContext(string[] args)

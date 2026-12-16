@@ -324,7 +324,7 @@ public sealed class AgendaTests
         Assert.False((await agenda.EliminarCitaAsync(r.Id,default)).Exito,"ya no existe");
     }
 
-    /// <summary>Un servicio del catálogo publicado en la web: con él, el cliente confirma la cita en el momento.</summary>
+    /// <summary>Publicado en la web: con él, el cliente confirma la cita en el momento.</summary>
     private static async Task<int> ServicioWebAsync(PeluqueriaDbContext db, int minutos = 30)
     {
         var servicio=PeluqueriaLucia.Domain.Catalogo.Servicio.Crear("Corte "+minutos,18m,PeluqueriaLucia.Domain.Comun.Sexo.Mujer,DateTime.Now);

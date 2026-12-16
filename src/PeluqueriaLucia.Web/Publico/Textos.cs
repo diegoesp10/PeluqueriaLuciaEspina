@@ -4,11 +4,7 @@ using Microsoft.Extensions.Localization;
 
 namespace PeluqueriaLucia.Web.Publico;
 
-/// <summary>
-/// Traducciones de la web pública. La clave es el propio texto en español, así las vistas se leen igual que antes y lo que
-/// aún no tenga traducción sale en español en lugar de romperse. Las traducciones están en <c>Publico/textos.en.json</c>.
-/// <code>@T["Reservar cita"]   @T.F("{0} opiniones publicadas", total)</code>
-/// </summary>
+/// <summary>Clave = texto en español: lo no traducido sale en español en vez de romperse. Inglés en <c>Publico/textos.en.json</c>.</summary>
 public sealed class Textos : IStringLocalizer
 {
     private readonly IReadOnlyDictionary<string, string> ingles = Cargar();
@@ -17,10 +13,9 @@ public sealed class Textos : IStringLocalizer
 
     public string this[string espanol] => EnIngles && ingles.TryGetValue(espanol, out var traducido) ? traducido : espanol;
 
-    /// <summary>Texto con huecos <c>{0}</c>, formateado con la cultura de la petición.</summary>
     public string F(string espanol, params object[] valores) => string.Format(CultureInfo.CurrentCulture, this[espanol], valores);
 
-    /// <summary>Claves sin traducción (lo comprueban las pruebas).</summary>
+    /// <summary>Lo usan las pruebas para detectar textos sin traducir.</summary>
     public bool Traducido(string espanol) => ingles.ContainsKey(espanol);
 
     internal static IReadOnlyDictionary<string, string> Cargar()

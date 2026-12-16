@@ -22,16 +22,14 @@ public sealed record TratamientoEdicion(int? Id, TratamientoFormulario Formulari
 public sealed class CategoriaFormulario
 {
     [Required, StringLength(80, MinimumLength = 2)] public string Nombre { get; set; } = "";
-    /// <summary>Obligatorio al crear; en las categorías anteriores al inglés puede faltar (la web muestra el español).</summary>
+    /// <summary>Obligatorio al crear; puede faltar en categorías anteriores al inglés (la web muestra el español).</summary>
     [StringLength(80, MinimumLength = 2)] public string? NombreEn { get; set; }
 }
 public sealed record CategoriaEdicion(int? Id, CategoriaFormulario Formulario);
 public sealed record FlechasOrden(string Accion, int Id, string Nombre, bool Primero, bool Ultimo);
-/// <param name="Conteo">Cuántas reseñas hay en cada estado, para las pestañas.</param>
 public sealed record ResenasIndice(PeluqueriaLucia.Application.Comun.Pagina<Resena> Pagina, EstadoResena? Estado, string? Texto,
     IReadOnlyDictionary<EstadoResena, int> Conteo)
 {
-    /// <summary>Las pestañas, en el orden del trabajo: lo que hay que revisar, lo que se ve, lo que se quitó y lo descartado.</summary>
     public static IReadOnlyList<(EstadoResena Estado, string Texto)> Pestanas { get; } =
         [(EstadoResena.Pendiente, "Pendientes"), (EstadoResena.Publicada, "Publicadas"), (EstadoResena.Oculta, "Ocultas"), (EstadoResena.Rechazada, "Rechazadas")];
 
@@ -69,7 +67,6 @@ public sealed record ResenasIndice(PeluqueriaLucia.Application.Comun.Pagina<Rese
         _ => "Las visitas verificadas aparecerán en este espacio.",
     };
 
-    /// <summary>El aviso tras moderar, según de qué estado a qué estado pasa.</summary>
     public static string Aviso(string alias, EstadoResena antes, EstadoResena ahora) => (antes, ahora) switch
     {
         (EstadoResena.Publicada, EstadoResena.Publicada) => $"Respuesta a {alias} guardada: la web ya muestra la nueva.",
@@ -86,7 +83,6 @@ public sealed class ModeracionFormulario
     public EstadoResena Estado { get; set; }
     [StringLength(1500)] public string? Respuesta { get; set; }
     [StringLength(1500)] public string? RespuestaEn { get; set; }
-    /// <summary>La pestaña desde la que se modera, para volver a ella (la reseña sale de la lista si cambia de estado).</summary>
     public EstadoResena? Desde { get; set; }
     public int Pagina { get; set; } = 1;
     [StringLength(200)] public string? Q { get; set; }

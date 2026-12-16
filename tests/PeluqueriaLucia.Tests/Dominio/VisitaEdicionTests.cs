@@ -5,10 +5,6 @@ using PeluqueriaLucia.Domain.Visitas;
 
 namespace PeluqueriaLucia.Tests.Dominio;
 
-/// <summary>
-/// Una visita pendiente se edita hasta cobrarla: precios de cada línea, servicios que se añaden o se quitan, y la visita de una
-/// cita de la agenda, que empieza con el servicio de la cita.
-/// </summary>
 public sealed class VisitaEdicionTests
 {
     private static readonly DateTime Ahora = new(2026, 10, 29, 16, 0, 0);

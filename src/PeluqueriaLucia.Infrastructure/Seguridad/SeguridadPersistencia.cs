@@ -110,10 +110,7 @@ internal sealed class IntentoAccesoRepositorio(PeluqueriaDbContext db) : IIntent
     public void Agregar(IntentoAcceso intento) => db.IntentosAcceso.Add(intento);
 }
 
-/// <summary>
-/// Hash de contraseñas de ASP.NET Core Identity: PBKDF2 con HMAC-SHA512, sal aleatoria y 210.000 iteraciones.
-/// Si en el futuro sube el número de iteraciones, los hashes antiguos se recalculan solos al entrar.
-/// </summary>
+/// <summary>PBKDF2 con HMAC-SHA512 de Identity; si suben las iteraciones, los hashes antiguos se recalculan solos al entrar.</summary>
 internal sealed class HasherContrasenas : IHasherContrasenas
 {
     private static readonly PasswordHasher<object> Hasher = new(Microsoft.Extensions.Options.Options.Create(

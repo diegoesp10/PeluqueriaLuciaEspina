@@ -5,11 +5,7 @@ using PeluqueriaLucia.Domain.Visitas;
 
 namespace PeluqueriaLucia.Domain.Bonos;
 
-/// <summary>
-/// Un bono dado a un cliente: los servicios que incluía el bono del catálogo ese día (los cambios posteriores del catálogo
-/// no le afectan) y lo que se acordó cobrar. Se cobra con una línea de su visita de venta y se gasta pagando con él servicios
-/// de sus visitas (<see cref="LineaVisita.BonoClienteId"/>): lo gastado se cuenta en esas líneas, nunca se guarda aparte.
-/// </summary>
+/// <summary>Copia los servicios del bono del día en que se dio; lo gastado se cuenta en <see cref="LineaVisita.BonoClienteId"/>, nunca se guarda aparte.</summary>
 public sealed class BonoCliente
 {
     private readonly List<ServicioBonoCliente> _servicios = [];
@@ -22,32 +18,23 @@ public sealed class BonoCliente
 
     public int ClienteId { get; private set; }
 
-    /// <summary>El bono del catálogo del que sale.</summary>
     public int BonoId { get; private set; }
 
-    /// <summary>Nombre del bono el día que se dio.</summary>
     public string Nombre { get; private set; } = string.Empty;
 
-    /// <summary>Lo que se acordó cobrar: el precio sugerido o el que se escribió.</summary>
     public decimal Precio { get; private set; }
 
     public DateTime FechaAlta { get; private set; }
 
-    /// <summary>La visita con la que se cobra.</summary>
     public int VisitaId { get; private set; }
 
     public Visita? Visita { get; private set; }
 
     public IReadOnlyList<ServicioBonoCliente> Servicios => _servicios;
 
-    /// <summary>Cuántos servicios tiene en total.</summary>
     public int Total => _servicios.Sum(s => s.Cantidad);
 
-    /// <summary>
-    /// Da un bono completo del catálogo a un cliente, al <paramref name="precio"/> acordado, y lo añade para cobrarlo a una
-    /// visita pendiente suya (<paramref name="venta"/>) o, si no se indica, a una nueva de ese momento (en <see cref="Visita"/>).
-    /// Necesita los servicios del bono cargados.
-    /// </summary>
+    /// <summary>Sin <paramref name="venta"/>, lo cobra en una visita nueva; necesita cargados los servicios del bono.</summary>
     public static BonoCliente Dar(Cliente cliente, Servicio bono, decimal precio, DateTime ahora, Visita? venta = null)
     {
         ArgumentNullException.ThrowIfNull(cliente);
@@ -78,10 +65,8 @@ public sealed class BonoCliente
         return dado;
     }
 
-    /// <summary>Cuántas veces incluye un servicio.</summary>
     public int Incluidos(int servicioId) => _servicios.Where(s => s.ServicioId == servicioId).Sum(s => s.Cantidad);
 
-    /// <summary>Comprueba que aún queda <paramref name="nombre"/> por gastar, sabiendo los <paramref name="usados"/>.</summary>
     public void ComprobarDisponible(int servicioId, string nombre, int usados)
     {
         var incluidos = Incluidos(servicioId);
@@ -92,7 +77,6 @@ public sealed class BonoCliente
     }
 }
 
-/// <summary>Un servicio de un bono dado y cuántas veces lo incluye, con el nombre que tenía al darlo.</summary>
 public sealed class ServicioBonoCliente
 {
     private ServicioBonoCliente()

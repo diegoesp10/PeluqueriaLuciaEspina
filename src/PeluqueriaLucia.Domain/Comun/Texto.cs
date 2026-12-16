@@ -2,7 +2,6 @@ namespace PeluqueriaLucia.Domain.Comun;
 
 internal static class Texto
 {
-    /// <summary>Recorta espacios y convierte el texto vacío en <c>null</c>.</summary>
     public static string? Opcional(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 
     public static string Obligatorio(string? valor, int longitudMaxima, string nombreCampo, string campo)

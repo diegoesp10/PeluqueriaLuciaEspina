@@ -2,10 +2,7 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Productos;
 
-/// <summary>
-/// Datos de la ficha de un producto que escribe el salón. Ni el stock (solo cambia con movimientos) ni la categoría
-/// (es una entidad, <see cref="CategoriaProducto"/>) están aquí.
-/// </summary>
+/// <summary>Sin stock (solo cambia con movimientos) ni categoría (es una entidad, <see cref="CategoriaProducto"/>).</summary>
 public sealed record FichaProducto(
     string? Referencia,
     string? CodigoBarras,
@@ -16,11 +13,7 @@ public sealed record FichaProducto(
     decimal? PrecioCoste,
     int StockMinimo);
 
-/// <summary>
-/// Un producto de la tienda del salón (champús, mascarillas, aceites…). El stock nunca se escribe a mano: cada entrada,
-/// venta, uso en el salón o recuento deja un <see cref="MovimientoStock"/>, así el historial explica siempre el stock actual.
-/// Vender o usar más de lo que hay no se impide: el stock queda en negativo (−1, −2…) y el producto aparece por reponer.
-/// </summary>
+/// <summary>El stock solo cambia con un <see cref="MovimientoStock"/>; vender o usar más de lo que hay no se impide: queda en negativo y por reponer.</summary>
 public sealed class Producto
 {
     public const int LongitudReferencia = 40;
@@ -40,41 +33,34 @@ public sealed class Producto
 
     public int Id { get; private set; }
 
-    /// <summary>Código interno del salón o del proveedor, único y en mayúsculas («CH-ARG-250»).</summary>
+    /// <summary>Única y en mayúsculas («CH-ARG-250»).</summary>
     public string Referencia { get; private set; } = string.Empty;
 
-    /// <summary>EAN/UPC del envase (8 a 14 cifras), para buscarlo con el lector.</summary>
     public string? CodigoBarras { get; private set; }
 
     public string Nombre { get; private set; } = string.Empty;
 
     public string? Marca { get; private set; }
 
-    /// <summary>Categoría obligatoria. Si se elimina, el producto se archiva con ella (ver <see cref="ArchivadoConCategoria"/>).</summary>
     public int CategoriaId { get; private set; }
 
     public CategoriaProducto? Categoria { get; private set; }
 
     public string? Descripcion { get; private set; }
 
-    /// <summary>Precio de venta al público, con impuestos incluidos, como los servicios.</summary>
+    /// <summary>Con impuestos incluidos, como los servicios.</summary>
     public decimal PrecioVenta { get; private set; }
 
-    /// <summary>
-    /// Lo que cuesta al salón ahora; sirve para valorar el inventario y ver el margen. Cada coste que se anota queda en el
-    /// historial (<see cref="CosteProducto"/>), y este es el del más reciente.
-    /// </summary>
+    /// <summary>El del <see cref="CosteProducto"/> más reciente del historial.</summary>
     public decimal? PrecioCoste { get; private set; }
 
     public int Stock { get; private set; }
 
-    /// <summary>Por debajo o igual a esta cantidad se avisa de que hay que reponer (0 = solo avisar al agotarse).</summary>
     public int StockMinimo { get; private set; }
 
-    /// <summary>Los productos archivados no se ofrecen en visitas nuevas, pero siguen en el historial y en los tickets.</summary>
     public bool Activo { get; private set; } = true;
 
-    /// <summary>Se archivó al eliminar su categoría (con su stock): al recuperar la categoría vuelve a estar a la venta.</summary>
+    /// <summary>Se archivó al eliminar su categoría: al recuperarla vuelve a estar a la venta.</summary>
     public bool ArchivadoConCategoria { get; private set; }
 
     public DateTime CreadoEn { get; private set; }
@@ -92,7 +78,6 @@ public sealed class Producto
 
     public bool Agotado => Stock <= 0;
 
-    /// <summary>Se ha vendido o usado más de lo que había: faltan unidades por reponer o por registrar su entrada.</summary>
     public bool EnNegativo => Stock < 0;
 
     public bool BajoStock => !Agotado && Stock <= StockMinimo;
@@ -107,7 +92,7 @@ public sealed class Producto
         return producto;
     }
 
-    /// <summary>Comprueba una ficha sin crear el producto. Devuelve la referencia y el código de barras normalizados (para buscar duplicados).</summary>
+    /// <summary>Valida la ficha sin crear el producto; devuelve la referencia y el código normalizados para buscar duplicados.</summary>
     public static (string Referencia, string? CodigoBarras) Comprobar(FichaProducto ficha)
     {
         var prueba = new Producto();
@@ -115,7 +100,7 @@ public sealed class Producto
         return (prueba.Referencia, prueba.CodigoBarras);
     }
 
-    /// <summary>Cambia la ficha y la categoría. Se puede mantener una categoría eliminada (producto archivado con ella), pero no pasar a una.</summary>
+    /// <summary>Puede conservar su categoría aunque esté eliminada (archivado con ella), pero no pasar a una eliminada.</summary>
     public void Editar(FichaProducto ficha, CategoriaProducto categoria, DateTime ahora)
     {
         Aplicar(ficha, ahora);
@@ -130,7 +115,6 @@ public sealed class Producto
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Lo archiva la eliminación de su categoría; recuperarla lo devuelve a la venta.</summary>
     internal void ArchivarPorCategoria(DateTime ahora)
     {
         Activo = false;
@@ -158,7 +142,6 @@ public sealed class Producto
         CategoriaId = categoria.Id;
     }
 
-    /// <summary>Unidades que hay al dar de alta el producto. Sin unidades no deja movimiento.</summary>
     public MovimientoStock? Alta(int unidades, DateTime ahora, int? administradorId)
     {
         if (unidades == 0)
@@ -167,28 +150,24 @@ public sealed class Producto
         return Mover(TipoMovimientoStock.Alta, unidades, "Stock inicial", null, ahora, administradorId);
     }
 
-    /// <summary>Llega mercancía (compra al proveedor, reposición).</summary>
     public MovimientoStock RegistrarEntrada(int unidades, string? nota, DateTime ahora, int? administradorId)
     {
         ComprobarUnidades(unidades, "Cantidad");
         return Mover(TipoMovimientoStock.Entrada, unidades, nota, null, ahora, administradorId);
     }
 
-    /// <summary>Se gasta en el propio salón (una muestra, un producto abierto…). Si no quedaban, el stock queda en negativo.</summary>
     public MovimientoStock RegistrarUsoInterno(int unidades, string? nota, DateTime ahora, int? administradorId)
     {
         ComprobarUnidades(unidades, "Cantidad");
         return Mover(TipoMovimientoStock.UsoInterno, -unidades, nota, null, ahora, administradorId);
     }
 
-    /// <summary>Se ha gastado en el servicio de una visita (tinte, oxidante…): no se cobra, pero sale del stock al cobrarla.</summary>
     public MovimientoStock UsarEnVisita(int unidades, int visitaId, DateTime ahora, int? administradorId)
     {
         ComprobarUnidades(unidades, "Usados");
         return Mover(TipoMovimientoStock.UsoInterno, -unidades, "Usado en el servicio", visitaId, ahora, administradorId);
     }
 
-    /// <summary>Recuento físico: el stock pasa a ser lo contado y el movimiento guarda la diferencia.</summary>
     public MovimientoStock AjustarInventario(int recuento, string? nota, DateTime ahora, int? administradorId)
     {
         if (recuento is < 0 or > StockMaximo)
@@ -198,11 +177,7 @@ public sealed class Producto
         return Mover(TipoMovimientoStock.Ajuste, recuento - Stock, nota, null, ahora, administradorId);
     }
 
-    /// <summary>
-    /// Anota lo que ha costado comprar el producto a partir de <paramref name="desde"/> («en enero, 100 €»). Si es el registro
-    /// más reciente del historial (no hay ninguno o <paramref name="ultimoDesde"/> no es posterior), pasa a ser su precio de
-    /// coste actual; uno de un mes pasado solo completa el historial.
-    /// </summary>
+    /// <summary>Solo pasa a ser el coste actual si es el más reciente (<paramref name="ultimoDesde"/> no es posterior); si no, solo completa el historial.</summary>
     public CosteProducto RegistrarCoste(decimal coste, DateOnly desde, string? nota, DateOnly? ultimoDesde, DateTime ahora, int? administradorId)
     {
         var importe = decimal.Round(coste, 2, MidpointRounding.AwayFromZero);
@@ -225,14 +200,9 @@ public sealed class Producto
         return new CosteProducto(this, importe, desde, limpia, ahora, administradorId);
     }
 
-    /// <summary>
-    /// El registro del historial de costes cuando la ficha cambia el precio de coste (al dar de alta o al editarla): desde
-    /// hoy, el nuevo. Null si no ha cambiado o se ha quitado.
-    /// </summary>
     public CosteProducto? CosteDeLaFicha(decimal? anterior, string? nota, DateTime ahora, int? administradorId) =>
         PrecioCoste is { } coste && coste != anterior ? new CosteProducto(this, coste, DateOnly.FromDateTime(ahora), nota, ahora, administradorId) : null;
 
-    /// <summary>Sale con el cobro de una visita. Si no quedaban, el stock queda en negativo.</summary>
     public MovimientoStock Vender(int unidades, int visitaId, DateTime ahora, int? administradorId)
     {
         ComprobarUnidades(unidades, "Productos");
@@ -249,7 +219,7 @@ public sealed class Producto
         return foto;
     }
 
-    /// <summary>Quita la foto de la ficha; el fichero lo borra quien la guardó.</summary>
+    /// <summary>Solo la quita de la ficha: el fichero lo borra quien lo guardó.</summary>
     public FotoProducto QuitarFoto(Guid id, DateTime ahora)
     {
         var foto = _fotos.FirstOrDefault(f => f.Id == id) ?? throw new ReglaDeNegocioException("Esa foto ya no está en el producto.", "Fotos");
@@ -259,7 +229,6 @@ public sealed class Producto
         return foto;
     }
 
-    /// <summary>La foto pasa a ser la primera, la que se ve en listados, visitas y búsquedas.</summary>
     public void HacerPrincipal(Guid id, DateTime ahora)
     {
         var foto = _fotos.FirstOrDefault(f => f.Id == id) ?? throw new ReglaDeNegocioException("Esa foto ya no está en el producto.", "Fotos");
@@ -336,7 +305,7 @@ public sealed class Producto
     }
 }
 
-/// <summary>Una foto del producto. El identificador es también el nombre de sus ficheros (grande y miniatura).</summary>
+/// <summary>El Id es también el nombre de sus ficheros (grande y miniatura).</summary>
 public sealed class FotoProducto
 {
     private FotoProducto()
@@ -354,7 +323,6 @@ public sealed class FotoProducto
 
     public int ProductoId { get; private set; }
 
-    /// <summary>0 es la principal.</summary>
     public int Orden { get; private set; }
 
     public DateTime SubidaEn { get; private set; }
@@ -362,11 +330,6 @@ public sealed class FotoProducto
     internal void Colocar(int orden) => Orden = orden;
 }
 
-/// <summary>
-/// Lo que costó comprar un producto a partir de una fecha: el historial de precios de compra («en enero, 100 €; en
-/// febrero, 120 €»). Se anota al dar de alta el producto, al cambiar su coste en la ficha, al registrar una entrada con su
-/// coste o a mano en la ficha.
-/// </summary>
 public sealed class CosteProducto
 {
     public const int LongitudNota = 200;
@@ -397,13 +360,11 @@ public sealed class CosteProducto
     /// <summary>Precio de compra de cada unidad.</summary>
     public decimal Coste { get; private set; }
 
-    /// <summary>Desde cuándo costaba eso.</summary>
     public DateOnly Desde { get; private set; }
 
-    /// <summary>Proveedor, pedido…</summary>
     public string? Nota { get; private set; }
 
-    /// <summary>Cuándo se anotó (hora local del salón).</summary>
+    /// <summary>Hora local del salón.</summary>
     public DateTime RegistradoEn { get; private set; }
 
     public int? AdministradorId { get; private set; }
@@ -412,23 +373,17 @@ public sealed class CosteProducto
 /// <summary>Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
 public enum TipoMovimientoStock
 {
-    /// <summary>Unidades con las que se dio de alta el producto.</summary>
     Alta = 1,
 
-    /// <summary>Llega mercancía.</summary>
     Entrada = 2,
 
-    /// <summary>Sale con el cobro de una visita.</summary>
     Venta = 3,
 
-    /// <summary>Se gasta en el salón.</summary>
     UsoInterno = 4,
 
-    /// <summary>Corrección tras un recuento.</summary>
     Ajuste = 5,
 }
 
-/// <summary>Un cambio del stock de un producto: cuánto, por qué, quién y con qué stock quedó.</summary>
 public sealed class MovimientoStock
 {
     public const int LongitudNota = 200;
@@ -464,7 +419,6 @@ public sealed class MovimientoStock
 
     public string? Nota { get; private set; }
 
-    /// <summary>La visita cobrada, en las ventas.</summary>
     public int? VisitaId { get; private set; }
 
     /// <summary>Hora local del salón, como las visitas.</summary>

@@ -18,9 +18,6 @@ public enum Periodo
     Anio,
 }
 
-/// <param name="Pagina">Visitas y gastos del periodo en una sola lista, lo más reciente primero.</param>
-/// <param name="PorCobrar">En la vista de un día, las citas confirmadas de la agenda que aún no tienen visita.</param>
-/// <param name="Pagos">Lo pagado en el periodo (los gastos).</param>
 public sealed record VisitasIndiceModelo(Periodo Periodo, DateOnly Fecha, DateOnly Hoy, Pagina<Apunte> Pagina, ResumenVisitas Resumen,
     IReadOnlyList<ReservaCita>? PorCobrar = null, PeluqueriaLucia.Application.Gastos.ResumenGastos? Pagos = null)
 {
@@ -28,7 +25,6 @@ public sealed record VisitasIndiceModelo(Periodo Periodo, DateOnly Fecha, DateOn
 
     public PeluqueriaLucia.Application.Gastos.ResumenGastos Gastos => Pagos ?? PeluqueriaLucia.Application.Gastos.ResumenGastos.Vacio;
 
-    /// <summary>Encabezado de la lista de un día: «3 visitas» o «3 visitas · 1 gasto».</summary>
     public string TituloLista =>
         $"{Resumen.Visitas} {(Resumen.Visitas == 1 ? "visita" : "visitas")}" + (Gastos.Gastos > 0 ? $" · {Gastos.Gastos} {(Gastos.Gastos == 1 ? "gasto" : "gastos")}" : "");
 
@@ -48,7 +44,6 @@ public sealed record VisitasIndiceModelo(Periodo Periodo, DateOnly Fecha, DateOn
         _ => "Todas las visitas",
     };
 
-    /// <summary>Línea bajo el título: la fecha completa cuando el título es «Hoy» o «Ayer».</summary>
     public string? Subtitulo => Periodo == Periodo.Dia && Titulo != Formato.FechaLarga(Fecha) ? Formato.FechaLarga(Fecha) : null;
 
     public DateOnly? Anterior => Periodo switch
@@ -75,7 +70,6 @@ public sealed record VisitasIndiceModelo(Periodo Periodo, DateOnly Fecha, DateOn
         _ => true,
     };
 
-    /// <summary>En vistas de varios días, las visitas se agrupan por día con un encabezado.</summary>
     public bool AgruparPorDia => Periodo != Periodo.Dia;
 
     public string TextoVacio => Periodo switch
@@ -101,14 +95,12 @@ public sealed class NuevaVisitaFormulario
     public List<int> Servicios { get; set; } = [];
     public Dictionary<int,decimal> Precios { get; set; } = [];
 
-    /// <summary>Productos que se lleva el cliente (nueva-visita.js añade una fila por producto).</summary>
     public List<ProductoVisitaFormulario> Productos { get; set; } = [];
 
-    /// <summary>«cobrar» lleva directamente a la pantalla de cobro después de guardar.</summary>
+    /// <summary>«cobrar»: tras guardar, va directo a la pantalla de cobro.</summary>
     public string? Accion { get; set; }
 }
 
-/// <summary>Una fila de producto en «Nueva visita»: vendido (sin precio, el de venta de la ficha) o usado en el servicio.</summary>
 public sealed class ProductoVisitaFormulario
 {
     public int ProductoId { get; set; }
@@ -123,17 +115,13 @@ public sealed class ProductoVisitaFormulario
 
 public sealed record NuevaVisitaModelo(NuevaVisitaFormulario Formulario, Cliente? Cliente, IReadOnlyList<Servicio> Servicios, IReadOnlyList<Producto> Productos);
 
-/// <summary>
-/// La pantalla de una visita pendiente es un único formulario: los precios de cada línea, lo que se va a añadir y la forma de
-/// pago. Cualquier botón (añadir, quitar, guardar o cobrar) guarda antes los precios escritos, así no se pierden. Cada acción
-/// comprueba solo sus campos: lo escrito para añadir un producto no impide cobrar.
-/// </summary>
+/// <summary>Un único formulario: cualquier botón guarda antes los precios escritos, y cada acción valida solo sus campos.</summary>
 public sealed class VisitaFormulario
 {
-    /// <summary>Precio de cada servicio de la visita, por número de línea.</summary>
+    /// <summary>Por número de línea.</summary>
     public Dictionary<int, decimal?> PreciosServicios { get; set; } = [];
 
-    /// <summary>Precio por unidad de cada producto vendido, por número de línea.</summary>
+    /// <summary>Precio por unidad, por número de línea.</summary>
     public Dictionary<int, decimal?> PreciosProductos { get; set; } = [];
 
     public FormaPago FormaPago { get; set; } = FormaPago.Efectivo;
@@ -142,99 +130,74 @@ public sealed class VisitaFormulario
 
     public decimal? Tarjeta { get; set; }
 
-    /// <summary>Lo que da el cliente en efectivo (la calculadora del cambio): sale en el ticket con el cambio.</summary>
     public decimal? Entregado { get; set; }
 
-    /// <summary>Servicio del catálogo que se añade; sin precio, el del catálogo.</summary>
     public int? ServicioId { get; set; }
 
     public decimal? PrecioServicio { get; set; }
 
-    /// <summary>Producto que se añade: vendido (sin precio, el de la ficha) o usado en el servicio.</summary>
     public int? ProductoId { get; set; }
 
     public int Cantidad { get; set; } = 1;
 
     public decimal? Precio { get; set; }
 
-    /// <summary>Usado en el servicio en lugar de vendido: va incluido, a 0,00 €.</summary>
+    /// <summary>Usado en el servicio en vez de vendido: va incluido, a 0,00 €.</summary>
     public bool EnServicio { get; set; }
 
-    /// <summary>Si se ha usado en el servicio, si se ha terminado (sale del stock) o sigue en uso. Hay que contestarlo.</summary>
+    /// <summary>Obligatorio si se usó en el servicio: terminado sale del stock; en uso, no.</summary>
     public bool? Terminado { get; set; }
 
-    /// <summary>Cómo sale el producto que se añade; null si es de uso en el servicio y falta decir si se ha terminado.</summary>
     public UsoProducto? Uso => !EnServicio ? UsoProducto.Venta
         : Terminado switch { true => UsoProducto.ServicioTerminado, false => UsoProducto.ServicioEnUso, null => null };
 }
 
-/// <param name="ParaVenta">Productos activos, para añadirlos mientras la visita está pendiente.</param>
-/// <param name="Servicios">Servicios del catálogo, para añadirlos mientras la visita está pendiente.</param>
-/// <param name="Cita">La cita de la agenda que se cobra con esta visita, si la hay.</param>
-/// <param name="Usados">Movimientos de uso de una visita ya cobrada (ver <see cref="UsadosAntiguos"/>).</param>
-/// <param name="Abierto">Qué se estaba añadiendo cuando hubo un error («servicio» o «producto»), para mostrarlo abierto.</param>
-/// <param name="Bonos">Los bonos de su cliente, para pagar con ellos sus servicios.</param>
 public sealed record VisitaDetalleModelo(Visita Visita, VisitaFormulario Formulario, IReadOnlyList<Producto> ParaVenta, IReadOnlyList<Servicio> Servicios,
     ReservaCita? Cita = null, IReadOnlyList<MovimientoStock>? Usados = null, string? Abierto = null,
     IReadOnlyList<Application.Bonos.ResumenBono>? Bonos = null)
 {
     private IReadOnlyList<Application.Bonos.ResumenBono> BonosCliente => Bonos ?? [];
 
-    /// <summary>Servicios que le quedan por gastar en sus bonos (los pagados en esta visita ya cuentan como gastados).</summary>
     public int QuedanEnBonos => BonosCliente.Sum(b => b.Quedan);
 
-    /// <summary>El bono con el que se paga una línea, si se paga así.</summary>
     public Application.Bonos.ResumenBono? BonoDe(LineaVisita linea) =>
         linea.BonoClienteId is { } id ? BonosCliente.FirstOrDefault(b => b.Bono.Id == id) : null;
 
-    /// <summary>El bono (el más antiguo) con el que se puede pagar una línea que aún se cobra, si alguno incluye su servicio.</summary>
     public Application.Bonos.ResumenBono? BonoParaPagar(LineaVisita linea) =>
         linea.ConBono ? null : BonosCliente.FirstOrDefault(b => b.QuedanDe(linea.ServicioId) > 0);
 
-    /// <summary>El bono que se vende con una línea de esta visita, si es la venta de un bono.</summary>
     public Application.Bonos.ResumenBono? BonoVendido(LineaVisita linea) =>
         BonosCliente.FirstOrDefault(b => b.Bono.VisitaId == Visita.Id && b.Bono.BonoId == linea.ServicioId);
 
-    /// <summary>Unidades en stock de un producto, o null si ya no está a la venta.</summary>
     public int? Stock(int productoId) => ParaVenta.FirstOrDefault(p => p.Id == productoId)?.Stock;
 
-    /// <summary>Lo que quedará en stock de un producto después de cobrar esta visita (puede ser negativo).</summary>
     public int Disponibles(int productoId) =>
         (Stock(productoId) ?? 0) - Visita.Productos.Where(l => l.ProductoId == productoId && l.DescuentaStock).Sum(l => l.Cantidad);
 
-    /// <summary>Productos de la visita cuyo stock quedará en negativo al cobrar: nombre y cuántas faltarán.</summary>
     public IEnumerable<(string Nombre, int Faltan)> QuedaranEnNegativo() => Visita.Productos
         .Where(l => l.DescuentaStock)
         .GroupBy(l => l.ProductoId)
         .Select(g => (Nombre: g.First().Nombre, Faltan: -Disponibles(g.Key)))
         .Where(x => x.Faltan > 0);
 
-    /// <summary>Unidades que salen del stock al cobrar: lo vendido y lo usado que se ha terminado.</summary>
     public int UnidadesQueSalen => Visita.Productos.Where(l => l.DescuentaStock).Sum(l => l.Cantidad);
 
-    /// <summary>
-    /// En las visitas cobradas antes de poner lo usado en la visita, los productos usados solo están en los movimientos de
-    /// stock. En las demás ya salen en la lista, incluidos en el servicio.
-    /// </summary>
+    /// <summary>Visitas cobradas antes de anotar lo usado en la visita: sus productos usados solo están en los movimientos de stock.</summary>
     public IReadOnlyList<MovimientoStock> UsadosAntiguos => Visita.Productos.Any(p => p.Incluido) ? [] : Usados ?? [];
 
-    /// <summary>El precio escrito en un campo: lo que llegó en el formulario (aunque no valga, para corregirlo) o el guardado.</summary>
     public static string Valor(Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary estado, string campo, decimal guardado) =>
         estado.TryGetValue(campo, out var entrada) && entrada.AttemptedValue is { } escrito ? escrito : Formato.Importe(guardado);
 
-    /// <summary>El campo llegó con un valor que no vale (se marca en rojo).</summary>
     public static bool NoVale(Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary estado, string campo) =>
         estado.TryGetValue(campo, out var entrada) && entrada.Errors.Count > 0;
 }
 
 public sealed record TicketModelo(Visita Visita, DatosNegocio Negocio, string? CodigoOpinion = null, Infraestructura.Impresion.ImpresoraTickets? Impresora = null)
 {
-    /// <summary>Hay impresora térmica configurada: el botón Imprimir manda el ticket por USB desde el navegador.</summary>
     public bool ConImpresoraTermica => Impresora?.Configurada == true;
 
     public decimal TipoImpuesto => Visita.PorcentajeIva ?? Negocio.TipoImpuesto;
 
-    /// <summary>Base imponible y cuota a partir del total con impuestos incluidos.</summary>
     public decimal Base => decimal.Round(Visita.Total / (1 + TipoImpuesto / 100m), 2, MidpointRounding.AwayFromZero);
 
     public decimal Cuota => Visita.Total - Base;

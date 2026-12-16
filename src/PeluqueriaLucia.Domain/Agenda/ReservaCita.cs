@@ -2,7 +2,7 @@ namespace PeluqueriaLucia.Domain.Agenda;
 
 public enum EstadoCita { Pendiente = 0, Confirmada = 1, Rechazada = 2, Cancelada = 3, Completada = 4, PendienteAceptacion = 5, NoPresentada = 6 }
 public enum CanalConfirmacion { Correo = 0, WhatsApp = 1 }
-/// <summary>Web: solicitud del formulario público. Panel: cita dada por el salón (teléfono, en persona). Bloqueo: tiempo reservado sin cliente.</summary>
+/// <summary>Panel: cita dada por el salón. Bloqueo: tiempo reservado sin cliente.</summary>
 public enum OrigenCita { Web = 0, Panel = 1, Bloqueo = 2 }
 public enum EstadoNotificacion { Pendiente, Enviando, AceptadoServidor, Error, Incierto, Manual, Obsoleto }
 
@@ -28,11 +28,7 @@ public sealed class ReservaCita
     public int? ServicioId { get; set; }
     public string ServicioNombre { get; set; } = "Consulta en la peluquería";
 
-    /// <summary>
-    /// La cita es de un servicio con dualidad: no ocupa la agenda, así que otras citas pueden coincidir con ella (y ella con
-    /// otras). Se toma del servicio al dar la cita y cambia con él mientras la cita no ha terminado. El tiempo bloqueado
-    /// ocupa siempre.
-    /// </summary>
+    /// <summary>No ocupa la agenda: otras citas pueden coincidir con ella. Se toma del servicio y cambia con él mientras la cita no ha terminado; el tiempo bloqueado ocupa siempre.</summary>
     public bool Dualidad { get; set; }
 
     public EstadoCita Estado { get; set; }

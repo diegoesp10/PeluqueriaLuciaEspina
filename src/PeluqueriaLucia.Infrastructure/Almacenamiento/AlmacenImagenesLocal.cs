@@ -8,14 +8,12 @@ public sealed class OpcionesImagenes : IOpcionesCarpeta
 {
     public const string Seccion = "Imagenes";
 
-    /// <summary>Carpeta física donde se guardan las fotos (en el equipo, wwwroot/imagenes).</summary>
     public string Carpeta { get; set; } = string.Empty;
 
     /// <summary>Ruta web con la que se sirven. Es la que queda guardada en la base de datos.</summary>
     public string RutaPublica { get; set; } = "/imagenes";
 }
 
-/// <summary>Guarda las fotos del catálogo en una carpeta del propio equipo con nombres únicos.</summary>
 internal sealed class AlmacenImagenesLocal(IOptions<OpcionesImagenes> opciones, ILogger<AlmacenImagenesLocal> logger) : IAlmacenImagenes
 {
     private readonly OpcionesImagenes _opciones = opciones.Value;
@@ -48,10 +46,7 @@ internal sealed class AlmacenImagenesLocal(IOptions<OpcionesImagenes> opciones, 
         }
     }
 
-    /// <summary>
-    /// Solo se aceptan rutas de nuestra carpeta y sin subdirectorios, así un valor manipulado en la base de datos
-    /// nunca puede borrar otro fichero del equipo.
-    /// </summary>
+    /// <summary>Solo acepta rutas de nuestra carpeta sin subdirectorios: un valor manipulado en la base de datos nunca borra otro fichero.</summary>
     private string? RutaFisica(string? rutaPublica)
     {
         var prefijo = _opciones.RutaPublica.TrimEnd('/') + "/";

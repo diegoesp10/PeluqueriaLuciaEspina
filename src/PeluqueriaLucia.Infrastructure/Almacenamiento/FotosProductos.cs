@@ -9,11 +9,9 @@ public sealed class OpcionesFotosProductos : IOpcionesCarpeta
 {
     public const string Seccion = "FotosProductos";
 
-    /// <summary>Carpeta privada de las fotos.</summary>
     public string Carpeta { get; set; } = string.Empty;
 }
 
-/// <summary>Cada foto se guarda como «{id}.jpg» (hasta 1600 px) y «{id}-mini.jpg» (hasta 480 px), siempre en JPEG limpio.</summary>
 internal sealed class FotosProductos(IOptions<OpcionesFotosProductos> opciones, ILogger<FotosProductos> logger) : IFotosProductos
 {
     public const int LadoMiniatura = 480;

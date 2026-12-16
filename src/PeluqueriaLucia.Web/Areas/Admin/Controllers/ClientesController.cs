@@ -19,7 +19,6 @@ public sealed class ClientesController(ClientesService clientes, VisitasService 
         return View(new ClientesIndiceModelo(resultado, q, sexo, bono, quedan));
     }
 
-    /// <summary>Buscador de clientes de la pantalla «Nueva visita».</summary>
     [HttpGet]
     public async Task<IActionResult> Buscar(string? q, CancellationToken ct)
     {

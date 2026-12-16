@@ -3,10 +3,6 @@ using PeluqueriaLucia.Web.Areas.Admin.Models;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// El tablero del sorteo: del 1 al último número (talonario o el más alto), libres y ocupados, quién ha salido, y el nombre
-/// corto de cada casilla (nombre de pila e inicial, sin puntos suspensivos).
-/// </summary>
 public sealed class SorteoTableroTests
 {
     private static readonly DateTime Ahora = new(2026, 11, 2, 10, 0, 0);

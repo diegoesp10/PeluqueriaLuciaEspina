@@ -7,12 +7,7 @@ using PeluqueriaLucia.Domain.Publico;
 
 namespace PeluqueriaLucia.Application.Agenda;
 
-/// <summary>
-/// Correo de los avisos de cita con la imagen de la peluquería: cabecera morada con el logo, el texto del aviso (el que
-/// el salón ha revisado en Comunicaciones), una ficha con día, hora, servicio y dirección, el botón que corresponda y el
-/// teléfono para cambios. HTML de correo: tablas y estilos en línea, que es lo que respetan Gmail, Outlook y Apple Mail;
-/// el logo va incrustado (cid:) para que se vea aunque el lector bloquee las imágenes externas.
-/// </summary>
+/// <summary>HTML de correo con tablas y estilos en línea (Gmail, Outlook, Apple Mail) y logo incrustado (cid:) por si bloquean imágenes.</summary>
 public static class PlantillaCorreoCita
 {
     public const string IdLogo = "logo-salon";
@@ -26,7 +21,6 @@ public static class PlantillaCorreoCita
 
     private const string PedirOtraCita = "Solicita otra cita";
 
-    /// <param name="pedirOtra">La página de la web para pedir cita: en una cancelación, un segundo botón «Solicita otra cita».</param>
     public static CorreoSaliente Componer(string destinatario, string texto, string? enlace, ReservaCita? reserva, DatosSalon? salon, string? pedirOtra = null)
     {
         var tipo = enlace is not null ? Tipo.Propuesta
@@ -69,21 +63,16 @@ public static class PlantillaCorreoCita
     private static string H(string? valor) => WebUtility.HtmlEncode(valor ?? "");
     private static string Mayuscula(string s) => s.Length == 0 ? s : char.ToUpper(s[0], Es) + s[1..];
 
-    /// <summary>Los teléfonos del salón que aparecen en el texto no se parten entre dos líneas («985» arriba, «757 692» abajo).</summary>
+    /// <summary>Evita que los teléfonos del salón se partan entre dos líneas («985» arriba, «757 692» abajo).</summary>
     private static string TelefonosEnteros(string html, DatosSalon? salon) =>
         (salon?.Telefonos ?? []).Select(H).Where(t => t.Length > 0).Aggregate(html, (actual, t) => actual.Replace(t, $"<span style=\"white-space:nowrap;\">{t}</span>"));
 
-    /// <summary>Cada teléfono, un enlace para llamar: «<a>659 306 659</a> o al <a>985 757 692</a>».</summary>
     private static string EnlacesTelefono(IReadOnlyList<string> telefonos)
     {
         var enlaces = telefonos.Select(t => $"""<a href="{H(TelefonoContacto.Enlace(t))}" style="color:{Acento};font-weight:bold;text-decoration:none;white-space:nowrap;">{H(t)}</a>""").ToList();
         return enlaces.Count == 1 ? enlaces[0] : string.Join(", ", enlaces.Take(enlaces.Count - 1)) + " o al " + enlaces[^1];
     }
 
-    /// <summary>
-    /// Aviso al ganador de un sorteo, con la misma imagen que los avisos de cita: el texto revisado por el salón y el premio
-    /// destacado. Para recogerlo, el teléfono del salón.
-    /// </summary>
     public static CorreoSaliente ComponerPremio(string destinatario, string texto, string premio, DatosSalon? salon)
     {
         var nombre = salon?.Nombre is { Length: > 0 } n ? n : "la peluquería";
@@ -102,10 +91,6 @@ public static class PlantillaCorreoCita
             salon?.Logo is { Length: > 0 } logo ? [new ImagenIncrustada(IdLogo, "logo.jpg", logo, salon.TipoLogo)] : null);
     }
 
-    /// <summary>
-    /// Aviso al salón de una cita que un cliente acaba de confirmar en la web: la misma imagen que los avisos a clientes,
-    /// con la ficha completa (quién, contacto, cuándo, qué cuidado…) y un botón a la agenda de ese día.
-    /// </summary>
     public static CorreoSaliente ComponerAvisoSalon(string destinatario, AvisoSalonCorreo aviso, DatosSalon? salon)
     {
         var plano = new StringBuilder(aviso.Texto).Append("\n\n");

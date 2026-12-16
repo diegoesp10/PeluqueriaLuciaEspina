@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>
-/// La actualización de la base de datos de la peluquería no puede perder nada: se reproduce el esquema de la primera
-/// versión con datos, se migra y se comprueba que todo sigue ahí y que los datos nuevos se han rellenado bien.
-/// </summary>
 public sealed class MigracionTests
 {
     private const string UltimaMigracionDeLaVersionAnterior = "20250705153725_TotalServicioCliente";

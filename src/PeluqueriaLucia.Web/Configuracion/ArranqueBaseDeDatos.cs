@@ -9,14 +9,11 @@ public sealed class OpcionesBaseDeDatos
 {
     public const string Seccion = "BaseDeDatos";
 
-    /// <summary>Aplica las migraciones pendientes al arrancar. Por defecto no: se aplican con «dotnet ef database update».</summary>
+    /// <summary>Por defecto no: las migraciones se aplican con «dotnet ef database update».</summary>
     public bool AplicarMigracionesAlArrancar { get; set; }
 }
 
-/// <summary>
-/// Se ejecuta antes de que la aplicación empiece a atender peticiones: construye el modelo de EF Core y abre la primera
-/// conexión, que es lo más lento de la primera carga. Así la primera pantalla del día no tiene que esperar por ello.
-/// </summary>
+/// <summary>Construye el modelo de EF Core y abre la primera conexión antes de atender peticiones: es lo más lento de la primera carga.</summary>
 internal sealed class ArranqueBaseDeDatos(
     IServiceScopeFactory scopes,
     IOptions<OpcionesBaseDeDatos> opciones,

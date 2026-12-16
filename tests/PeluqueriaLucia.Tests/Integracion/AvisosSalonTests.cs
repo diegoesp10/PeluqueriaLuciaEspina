@@ -13,7 +13,6 @@ using PeluqueriaLucia.Infrastructure.Seguridad;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>«Confirmación de citas»: el correo al salón de cada cita que un cliente confirma en la web.</summary>
 public sealed class AvisosSalonTests
 {
     private sealed class Reloj : TimeProvider
@@ -38,7 +37,6 @@ public sealed class AvisosSalonTests
         public ComunicacionesCitas Comunicaciones => new(new RepositorioAgenda(db), Protector, Correo, new WhatsAppManual(), new Url(), Reloj, new Ajustes());
         public AvisosSalonService Avisos => new(new RepositorioAgenda(db), Correo, Reloj, new Url(), ajustes: new Ajustes());
 
-        /// <summary>Cita de un servicio del catálogo pedida y confirmada por el cliente en la web.</summary>
         public async Task<Guid> ConfirmarEnLaWebAsync(TimeOnly hora, string? correo = "ana@example.test", string telefono = "612345678")
         {
             var servicio = Servicio.Crear("Corte y peinado", 18m, Sexo.Mujer, DateTime.Now);

@@ -6,10 +6,6 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Base de todas las pantallas del panel: exigen una sesión de administrador válida (token comprobado en cada
-/// petición) y tienen su propio límite de llamadas por IP.
-/// </summary>
 [Area("Admin")]
 [Authorize(Policy = Autenticacion.PoliticaAdministrador)]
 [EnableRateLimiting(LimitesDePeticiones.Panel)]

@@ -11,10 +11,6 @@ using PeluqueriaLucia.Web.Publico;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Sorteos entre clientes: premios (servicios, productos de la tienda y productos de sorteo), participantes, extracción al
-/// azar (o elección del salón), aviso al ganador por correo o WhatsApp, entrega del premio, anuncios en la web e historial.
-/// </summary>
 public sealed class SorteosController(
     SorteosService sorteos,
     ProductosSorteoService productosSorteo,
@@ -143,7 +139,6 @@ public sealed class SorteosController(
     public async Task<IActionResult> Foto(int id, Guid fotoId, CancellationToken ct) =>
         await sorteos.RutaFotoAsync(id, fotoId, ct) is { } ruta ? PhysicalFile(ruta, "image/jpeg") : NotFound();
 
-    /// <summary>Un premio más: servicio, producto de la tienda o producto de sorteo (si ya estaba, suma la cantidad).</summary>
     [HttpPost]
     public async Task<IActionResult> AgregarPremio(int id, string? premio, int? cantidad, CancellationToken ct)
     {
@@ -165,7 +160,6 @@ public sealed class SorteosController(
         return Volver(id, resultado, "Premio quitado.", "premios");
     }
 
-    /// <summary>Un cliente elegido con el buscador, con el número escrito o, sin número, con el siguiente libre.</summary>
     [HttpPost]
     public async Task<IActionResult> AgregarParticipante(int id, int? clienteId, int? numero, CancellationToken ct)
     {
@@ -173,7 +167,7 @@ public sealed class SorteosController(
         return Volver(id, resultado, resultado is Resultado<bool> { Valor: false } ? "Ese cliente ya participaba." : "Participante añadido.", "participantes");
     }
 
-    /// <summary>Números escritos a mano, sin ficha: «1-50», «51 María», «60, 61 Juan»…</summary>
+    /// <summary>Números sin ficha, escritos así: «1-50», «51 María», «60, 61 Juan»…</summary>
     [HttpPost]
     public async Task<IActionResult> AgregarNumeros(int id, string? numeros, CancellationToken ct)
     {
@@ -185,7 +179,6 @@ public sealed class SorteosController(
         return Volver(id, resultado, FormatoSorteos.NumerosAgregados(agregados), "participantes");
     }
 
-    /// <summary>Cambia el número de un participante y, en los números sin ficha, el nombre de quien lo tiene.</summary>
     [HttpPost]
     public async Task<IActionResult> CambiarNumero(int id, int? numero, int? nuevo, string? nombre, CancellationToken ct)
     {
@@ -204,7 +197,6 @@ public sealed class SorteosController(
         return View(nameof(Detalle), modelo with { EdicionNumero = new(participante, nuevo, nombre, resultado.Error) });
     }
 
-    /// <summary>Todos los clientes que vinieron entre dos fechas.</summary>
     [HttpPost]
     public async Task<IActionResult> AgregarVisitas(int id, DateOnly? desdeVisitas, DateOnly? hastaVisitas, CancellationToken ct)
     {
@@ -229,7 +221,6 @@ public sealed class SorteosController(
         Volver(id, numero is { } elegido ? await ProtegerAsync(() => sorteos.QuitarParticipanteAsync(id, elegido, ct))
             : new Error("Indica qué papeleta quieres quitar."), "Participante quitado.", "participantes");
 
-    /// <summary>Sortea al azar y vuelve a la pantalla con la animación que descubre al ganador.</summary>
     [HttpPost]
     public async Task<IActionResult> Sortear(int id, CancellationToken ct)
     {
@@ -257,7 +248,6 @@ public sealed class SorteosController(
         return Volver(id, resultado, "", "ganador");
     }
 
-    /// <summary>El salón elige al ganador por su número (por ejemplo, el que ha salido en un sorteo hecho en otro sitio).</summary>
     [HttpPost]
     public async Task<IActionResult> ElegirGanador(int id, int? numero, string? motivo, CancellationToken ct)
     {
@@ -286,7 +276,6 @@ public sealed class SorteosController(
         return await DetalleConErrorAsync(id, resultado.Error!, null, textoAviso, ct);
     }
 
-    /// <summary>Anota el aviso y abre WhatsApp con el mensaje preparado (lo envía quien lo abre).</summary>
     [HttpPost]
     public async Task<IActionResult> AvisarWhatsApp(int id, string? textoAviso, CancellationToken ct)
     {
@@ -322,7 +311,6 @@ public sealed class SorteosController(
         return Volver(id, resultado, "Anuncio borrado del historial.", "anuncios");
     }
 
-    /// <summary>Cambia el texto o las fechas del anuncio que está en la web (o programado).</summary>
     [HttpPost]
     public async Task<IActionResult> CambiarAnuncio(int id, int anuncioId, AnuncioFormulario anuncio, CancellationToken ct)
     {
@@ -340,7 +328,6 @@ public sealed class SorteosController(
         return await DetalleConErrorAsync(id, resultado.Error!, anuncio, null, ct);
     }
 
-    /// <summary>Deja de enseñar el anuncio en la web desde ahora (queda en el historial si ya se había visto).</summary>
     [HttpPost]
     public async Task<IActionResult> TerminarAnuncio(int id, int anuncioId, CancellationToken ct)
     {
@@ -350,7 +337,6 @@ public sealed class SorteosController(
         return Volver(id, resultado, "Listo: la web ya no enseña este sorteo. Puedes volver a anunciarlo cuando quieras.", "anuncios");
     }
 
-    /// <summary>Tablero con todos los números del sorteo: libres, ocupados (y por quién) y los que han salido.</summary>
     [HttpGet]
     public async Task<IActionResult> Tablero(int id, CancellationToken ct) =>
         await sorteos.ObtenerParaTableroAsync(id, ct) is { } sorteo ? View(new SorteoTableroModelo(sorteo, sorteos.Hoy)) : NotFound();
@@ -365,7 +351,6 @@ public sealed class SorteosController(
         return await ResponderTableroAsync(id, resultado, mensaje, null, ct);
     }
 
-    /// <summary>Apunta un número libre desde el tablero, con el nombre de quien lo tiene (opcional).</summary>
     [HttpPost]
     public async Task<IActionResult> ApuntarNumero(int id, int? numero, string? nombre, CancellationToken ct)
     {
@@ -425,7 +410,6 @@ public sealed class SorteosController(
         return RedirectToAction(nameof(Index));
     }
 
-    /// <summary>Vuelve a la pantalla del sorteo (a su apartado) con el aviso del resultado.</summary>
     private RedirectResult Volver(int id, Resultado resultado, string exito, string? apartado)
     {
         if (resultado.Exito)
@@ -435,7 +419,6 @@ public sealed class SorteosController(
         return Redirect(Url.Action(nameof(Detalle), new { id }) + (apartado is null ? "" : "#" + apartado));
     }
 
-    /// <summary>Si otra pestaña ha cambiado el sorteo a la vez (por ejemplo, ha sorteado), no se guarda nada.</summary>
     private static async Task<Resultado> ProtegerAsync(Func<Task<Resultado>> accion)
     {
         try
@@ -448,7 +431,6 @@ public sealed class SorteosController(
         }
     }
 
-    /// <param name="numeros">Los números que se estaban escribiendo, para no perderlos.</param>
     private async Task<IActionResult> DetalleConErrorAsync(int id, Error error, AnuncioFormulario? anuncio, string? textoAviso, CancellationToken ct, string? numeros = null)
     {
         var sorteo = await sorteos.ObtenerAsync(id, ct);

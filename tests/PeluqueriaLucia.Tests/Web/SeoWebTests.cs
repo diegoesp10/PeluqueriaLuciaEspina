@@ -4,7 +4,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>Lo que leen Google y Bing: robots.txt, sitemap.xml en los dos idiomas, canónicas y el panel sin indexar.</summary>
 public sealed class SeoWebTests
 {
     [Fact]

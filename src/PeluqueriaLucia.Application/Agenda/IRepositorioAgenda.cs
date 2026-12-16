@@ -3,7 +3,6 @@ using PeluqueriaLucia.Domain.Agenda;
 
 namespace PeluqueriaLucia.Application.Agenda;
 
-/// <summary>Puerto de persistencia. Las reglas de agenda y comunicaciones pertenecen a la aplicación.</summary>
 public interface IRepositorioAgenda
 {
     Task<T?> BuscarAsync<T>(Expression<Func<T, bool>> filtro, CancellationToken ct) where T : class;

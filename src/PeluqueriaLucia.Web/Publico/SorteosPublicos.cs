@@ -3,11 +3,7 @@ using PeluqueriaLucia.Application.Sorteos;
 
 namespace PeluqueriaLucia.Web.Publico;
 
-/// <summary>
-/// Los anuncios de sorteos que la web enseña hoy (aviso flotante, menú y página de sorteos). Se guardan 5 minutos en memoria
-/// porque los pide cada página; al cambiar un sorteo en el panel se invalidan al momento. Son un extra: si la base de datos
-/// falla, la página sale sin ellos (también la de error, que usa la misma plantilla).
-/// </summary>
+/// <summary>5 minutos en memoria (los pide cada página); al cambiar un sorteo se invalidan. Si falla la base de datos, se omiten.</summary>
 public sealed class SorteosPublicos(SorteosService sorteos, IMemoryCache cache, ILogger<SorteosPublicos> logger)
 {
     private const string Clave = "sorteos-anunciados";

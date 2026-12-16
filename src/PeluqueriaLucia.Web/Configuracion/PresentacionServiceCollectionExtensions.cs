@@ -9,7 +9,6 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Configuracion;
 
-/// <summary>Servicios de la capa web: MVC, seguridad, cultura, opciones y preparación de la base de datos al arrancar.</summary>
 public static class PresentacionServiceCollectionExtensions
 {
 
@@ -72,7 +71,6 @@ public static class PresentacionServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Acceso al panel con usuario y contraseña, límites de peticiones por IP y monitor de actividad.</summary>
     private static void AddSeguridad(this IServiceCollection services, IConfiguration configuration)
     {
         var seccion = configuration.GetSection(OpcionesSeguridad.Seccion);

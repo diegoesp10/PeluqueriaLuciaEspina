@@ -5,11 +5,7 @@ using PeluqueriaLucia.Application.Agenda;
 
 namespace PeluqueriaLucia.Infrastructure.Persistencia;
 
-/// <summary>
-/// El anfitrión obtiene el secreto SMTP (JSON de <see cref="ConfiguracionSmtp"/>); la biblioteca SMTP no sabe de dónde
-/// sale. En Azure, de la variable PELUQUERIA_CORREO_SMTP, que en la Web App es una referencia a un secreto de Key Vault
-/// («@Microsoft.KeyVault(SecretUri=…)»); en el IIS local, del almacén de credenciales de Windows.
-/// </summary>
+/// <summary>En Azure, PELUQUERIA_CORREO_SMTP es una referencia a Key Vault; en el IIS local se lee del almacén de credenciales de Windows.</summary>
 public sealed class ConfiguracionCorreo : IConfiguracionSmtp
 {
     public const string Destino = "PeluqueriaLucia/CorreoSmtp";

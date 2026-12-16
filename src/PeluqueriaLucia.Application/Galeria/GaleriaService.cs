@@ -6,10 +6,7 @@ using PeluqueriaLucia.Domain.Galeria;
 
 namespace PeluqueriaLucia.Application.Galeria;
 
-/// <summary>
-/// Galería de resultados: el salón sube las fotos de cada trabajo (antes, después y otras del resultado) en la ficha de su
-/// cliente y decide cuáles se ven en la web. La web solo recibe <see cref="TrabajoPublico"/>, sin datos del cliente.
-/// </summary>
+/// <summary>La web solo recibe <see cref="TrabajoPublico"/>, sin datos del cliente.</summary>
 public sealed class GaleriaService(
     IGaleriaRepositorio galeria,
     IClienteRepositorio clientes,
@@ -39,7 +36,6 @@ public sealed class GaleriaService(
     public Task<Pagina<TrabajoPublico>> PublicosAsync(bool soloPasarela, int pagina, CancellationToken ct = default) =>
         galeria.PublicosAsync(soloPasarela, Pagina<TrabajoPublico>.Normalizar(pagina), TamanoPaginaPublica, ct);
 
-    /// <summary>Cualquier foto de la galería, para el panel.</summary>
     public async Task<string?> RutaFotoAsync(Guid id, TamanoFoto tamano, CancellationToken ct = default) =>
         Enum.IsDefined(tamano) && await galeria.ExisteFotoAsync(id, ct) ? fotos.RutaFisica(id, tamano) : null;
 
@@ -47,10 +43,7 @@ public sealed class GaleriaService(
     public async Task<string?> RutaFotoPublicaAsync(Guid id, TamanoFoto tamano, CancellationToken ct = default) =>
         Enum.IsDefined(tamano) && await galeria.FotoPublicaAsync(id, ct) ? fotos.RutaFisica(id, tamano) : null;
 
-    /// <summary>
-    /// Crea el trabajo con sus fotos (al menos una). Si se pide publicarlo y aún no cumple las condiciones, se guarda sin
-    /// publicar y se devuelve el motivo: así no se pierden las fotos subidas.
-    /// </summary>
+    /// <summary>Si no se puede publicar, se guarda igualmente y devuelve el motivo, para no perder las fotos subidas.</summary>
     public async Task<Resultado<TrabajoCreado>> CrearAsync(DatosTrabajo datos, bool publicar, IReadOnlyList<FotoSubida> subidas, CancellationToken ct = default)
     {
         if (subidas.Count == 0)
@@ -127,7 +120,7 @@ public sealed class GaleriaService(
 
     public Task<Resultado> RetirarAsync(int id, CancellationToken ct = default) => ModificarAsync(id, t => t.Retirar(Ahora), ct);
 
-    /// <summary>Borra el trabajo y, ya guardado el borrado, sus ficheros.</summary>
+    /// <summary>Los ficheros se borran solo después de guardar el borrado.</summary>
     public async Task<Resultado> EliminarAsync(int id, CancellationToken ct = default)
     {
         var trabajo = await galeria.ObtenerAsync(id, ct);
@@ -175,10 +168,7 @@ public sealed class GaleriaService(
         return null;
     }
 
-    /// <summary>
-    /// Procesa y guarda cada foto, aplica el cambio y lo guarda en la base de datos. Si una foto no vale o algo falla, borra
-    /// las ya guardadas: o entran todas o ninguna, y no quedan ficheros sueltos.
-    /// </summary>
+    /// <summary>Si una foto no vale o algo falla, borra las ya guardadas: o entran todas o ninguna.</summary>
     private async Task GuardarConFotosAsync(IReadOnlyList<FotoSubida> subidas, CancellationToken ct, Action<IReadOnlyList<FotoNueva>> aplicar)
     {
         var guardadas = new List<FotoNueva>(subidas.Count);

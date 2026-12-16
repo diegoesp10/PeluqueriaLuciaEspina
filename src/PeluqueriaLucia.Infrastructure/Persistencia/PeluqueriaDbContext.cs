@@ -11,10 +11,8 @@ using PeluqueriaLucia.Domain.Publico;
 namespace PeluqueriaLucia.Infrastructure.Persistencia;
 
 /// <summary>
-/// Contexto de la base de datos. Los nombres de tablas y columnas son los de la primera versión de la aplicación
-/// (ServiciosClientes, ServiciosGenericos…) y no se cambian: así la base de datos de producción se actualiza solo con
-/// migraciones que conservan el historial. Las tablas públicas antiguas se retiran después de unificar sus datos.
-/// También guarda las claves con las que se cifran las cookies de sesión, para que sobrevivan a reinicios de IIS.
+/// Conserva los nombres de tablas y columnas de la primera versión (ServiciosClientes…) para que producción se actualice
+/// solo con migraciones. Guarda también las claves de las cookies de sesión, para que sobrevivan a los reinicios.
 /// </summary>
 public sealed class PeluqueriaDbContext(DbContextOptions<PeluqueriaDbContext> options) : DbContext(options), IUnidadDeTrabajo, IDataProtectionKeyContext
 {

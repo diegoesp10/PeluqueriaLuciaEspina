@@ -15,10 +15,6 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
 {
     public const int LongitudTexto = 2000;
 
-    /// <summary>
-    /// Avisos por enviar (la pestaña «Pendientes» de Comunicaciones y el número rojo del menú): sin enviar, rechazados por el
-    /// servidor de correo o con el envío sin confirmar. Los enviados, los marcados a mano y los obsoletos ya no cuentan.
-    /// </summary>
     public static readonly EstadoNotificacion[] EstadosPorEnviar = [EstadoNotificacion.Pendiente, EstadoNotificacion.Error, EstadoNotificacion.Incierto];
     private DateTime Utc => reloj.GetUtcNow().UtcDateTime;
     private DateTime Ahora => TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), AgendaService.Zona).DateTime;
@@ -27,10 +23,7 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
     public bool EnvioAutomatico => ajustes.EnvioAutomatico;
     private static bool Editable(MensajeCita m) => m.Estado is EstadoNotificacion.Pendiente or EstadoNotificacion.Error;
 
-    /// <summary>
-    /// Cita por llegar, pedida o dada a un cliente (no tiempo bloqueado) y no cancelada: su aviso pendiente es su confirmación
-    /// o su propuesta, así que, si no se envía, el cliente no sabe que la tiene y la cita se borra.
-    /// </summary>
+    /// <summary>Su aviso pendiente es la confirmación o la propuesta: sin él, el cliente no sabe que la tiene.</summary>
     private bool SeBorraSinAviso(ReservaCita r) => r.Origen != OrigenCita.Bloqueo &&
         r.Estado is EstadoCita.Pendiente or EstadoCita.PendienteAceptacion or EstadoCita.Confirmada && r.Inicio > Ahora;
     internal static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -51,10 +44,6 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
         return new(r.Inicio, r.Fin, r.ServicioNombre, r.CaducaUtc, canal, destino);
     }
 
-    /// <summary>
-    /// Canal del aviso de confirmación (ver <see cref="AvisosCita.Canal"/>) con la ficha de la cita, la vinculada o la que se
-    /// reconoce sin dudas, y el correo al que iría: el de la cita o, si no trae, el de la ficha.
-    /// </summary>
     private async Task<(CanalConfirmacion Canal, string? Correo)> AvisoAsync(ReservaCita r, CancellationToken ct)
     {
         var ficha = r.ClienteId is { } id ? await datos.BuscarAsync<PeluqueriaLucia.Domain.Clientes.Cliente>(x => x.Id == id, ct)
@@ -96,7 +85,6 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
     }, ct);
     }
 
-    /// <summary>Enlace de aceptación de una propuesta. Valido=false si la propuesta ya no vale o falta la URL pública.</summary>
     private async Task<(bool Valido, string? Enlace)> EnlaceAsync(MensajeCita m, CancellationToken ct)
     {
         if (m.TokenProtegido is null) return (true, null);
@@ -154,7 +142,6 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
         return Resultado.Ok();
     }, ct);
 
-    /// <summary>Correo listo para salir con la plantilla de la peluquería (PlantillaCorreoCita): texto plano y HTML con logo.</summary>
     private async Task<CorreoSaliente?> CorreoDeAsync(MensajeCita m, CancellationToken ct)
     {
         var (valido, enlace) = await EnlaceAsync(m, ct);
@@ -215,10 +202,7 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
         return resultado;
     }
 
-    /// <summary>
-    /// Un correo rechazado (dirección mal escrita, buzón inexistente…) no deja al cliente sin aviso: se prepara el mismo
-    /// mensaje, con su enlace si lo lleva, por WhatsApp al móvil de la cita, una sola vez por correo rechazado.
-    /// </summary>
+    /// <summary>Un correo rechazado no deja al cliente sin aviso: se prepara el mismo por WhatsApp, una sola vez.</summary>
     private async Task PasarAWhatsAppAsync(MensajeCita rechazado)
     {
         var r = await datos.BuscarAsync<ReservaCita>(x => x.Id == rechazado.ReservaId, CancellationToken.None);
@@ -228,10 +212,7 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
         datos.Agregar(new MensajeCita { Id = Guid.NewGuid(), ReservaId = r.Id, Canal = CanalConfirmacion.WhatsApp, Destinatario = movil,
             Texto = rechazado.Texto, TokenProtegido = rechazado.TokenProtegido, CreadoUtc = Utc, Estado = EstadoNotificacion.Pendiente });
     }
-    /// <summary>
-    /// El correo reintentado ha salido: el WhatsApp que se preparó cuando se rechazó, si aún no se ha enviado, ya no hace
-    /// falta (el cliente recibiría el mismo aviso dos veces).
-    /// </summary>
+    /// <summary>Si sale el correo reintentado, sobra el WhatsApp de respaldo: el cliente recibiría el aviso dos veces.</summary>
     private async Task RetirarWhatsAppDeRespaldoAsync(MensajeCita enviado)
     {
         foreach (var respaldo in await datos.ListarAsync<MensajeCita>(x => x.ReservaId == enviado.ReservaId && x.Canal == CanalConfirmacion.WhatsApp &&

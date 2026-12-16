@@ -1,8 +1,5 @@
 namespace PeluqueriaLucia.Web.Publico;
 
-/// <summary>
-/// Textos y contacto públicos, leídos de contenido-publico.json. Los servicios y sus precios proceden del catálogo SQL.
-/// </summary>
 public sealed class ContenidoPublico
 {
     public const string Seccion = "Publico";
@@ -21,13 +18,12 @@ public sealed class ContenidoPublico
 
     public string Telefono { get; set; } = string.Empty;
 
-    /// <summary>Titular del negocio (persona o sociedad) para la política de privacidad y el aviso legal.</summary>
     public string Titular { get; set; } = string.Empty;
 
-    /// <summary>NIF del titular. Obligatorio por la LSSI en el aviso legal.</summary>
+    /// <summary>Obligatorio por la LSSI en el aviso legal.</summary>
     public string Nif { get; set; } = string.Empty;
 
-    /// <summary>Correo de contacto para ejercer derechos de protección de datos.</summary>
+    /// <summary>Para ejercer los derechos de protección de datos.</summary>
     public string Correo { get; set; } = string.Empty;
 
     public string TitularVisible => string.IsNullOrWhiteSpace(Titular) ? Nombre : Titular;
@@ -68,7 +64,7 @@ public sealed class DiaHorario
 {
     public string Dia { get; set; } = string.Empty;
 
-    /// <summary>Tramos «09:45 – 13:00». Vacío: cerrado.</summary>
+    /// <summary>«09:45 – 13:00». Vacío: cerrado.</summary>
     public List<string> Tramos { get; set; } = [];
 }
 
@@ -87,7 +83,6 @@ public sealed class ServicioPublico
 {
     public string Nombre { get; set; } = string.Empty;
 
-    /// <summary>Texto libre: «20,00 €», «desde 9,00 €», «Consultar».</summary>
     public string Precio { get; set; } = string.Empty;
 
     public string Duracion { get; set; } = string.Empty;

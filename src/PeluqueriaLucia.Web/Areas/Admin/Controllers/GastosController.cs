@@ -5,10 +5,6 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Gastos del salón (personal, cuota de autónomos, dietas, viajes…): se anotan, se corrigen y se borran desde el listado de
-/// visitas, donde salen en su día junto a los cobros. Sus tipos los edita el salón en «Tipos de gasto».
-/// </summary>
 public sealed class GastosController(GastosService gastos) : AdminController
 {
     [HttpGet]
@@ -87,7 +83,6 @@ public sealed class GastosController(GastosService gastos) : AdminController
 
     // ── Tipos de gasto ──────────────────────────────────────────────────────
 
-    /// <summary>Los tipos del desplegable: añadir, renombrar, archivar (dejan de salir) y borrar los que no tienen gastos.</summary>
     [HttpGet]
     public async Task<IActionResult> Tipos(int? editar, string? volver, CancellationToken ct) =>
         View(new TiposGastoModelo(await gastos.TiposConUsoAsync(ct), new TipoGastoFormulario(), editar, Local(volver)));
@@ -151,12 +146,10 @@ public sealed class GastosController(GastosService gastos) : AdminController
     private async Task<GastoEdicionModelo> ModeloAsync(int? id, GastoFormulario formulario, string? volver, CancellationToken ct, int? tipoGuardado = null) =>
         new(id, formulario, Local(volver), GastoEdicionModelo.Desplegable(await gastos.TiposAsync(ct), tipoGuardado ?? formulario.TipoId));
 
-    /// <summary>A la pantalla de la que se vino o, si no, al día del gasto en el listado de visitas.</summary>
     private IActionResult Volver(string? volver, DateTime fecha) =>
         Local(volver) is { } local
             ? LocalRedirect(local)
             : RedirectToAction("Index", "Visitas", new { periodo = Periodo.Dia, fecha = DateOnly.FromDateTime(fecha).ToString("yyyy-MM-dd") });
 
-    /// <summary>Solo direcciones de la propia aplicación (nunca a otra web).</summary>
     private string? Local(string? volver) => volver is { Length: > 0 } && Url.IsLocalUrl(volver) ? volver : null;
 }
