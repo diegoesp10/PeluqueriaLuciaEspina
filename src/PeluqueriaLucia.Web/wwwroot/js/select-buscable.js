@@ -7,6 +7,9 @@
 // · data-buscable-libre="nombre": si lo escrito no está en la lista, se ofrece una fila para usarlo tal cual
 //   (data-buscable-libre-texto, con {0}); el texto va al campo «nombre» del mismo formulario, que se oculta
 //   (o su contenedor [data-buscable-libre-campo]) y el <select> queda en su opción vacía.
+// · data-buscable-mostrar-vacia: la opción vacía es una elección más («Consultar en la peluquería»). Al elegirla, su
+//   texto queda en el campo y lleva la marca en la lista, aunque se sigue enviando vacía. Sin elegir nada, o si se
+//   borra el campo, se ve el texto de ayuda.
 // · select.buscable.filtrar(fn) limita la lista a las <option> para las que fn devuelve true (null: todas);
 //   la opción elegida nunca se oculta.
 // · El evento change del <select> solo salta cuando la elección cambia de verdad.
@@ -23,7 +26,7 @@ window.SelectBuscable = (() => {
   function desplegableFlotante(campo, lista) {
     const nativo = typeof lista.showPopover === 'function';
     const tarjeta = campo.closest('.agenda-calendario');
-    lista.classList.add('lista-servicios');
+    lista.classList.add('combo-lista-flotante');
     if (nativo) lista.setAttribute('popover', 'manual');
     const vista = window.visualViewport;
     let eventos, pendiente;
@@ -33,14 +36,15 @@ window.SelectBuscable = (() => {
       const y = vista?.offsetTop ?? 0;
       const ancho = vista?.width ?? document.documentElement.clientWidth;
       const alto = vista?.height ?? window.innerHeight;
-      const margen = 10, salto = 6;
+      const margen = 10, salto = 6, altoMaximo = 340, minimoDebajo = 220;
       const debajo = y + alto - rect.bottom - margen - salto;
       const encima = rect.top - y - margen - salto;
-      const subir = debajo < 340 && encima > debajo;
+      // Sale debajo del campo mientras quepan unas cuatro opciones; si no (el teclado del móvil), encima
+      const subir = debajo < minimoDebajo && encima > debajo;
       const anchoLista = Math.min(rect.width, ancho - 2 * margen);
       lista.style.width = anchoLista + 'px';
       lista.style.left = Math.max(x + margen, Math.min(rect.left, x + ancho - margen - anchoLista)) + 'px';
-      lista.style.maxHeight = Math.max(0, Math.min(340, subir ? encima : debajo)) + 'px';
+      lista.style.maxHeight = Math.max(0, Math.min(altoMaximo, subir ? encima : debajo)) + 'px';
       lista.style.top = (subir ? rect.top - salto - lista.offsetHeight : rect.bottom + salto) + 'px';
       const limite = tarjeta?.getBoundingClientRect();
       const fuera = rect.bottom <= Math.max(y, limite?.top ?? y) ||
@@ -84,6 +88,7 @@ window.SelectBuscable = (() => {
 
     const idLista = `buscable-lista-${contador}`;
     const vacia = [...select.options].find((o) => o.value === '');
+    const mostrarVacia = Boolean(vacia) && 'buscableMostrarVacia' in select.dataset;
     const opciones = [...select.options]
       .filter((o) => o.value !== '' && !o.disabled)
       .map((o) => {
@@ -137,9 +142,11 @@ window.SelectBuscable = (() => {
     let sinCoincidencias = false;
     let filtro = null;
     let cierre = null;
+    // El <select> vale '' tanto sin elegir nada como con la opción vacía elegida: solo esto los distingue
+    let vaciaElegida = false;
 
     const elegida = () => opciones.find((o) => o.valor === select.value) ?? null;
-    const textoElegido = () => elegida()?.texto ?? (campoLibre?.value || '');
+    const textoElegido = () => elegida()?.texto ?? (campoLibre?.value || (vaciaElegida ? vacia.textContent.trim() : ''));
     const mostrarElegida = () => {
       campo.value = textoElegido();
     };
@@ -195,7 +202,7 @@ window.SelectBuscable = (() => {
         principal.append(detalle);
       }
       li.append(principal);
-      if (item && !item.libre && item.valor === select.value) {
+      if (item === null ? vaciaElegida : !item.libre && item.valor === select.value) {
         const marca = document.createElement('span');
         marca.className = 'row-marca';
         marca.innerHTML = icono('<path d="M20 6 9 17l-5-5"/>', 2.4);
@@ -235,8 +242,9 @@ window.SelectBuscable = (() => {
       revelarActiva();
     };
 
-    function elegir(item) {
+    function elegir(item, { borrado = false } = {}) {
       const antes = `${select.value}|${campoLibre?.value ?? ''}`;
+      vaciaElegida = mostrarVacia && item === null && !borrado;
       if (item?.libre) {
         select.value = '';
         campoLibre.value = item.libre;
@@ -264,7 +272,7 @@ window.SelectBuscable = (() => {
       cierre = setTimeout(() => {
         abrir(false);
         // Un texto que no se ha elegido de la lista no cambia nada: si se ha vaciado, vuelve a la opción vacía
-        if (campo.value.trim() === '' && vacia) elegir(null);
+        if (campo.value.trim() === '' && vacia) elegir(null, { borrado: true });
         else mostrarElegida();
       }, 120);
     });
@@ -293,9 +301,17 @@ window.SelectBuscable = (() => {
       pintar();
       revelarActiva();
     });
-    select.form?.addEventListener('reset', () => setTimeout(mostrarElegida));
+    select.form?.addEventListener('reset', () =>
+      setTimeout(() => {
+        vaciaElegida = false;
+        mostrarElegida();
+      }),
+    );
     // Si otro script cambia la elección y lo avisa con change (vaciarlo tras añadir un producto…), el campo lo refleja
-    select.addEventListener('change', () => mostrarElegida());
+    select.addEventListener('change', () => {
+      if (select.value) vaciaElegida = false;
+      mostrarElegida();
+    });
 
     mostrarElegida();
     const api = {

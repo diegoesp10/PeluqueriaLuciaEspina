@@ -6,7 +6,8 @@ const { runInNewContext } = require('node:vm');
 const codigo = readFileSync(resolve(__dirname, '../../../src/PeluqueriaLucia.Web/wwwroot/js/select-buscable.js'), 'utf8');
 
 // Simula la geometría del campo y del teclado móvil sin depender del tamaño de la pantalla del equipo.
-function selector(width, height, nativo = true) {
+// vacia: añade «Consultar en la peluquería» como opción vacía, elegida al empezar (mostrar: data-buscable-mostrar-vacia).
+function selector(width, height, nativo = true, { vacia } = {}) {
   const vista = Object.assign(new EventTarget(), { width, height, offsetLeft: 0, offsetTop: 0 });
   const ventana = Object.assign(new EventTarget(), { visualViewport: vista });
   let campo, lista, raiz, cuadro, frame;
@@ -31,10 +32,12 @@ function selector(width, height, nativo = true) {
   };
   const body = crear('body');
   const select = Object.assign(crear('select'), {
-    id: 'servicio-agenda', value: '0', after(n) { raiz = n; },
+    id: 'servicio-agenda', value: vacia ? '' : '0', after(n) { raiz = n; },
     form: Object.assign(crear('form'), { hasAttribute: (k) => k === 'data-lista-flotante' }),
-    options: Array.from({ length: 30 }, (_, i) => ({ value: String(i), textContent: 'Corte ' + i, dataset: {} })),
+    options: [...(vacia ? [{ value: '', textContent: 'Consultar en la peluquería', dataset: {} }] : []),
+      ...Array.from({ length: 30 }, (_, i) => ({ value: String(i), textContent: 'Corte ' + i, dataset: {} }))],
   });
+  if (vacia?.mostrar) select.dataset.buscableMostrarVacia = '';
   const document = { body, createElement: crear, querySelectorAll: (s) => s.startsWith('select') ? [select] : [] };
   runInNewContext(codigo, { window: ventana, document, CSS: { escape: String }, AbortController, clearTimeout, Event,
     ResizeObserver: class { observe() {} disconnect() {} },
@@ -59,6 +62,38 @@ for (const [w, h] of [[320,568], [390,844], [667,375], [768,1024], [1024,768], [
       tecla('Escape');
       assert.equal(lista.abierta, false);
     }
+  });
+}
+
+test('Citas: la lista sale debajo del campo mientras quepan unas cuatro opciones', () => {
+  const { campo, lista, mover } = selector(375, 812);
+  mover(812 - 44 - 16 - 260);
+  campo.dispatchEvent(new Event('focus'));
+  assert.equal(lista.style.top, (812 - 260 - 16 + 6) + 'px');
+  assert.equal(lista.style.maxHeight, '260px');
+});
+
+for (const mostrar of [true, false]) {
+  test('Citas: elegir «Consultar en la peluquería» ' + (mostrar ? 'la deja escrita y marcada' : 'deja el campo vacío sin data-buscable-mostrar-vacia'), () => {
+    const { campo, lista, select, mover, tecla } = selector(375, 812, true, { vacia: { mostrar } });
+    const consultaMarcada = () => lista.children[0].children.some((hijo) => hijo.className === 'row-marca');
+    mover(100);
+    assert.equal(campo.value, '');
+    campo.dispatchEvent(new Event('focus'));
+    assert.equal(consultaMarcada(), false);
+    tecla('Enter');
+    assert.equal(select.value, '');
+    assert.equal(campo.value, mostrar ? 'Consultar en la peluquería' : '');
+    campo.dispatchEvent(new Event('focus'));
+    assert.equal(consultaMarcada(), mostrar);
+    tecla('Escape');
+    // Otro script elige un cuidado y luego lo vacía: vuelve el texto de ayuda, no la consulta de antes
+    select.value = '3';
+    select.dispatchEvent(new Event('change'));
+    assert.equal(campo.value, 'Corte 3');
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    assert.equal(campo.value, '');
   });
 }
 
