@@ -18,6 +18,12 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
 
 ## [Sin publicar]
 
+### Añadido
+
+- Página de mantenimiento con el estilo del salón mientras la web no responde (por ejemplo, durante una publicación),
+  en lugar del «502» de Cloudflare. Se recarga sola cuando la web vuelve y ofrece llamar al salón. La sirve un Worker
+  gratuito de Cloudflare que no depende de esta versión: ver `infra/cloudflare/README.md`.
+
 ### Corregido
 
 - Reserva de cita: en pantallas grandes, la lista del buscador de servicios salía en dos columnas estrechas y partía los
