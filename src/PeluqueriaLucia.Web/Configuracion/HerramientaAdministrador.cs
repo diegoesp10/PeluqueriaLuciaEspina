@@ -3,11 +3,7 @@ using PeluqueriaLucia.Application.Seguridad;
 
 namespace PeluqueriaLucia.Web.Configuracion;
 
-/// <summary>
-/// Comando de consola para crear el administrador del panel o ponerle una contraseña nueva:
-/// <code>dotnet PeluqueriaLucia.Web.dll administrador</code>
-/// Solo funciona en el propio servidor: la web no tiene ninguna página para crear usuarios.
-/// </summary>
+/// <summary>Solo por consola (<c>dotnet PeluqueriaLucia.Web.dll administrador</c>): la web no tiene página para crear usuarios.</summary>
 public static class HerramientaAdministrador
 {
     public const string Comando = "administrador";
@@ -51,7 +47,6 @@ public static class HerramientaAdministrador
         return 0;
     }
 
-    /// <summary>Lee sin mostrar lo que se escribe. Si la entrada viene redirigida (scripts), lee la línea tal cual.</summary>
     public static string LeerOculto(string pregunta)
     {
         Console.Write(pregunta);

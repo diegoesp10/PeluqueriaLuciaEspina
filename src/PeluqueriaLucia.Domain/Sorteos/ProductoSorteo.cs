@@ -2,14 +2,9 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Sorteos;
 
-/// <summary>Lo que escribe el salón de un producto de sorteo, en español y en inglés (se ve en la web al anunciar el sorteo).</summary>
 public sealed record FichaProductoSorteo(string? Nombre, string? NombreEn, string? Descripcion, string? DescripcionEn);
 
-/// <summary>
-/// Algo que el salón sortea y que no es de la peluquería (una cena para dos, unas entradas, una cesta de un comercio
-/// vecino…): se da de alta con su nombre y su descripción y se añade a los sorteos junto a servicios del catálogo y
-/// productos de la tienda. Eliminarlo es un borrado lógico: deja de ofrecerse, pero los sorteos en los que estuvo lo conservan.
-/// </summary>
+/// <summary>Algo que se sortea y no es de la peluquería (una cena para dos…). Eliminarlo es un borrado lógico: los sorteos en los que estuvo lo conservan.</summary>
 public sealed class ProductoSorteo
 {
     public const int LongitudNombre = PremioSorteo.LongitudNombre;
@@ -29,7 +24,6 @@ public sealed class ProductoSorteo
 
     public string? DescripcionEn { get; private set; }
 
-    /// <summary>false: eliminado (borrado lógico). No se ofrece al añadir premios.</summary>
     public bool Activo { get; private set; } = true;
 
     public DateTime CreadoEn { get; private set; }
@@ -71,7 +65,6 @@ public sealed class ProductoSorteo
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Deja de ofrecerse para nuevos sorteos; los sorteos en los que ya está lo conservan.</summary>
     public void Eliminar(DateTime ahora)
     {
         if (!Activo)

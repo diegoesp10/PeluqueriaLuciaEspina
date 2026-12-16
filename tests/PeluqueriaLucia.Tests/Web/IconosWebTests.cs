@@ -4,10 +4,7 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// Los iconos van como SVG en línea (tag helper «icono»), nunca como caracteres de texto (↗ → ← ✳ ★ ✓), que cada
-/// sistema pinta con una fuente distinta.
-/// </summary>
+/// <summary>Iconos como SVG en línea, nunca como caracteres (↗ → ✓…): cada sistema los pinta con una fuente distinta.</summary>
 public sealed class IconosWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     private static readonly Regex Simbolos = new("[↗→←✳✂★☆✓✔▾]");

@@ -2,13 +2,10 @@ using SkiaSharp;
 
 namespace PeluqueriaLucia.Web.Infraestructura.Impresion;
 
-/// <summary>
-/// Convierte una imagen (el logo del salón) al comando de imagen raster de ESC/POS («GS v 0») para imprimirla en la
-/// térmica junto al ticket. Con SkiaSharp, que funciona igual en Windows y en el Linux de Azure.
-/// </summary>
+/// <summary>Imagen raster ESC/POS («GS v 0»), con SkiaSharp porque funciona igual en Windows y en el Linux de Azure.</summary>
 public static class ImagenEscPos
 {
-    /// <summary>Píxeles con luminancia por debajo de este valor (sobre fondo blanco) se imprimen como punto negro.</summary>
+    /// <summary>Luminancia (0–255) por debajo de la cual el píxel se imprime en negro.</summary>
     private const int UmbralNegro = 160;
 
     public static byte[] ComandoRaster(Stream imagen, int anchoMaximoPuntos)

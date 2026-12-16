@@ -1,6 +1,5 @@
 namespace PeluqueriaLucia.Domain.Seguridad;
 
-/// <summary>Registro de cada intento de entrar al panel, con éxito o sin él, para poder revisar accesos sospechosos.</summary>
 public sealed class IntentoAcceso
 {
     private IntentoAcceso()

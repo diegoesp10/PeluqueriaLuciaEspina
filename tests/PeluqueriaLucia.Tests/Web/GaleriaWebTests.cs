@@ -11,10 +11,6 @@ using SkiaSharp;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// Galería: el panel exige sesión; desde él se suben las fotos de antes y después, se publica y se retira; la web enseña la
-/// pasarela en los dos idiomas sin ningún dato del cliente y solo sirve las fotos publicadas.
-/// </summary>
 public sealed class GaleriaWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]
@@ -186,7 +182,6 @@ public sealed class GaleriaWebTests(SeguridadWebFixture fixture) : IClassFixture
         }
     }
 
-    /// <summary>Envía el formulario de nuevo trabajo con una foto de antes y otra de después.</summary>
     private static async Task<HttpResponseMessage> Trabajo(HttpClient admin, string ruta, params (string Clave, string Valor)[] campos)
     {
         using var formulario = new MultipartFormDataContent { { new StringContent(await TokenAsync(admin, ruta)), "__RequestVerificationToken" } };

@@ -6,11 +6,6 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// Hasta 1180 px el panel lleva abajo una barra de pestañas como la de Instagram o Facebook: Panel, Agenda, Nueva visita,
-/// Clientes y Menú, cada una con su icono de Font Awesome (relleno en la activa, de contorno en las demás) y su nombre
-/// debajo. «Menú» abre el cajón con todas las secciones; arriba solo queda la marca.
-/// </summary>
 public sealed class BarraPestanasWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     // Principio del trazo de cada icono de Font Awesome Free 7.3.1: relleno («solid») y de contorno («regular»)

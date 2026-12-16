@@ -7,9 +7,8 @@ using PeluqueriaLucia.Tests.Integracion;
 namespace PeluqueriaLucia.Tests.Web;
 
 /// <summary>
-/// Todo formulario POST del panel lleva su token antifalsificación dentro. Un <c>&lt;form method="post" action="…"&gt;</c>
-/// con la URL escrita a mano no recibe el token del tag helper y el envío acaba en «La petición no es válida» (400):
-/// así se perdía la cita nueva del salón.
+/// Un <c>&lt;form method="post" action="…"&gt;</c> con la URL escrita a mano no recibe el token antifalsificación del tag
+/// helper y acaba en 400: así se perdía la cita nueva del salón.
 /// </summary>
 public sealed class FormulariosWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {

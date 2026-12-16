@@ -267,7 +267,6 @@ internal sealed class ProductoSorteoRepositorio(PeluqueriaDbContext db) : IProdu
     public void Agregar(ProductoSorteo producto) => db.ProductosSorteo.Add(producto);
 }
 
-/// <summary>Azar criptográfico: cada participante tiene la misma probabilidad y nadie puede predecir el resultado.</summary>
 internal sealed class AzarSeguro : IAzar
 {
     public int Siguiente(int maximo) => RandomNumberGenerator.GetInt32(maximo);

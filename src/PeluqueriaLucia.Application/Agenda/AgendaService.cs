@@ -11,9 +11,8 @@ namespace PeluqueriaLucia.Application.Agenda;
 
 public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos secretos, TimeProvider reloj, IDatosSalon? salon = null) : IAgendaService
 {
-    /// <summary>Servicio de una solicitud sin servicio del catálogo ni texto del cliente.</summary>
     public const string ConsultaGeneral = "Consulta en la peluquería";
-    /// <summary>Días por delante en los que la web deja pedir cita (hoy incluido como día 0).</summary>
+    /// <summary>Días por delante en los que la web deja pedir cita; hoy es el día 0.</summary>
     public const int DiasReservables = 90;
     /// <summary>Antelación mínima de una cita pedida en la web.</summary>
     private const int MargenWebMinutos = 30;
@@ -23,10 +22,6 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
     private const int HorasParaRevisar = 24;
     private MensajeCita Aviso(ReservaCita r, CanalConfirmacion canal, string texto) => AvisosCita.Crear(r, canal, texto, Utc);
 
-    /// <summary>
-    /// Preferencia de aviso de la ficha del cliente de la cita: la vinculada o, en las solicitudes de la web aún sin vincular,
-    /// la que se reconoce sin dudas (ver <see cref="ClientesAgendaService.FichaDeAsync"/>). null si no hay ficha o no tiene preferencia.
-    /// </summary>
     private async Task<CanalConfirmacion?> CanalPreferidoAsync(ReservaCita r, CancellationToken ct) =>
         r.ClienteId is { } id
             ? (await datos.BuscarAsync<PeluqueriaLucia.Domain.Clientes.Cliente>(x => x.Id == id, ct))?.CanalPreferido
@@ -37,17 +32,12 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
     private DateTime Utc => reloj.GetUtcNow().UtcDateTime;
     private DateTime Ahora => TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), Zona).DateTime;
     public DateOnly Hoy => DateOnly.FromDateTime(Ahora);
-    /// <summary>Lo que el cliente puede escribir cuando su servicio no está en la lista (otro servicio o una consulta).</summary>
     public const int LongitudServicioOtro = 80;
     public async Task<IReadOnlyList<ServicioAgenda>> ServiciosAsync(CancellationToken ct) =>
         (await datos.ListarAsync<Servicio>(x => x.Activo && x.Publicado, ct)).OrderBy(x => x.Nombre)
             .Select(x => new ServicioAgenda(x.Id, x.Nombre, x.DuracionMinutos, x.NombreEn, x.Sexo)).ToList();
 
-    /// <summary>
-    /// Citas vivas que impiden dar otra entre <paramref name="inicio"/> y <paramref name="fin"/>. Dualidad de servicio: una
-    /// cita dual (la que se da o una ya dada) puede coincidir con las demás, salvo con el tiempo bloqueado, que ocupa siempre.
-    /// Con <paramref name="todas"/> (al bloquear tiempo o cerrar un día) cuentan todas, también las duales.
-    /// </summary>
+    /// <summary>Una cita dual coincide con otras salvo con tiempo bloqueado; con <paramref name="todas"/> cuentan también las duales.</summary>
     private async Task<List<ReservaCita>> OcupadasAsync(DateTime inicio, DateTime fin, CancellationToken ct, bool dual = false, bool todas = false)
     {
         var vivas = await datos.ListarAsync<ReservaCita>(x => x.Inicio < fin && x.Fin > inicio &&
@@ -55,7 +45,7 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         return todas ? vivas : vivas.Where(x => x.Origen == OrigenCita.Bloqueo || (!dual && !x.Dualidad)).ToList();
     }
 
-    /// <summary>Duración de una cita de la web (la del servicio o la de una consulta, 30 min) y si el servicio tiene dualidad. 0 si el servicio no se ofrece.</summary>
+    /// <summary>Una consulta dura 30 min; 0 si el servicio no se ofrece.</summary>
     private async Task<(int Minutos, bool Dual)> DuracionWebAsync(int? servicioId, CancellationToken ct)
     {
         if (servicioId is null) return (30, false);
@@ -101,12 +91,6 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         return await HuecosAsync(dia, minutos, Ahora, ct, dual);
     }
 
-    /// <summary>
-    /// Horas de inicio dentro del horario de apertura (cada tramo con su intervalo) en las que cabe la duración sin solaparse
-    /// con otra cita (ver <see cref="OcupadasAsync"/>); Ocupadas son las que se pisan con alguna. Un servicio más largo que el
-    /// tramo entero (no cabe ni empezando a su hora de apertura) puede empezar a cualquier hora del tramo y alargarse pasado
-    /// el cierre, sin pisar otra cita ni pasar del día: son las horas Alargadas, que el salón acepta o no al revisar la cita.
-    /// </summary>
     private async Task<DisponibilidadAgenda> HuecosAsync(DateOnly dia, int minutos, DateTime desde, CancellationToken ct, bool dual = false)
     {
         if (await datos.ExisteAsync<CierreAgenda>(x => x.Dia == dia, ct)) return new(dia, minutos, []);
@@ -115,7 +99,6 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         return Huecos(dia, minutos, desde, tramos, await OcupadasAsync(inicio, inicio.AddDays(1), ct, dual));
     }
 
-    /// <summary>El cálculo de <see cref="HuecosAsync"/> con los tramos de ese día de la semana y las citas que lo ocupan ya leídos.</summary>
     private static DisponibilidadAgenda Huecos(DateOnly dia, int minutos, DateTime desde, IEnumerable<TramoAgenda> tramos, IReadOnlyCollection<ReservaCita> ocupadas)
     {
         var horas = new HashSet<TimeOnly>();
@@ -142,10 +125,7 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
             alargadas.Where(a => !dentro.Contains(a.Key)).OrderBy(a => a.Key).Select(a => new HoraAlargada(a.Key, a.Value)).ToList());
     }
 
-    /// <summary>
-    /// La hora de cierre que pasa una cita: la del tramo del horario en el que empieza. Null si acaba dentro del horario o si no
-    /// empieza en ningún tramo (horas extra que da el salón, tiempo bloqueado).
-    /// </summary>
+    /// <summary>Null si acaba dentro del horario o si no empieza en ningún tramo (horas extra, tiempo bloqueado).</summary>
     public static TimeOnly? CierreSuperado(IEnumerable<TramoAgenda> tramos, DateTime inicio, DateTime fin)
     {
         var hora = TimeOnly.FromDateTime(inicio);
@@ -170,10 +150,8 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
     }
 
     /// <summary>
-    /// Guarda la cita pedida en la web. Con un servicio del catálogo dentro del horario, el cliente la confirma en el
-    /// momento en la propia web: queda pendiente de aceptación, con el hueco guardado <see cref="MinutosParaConfirmar"/>
-    /// minutos, y devuelve el token de su página de confirmación. Las consultas y las horas que pasan del cierre las revisa
-    /// antes el salón (solicitud pendiente durante 24 horas, sin token). El correo es opcional: sin él, los avisos van por WhatsApp.
+    /// Con servicio del catálogo y dentro del horario, el cliente la confirma al momento (hueco guardado y token);
+    /// las consultas y las horas pasado el cierre las revisa antes el salón (24 horas, sin token).
     /// </summary>
     public Task<Resultado<SolicitudRegistrada>> SolicitarAsync(SolicitarCita d, CancellationToken ct) => datos.ExclusivoAsync<Resultado<SolicitudRegistrada>>(async () =>
     {
@@ -342,7 +320,6 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
     }, ct);
     }
 
-    /// <summary>La cita tiene a dónde enviar el aviso por su canal: un correo válido o un móvil para WhatsApp.</summary>
     private static bool SePuedeAvisar(ReservaCita r) =>
         r.Canal == CanalConfirmacion.Correo ? NormalizarCorreo(r.Correo) is not null : AvisosCita.TelefonoWhatsApp(r.Telefono) is not null;
 
@@ -350,7 +327,6 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         (await datos.ListarAsync<Servicio>(x => x.Activo && !x.EsBono, ct)).OrderBy(x => x.Nombre)
             .Select(x => new ServicioAgenda(x.Id, x.Nombre, x.DuracionMinutos, x.NombreEn, x.Sexo, x.Dualidad)).ToList();
 
-    /// <summary>Texto libre del cliente en una sola línea: sin caracteres de control y con los espacios juntos.</summary>
     private static string? TextoDeUnaLinea(string? texto)
     {
         if (string.IsNullOrWhiteSpace(texto)) return null;
@@ -463,10 +439,7 @@ public sealed class AgendaService(IRepositorioAgenda datos, IProtectorSecretos s
         return Resultado.Ok();
     }, ct);
 
-    /// <summary>
-    /// Borra la cita con sus avisos al cliente (todos los de <paramref name="avisos"/>). Sus avisos al salón se van con ella y
-    /// la visita con la que se cobró, si la hay, se conserva sin ella.
-    /// </summary>
+    /// <summary>Sus avisos al salón se van con ella; la visita con la que se cobró se conserva sin ella.</summary>
     internal static void QuitarCita(IRepositorioAgenda datos, ReservaCita r, IEnumerable<MensajeCita> avisos)
     {
         foreach (var m in avisos) datos.Quitar(m);

@@ -4,9 +4,7 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Galeria;
 
-/// <summary>Lo que escribe el salón de un trabajo. Los textos públicos se leen en la web; la nota interna, solo en el panel.</summary>
-/// <param name="Consentimiento">La persona de las fotos ha aceptado que se publiquen. Sin él, el trabajo nunca sale en la web.</param>
-/// <param name="NotaConsentimiento">Cómo y cuándo lo dio (firmado en papel, por WhatsApp…), para tenerlo comprobado.</param>
+/// <summary>Sin <c>Consentimiento</c> de la persona de las fotos, nunca sale en la web; <c>NotaConsentimiento</c> dice cómo y cuándo lo dio.</summary>
 public sealed record DatosTrabajo(
     int ClienteId,
     DateOnly Fecha,
@@ -19,11 +17,7 @@ public sealed record DatosTrabajo(
     bool Consentimiento,
     string? NotaConsentimiento);
 
-/// <summary>
-/// Un trabajo del salón para la galería: las fotos de un servicio hecho a un cliente (antes, después y otras del resultado).
-/// Siempre pertenece a un cliente, así su ficha guarda el histórico de lo que se ha hecho. La web solo enseña los trabajos
-/// publicados, con consentimiento y con alguna foto del resultado visible, y nunca dice de quién son.
-/// </summary>
+/// <summary>Siempre de un cliente, para el histórico de su ficha; la web nunca dice de quién es.</summary>
 public sealed class TrabajoGaleria
 {
     public const int LongitudTitulo = 120;
@@ -46,15 +40,13 @@ public sealed class TrabajoGaleria
 
     public Cliente? Cliente { get; private set; }
 
-    /// <summary>Servicio del catálogo que se hizo, si se elige. Si se borra del catálogo, el trabajo se queda sin él.</summary>
     public int? ServicioId { get; private set; }
 
     public Servicio? Servicio { get; private set; }
 
-    /// <summary>Día en que se hizo el trabajo.</summary>
     public DateOnly Fecha { get; private set; }
 
-    /// <summary>Nombre en la web («Balayage miel»). Sin él, la web enseña el nombre del servicio.</summary>
+    /// <summary>Sin él, la web enseña el nombre del servicio.</summary>
     public string? Titulo { get; private set; }
 
     public string? TituloEn { get; private set; }
@@ -63,20 +55,18 @@ public sealed class TrabajoGaleria
 
     public string? DescripcionEn { get; private set; }
 
-    /// <summary>Solo para el panel: fórmula del color, productos usados… Nunca sale en la web.</summary>
+    /// <summary>Solo para el panel: nunca sale en la web.</summary>
     public string? NotaInterna { get; private set; }
 
     public bool Consentimiento { get; private set; }
 
-    /// <summary>Cuándo se anotó el consentimiento vigente; null si no lo hay.</summary>
     public DateTime? ConsentimientoEn { get; private set; }
 
     public string? NotaConsentimiento { get; private set; }
 
-    /// <summary>El salón ha decidido enseñarlo en la web. Solo se puede con consentimiento (también lo impide la base de datos).</summary>
+    /// <summary>Solo con consentimiento: también lo impide la base de datos.</summary>
     public bool Publicado { get; private set; }
 
-    /// <summary>Última vez que se publicó.</summary>
     public DateTime? PublicadoEn { get; private set; }
 
     public DateTime CreadoEn { get; private set; }
@@ -87,7 +77,6 @@ public sealed class TrabajoGaleria
 
     public IReadOnlyList<FotoGaleria> FotosEnOrden => [.. _fotos.OrderBy(f => f.Orden).ThenBy(f => f.SubidaEn)];
 
-    /// <summary>La foto que representa al trabajo en el panel: la primera del resultado o, si no hay, la primera.</summary>
     public FotoGaleria? Portada => FotosEnOrden.FirstOrDefault(f => f.EsDelResultado) ?? FotosEnOrden.FirstOrDefault();
 
     /// <summary>Tiene un antes y un resultado que se pueden comparar en la web.</summary>
@@ -95,10 +84,8 @@ public sealed class TrabajoGaleria
 
     public bool TieneResultadoVisible => _fotos.Any(f => f.EsDelResultado && !f.OcultaEnWeb);
 
-    /// <summary>Se ve en la web ahora mismo.</summary>
     public bool EnLaWeb => Publicado && MotivoParaNoPublicar is null;
 
-    /// <summary>Por qué no se puede publicar (o ha dejado de verse); null si se puede.</summary>
     public string? MotivoParaNoPublicar =>
         !Consentimiento ? "Falta el consentimiento de la persona de las fotos."
         : !TieneResultadoVisible ? "Falta una foto del resultado (después u otra del resultado) que no esté oculta."
@@ -112,7 +99,7 @@ public sealed class TrabajoGaleria
         return trabajo;
     }
 
-    /// <summary>Comprueba los datos sin crear nada (para no guardar fotos de un formulario que no vale).</summary>
+    /// <summary>Valida sin crear nada, para no guardar fotos de un formulario que no vale.</summary>
     public static void Comprobar(DatosTrabajo datos, DateTime ahora) => new TrabajoGaleria().Aplicar(datos, ahora);
 
     public void Editar(DatosTrabajo datos, DateTime ahora)
@@ -130,7 +117,6 @@ public sealed class TrabajoGaleria
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Lo quita de la web. Las fotos y el histórico del cliente se quedan.</summary>
     public void Retirar(DateTime ahora)
     {
         Publicado = false;
@@ -146,7 +132,6 @@ public sealed class TrabajoGaleria
                 $"Un trabajo admite hasta {MaximoFotos} fotos; ahora tendría {_fotos.Count + cantidad}. Crea otro trabajo para el resto.", nameof(Fotos));
     }
 
-    /// <summary>Añade las fotos al final, en el orden recibido.</summary>
     public void AgregarFotos(IReadOnlyCollection<FotoNueva> fotos, DateTime ahora)
     {
         ComprobarCabida(fotos.Count);
@@ -160,7 +145,7 @@ public sealed class TrabajoGaleria
         ActualizadoEn = ahora;
     }
 
-    /// <summary>Quita la foto del trabajo; el fichero lo borra quien llama, una vez guardado.</summary>
+    /// <summary>El fichero lo borra quien llama, una vez guardado.</summary>
     public void QuitarFoto(Guid id, DateTime ahora)
     {
         _fotos.Remove(Foto(id));
@@ -213,7 +198,6 @@ public sealed class TrabajoGaleria
         Revisar();
     }
 
-    /// <summary>Un trabajo publicado que deja de cumplir las condiciones (sin consentimiento, sin resultado visible…) sale de la web solo.</summary>
     private void Revisar()
     {
         if (Publicado && MotivoParaNoPublicar is not null)

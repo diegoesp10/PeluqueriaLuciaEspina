@@ -3,16 +3,11 @@ using SkiaSharp;
 
 namespace PeluqueriaLucia.Infrastructure.Almacenamiento;
 
-/// <summary>
-/// Fotos subidas desde el móvil o el ordenador: comprueba que sean JPG, PNG o WebP de verdad (no por la extensión),
-/// las endereza según la orientación de la cámara, las reduce y las vuelve a codificar, así que no conservan metadatos
-/// (GPS, modelo del móvil…) ni nada que no sea la imagen.
-/// </summary>
+/// <summary>Comprueba el formato real (no la extensión) y recodifica la foto, así que no conserva metadatos (GPS, modelo del móvil…).</summary>
 internal static class NormalizadorFotos
 {
     public const int LadoMaximo = 1600;
 
-    /// <summary>La foto derecha, sobre fondo blanco y como mucho de <paramref name="ladoMaximo"/> píxeles por lado. Quien la recibe la libera.</summary>
     public static async Task<Resultado<SKBitmap>> NormalizarAsync(Stream contenido, long bytesMaximos, string campo, CancellationToken ct, int ladoMaximo = LadoMaximo)
     {
         using var memoria = new MemoryStream();
@@ -49,7 +44,7 @@ internal static class NormalizadorFotos
         return Resultado.Ok(normal);
     }
 
-    /// <summary>Copia reducida para miniaturas (si ya es pequeña, del mismo tamaño). Quien la recibe la libera.</summary>
+    /// <summary>Siempre es una copia nueva (aunque ya fuera pequeña), que libera quien la recibe.</summary>
     public static SKBitmap Reducir(SKBitmap imagen, int ladoMaximo)
     {
         var escala = Math.Min(1f, (float)ladoMaximo / Math.Max(imagen.Width, imagen.Height));

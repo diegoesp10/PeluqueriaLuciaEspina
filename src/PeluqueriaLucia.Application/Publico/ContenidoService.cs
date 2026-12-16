@@ -11,7 +11,7 @@ public sealed class ContenidoService(IContenidoRepositorio repositorio, IServici
 
     public const int MaximoTelefonos = 4;
     public Task<IReadOnlyList<TelefonoContacto>> TelefonosAsync(CancellationToken ct = default) => repositorio.TelefonosAsync(ct);
-    /// <summary>Guarda los teléfonos de contacto en el orden recibido (los vacíos se ignoran). Sustituye a los anteriores.</summary>
+    /// <summary>Sustituye a los anteriores, en el orden recibido; los vacíos se ignoran.</summary>
     public Task<Resultado> GuardarTelefonosAsync(IReadOnlyList<string?> numeros, CancellationToken ct = default) => Resultado.ProtegerAsync(async () => {
         var limpios = numeros.Where(x => !string.IsNullOrWhiteSpace(x)).Select(TelefonoContacto.Normalizar).Distinct().ToList();
         if (limpios.Count == 0) throw new ReglaDeNegocioException("Deja al menos un teléfono de contacto.", "Telefonos");
@@ -23,7 +23,6 @@ public sealed class ContenidoService(IContenidoRepositorio repositorio, IServici
     public async Task<IReadOnlyList<TratamientoWeb>> TratamientosAsync(bool publicados, CancellationToken ct = default) =>
         (await servicios.ListarAsync(null, true, ct)).Where(s => s.CategoriaPublicaId != null && (!publicados || s.Publicado && s.Activo))
         .OrderBy(s => s.OrdenPublico).ThenBy(s => s.Id).Select(TratamientoWeb.Desde).ToList();
-    /// <summary>Buscador de «Servicios de la web»: palabras en el nombre o la descripción, filtradas en la base de datos.</summary>
     public async Task<IReadOnlyList<TratamientoWeb>> BuscarTratamientosAsync(string? texto, CancellationToken ct = default) =>
         (await servicios.BuscarAsync(texto, null, true, ct)).Where(s => s.CategoriaPublicaId != null)
         .OrderBy(s => s.OrdenPublico).ThenBy(s => s.Id).Select(TratamientoWeb.Desde).ToList();
@@ -41,7 +40,6 @@ public sealed class ContenidoService(IContenidoRepositorio repositorio, IServici
         servicio.Traducir(servicio.NombreEn, datos.DescripcionEn);
         await unidad.GuardarCambiosAsync(ct);
     });
-    /// <summary>Crea o renombra una categoría. Una categoría nueva aparece la última en la web.</summary>
     public Task<Resultado> GuardarCategoriaAsync(int? id, string nombre, string? nombreEn = null, CancellationToken ct = default) => Resultado.ProtegerAsync(async () => {
         if (id is { } clave) {
             // Las categorías anteriores al inglés se traducen cuando se pueda; mientras, la web muestra el español
@@ -56,7 +54,7 @@ public sealed class ContenidoService(IContenidoRepositorio repositorio, IServici
         await unidad.GuardarCambiosAsync(ct);
     });
 
-    /// <summary>Sube (-1) o baja (+1) una categoría un puesto en la web y deja las posiciones 1, 2, 3…</summary>
+    /// <summary><paramref name="desplazamiento"/>: -1 sube, +1 baja.</summary>
     public async Task<Resultado> MoverCategoriaAsync(int id, int desplazamiento, CancellationToken ct = default)
     {
         var categorias = await repositorio.CategoriasAsync(ct);
@@ -67,7 +65,7 @@ public sealed class ContenidoService(IContenidoRepositorio repositorio, IServici
         return Resultado.Ok();
     }
 
-    /// <summary>Sube (-1) o baja (+1) un servicio un puesto dentro de su categoría en la web.</summary>
+    /// <summary><paramref name="desplazamiento"/>: -1 sube, +1 baja.</summary>
     public async Task<Resultado> MoverTratamientoAsync(int id, int desplazamiento, CancellationToken ct = default)
     {
         var servicio = await servicios.ObtenerAsync(id, ct);

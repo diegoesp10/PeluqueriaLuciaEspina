@@ -9,10 +9,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// Bonos en el panel: se crean en el catálogo (con huecos que se llenan después), se dan desde la ficha al precio sugerido o
-/// a otro, se cobran con su visita y se gastan pagando con ellos servicios de otras visitas, que la ficha y la lista cuentan.
-/// </summary>
 public sealed class BonosWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

@@ -5,7 +5,6 @@ using PeluqueriaLucia.Web.Publico;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>Web pública en dos idiomas, páginas legales y página de error.</summary>
 public sealed class IdiomaWebTests
 {
     [Fact]

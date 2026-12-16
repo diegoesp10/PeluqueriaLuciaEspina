@@ -8,7 +8,6 @@ namespace PeluqueriaLucia.Application.Publico;
 
 public sealed record OpinionPublica(Guid Id, string Alias, string Comentario, int Estrellas, string? Foto, DateTime Fecha, string? Respuesta, string? RespuestaEn = null)
 {
-    /// <summary>Respuesta del salón que ve el visitante: en inglés si hay traducción; si no, la española.</summary>
     public string? RespuestaEnIdioma(bool ingles) => ingles && RespuestaEn is { Length: > 0 } ? RespuestaEn : Respuesta;
 }
 public sealed record OpinionesPublicas(Pagina<OpinionPublica> Pagina, int Total, double Media);
@@ -67,7 +66,6 @@ public sealed class ResenasService(IContenidoRepositorio repositorio, IVisitaRep
     }
     public Task<Pagina<Resena>> AdministrarAsync(EstadoResena? estado, int pagina, string? texto = null, CancellationToken ct = default) => repositorio.ResenasAsync(estado, pagina, texto, ct);
     public Task<Resena?> ObtenerAsync(Guid id, CancellationToken ct = default) => repositorio.ResenaAsync(id, ct);
-    /// <summary>Cuántas reseñas hay en cada estado, para las pestañas del panel.</summary>
     public Task<IReadOnlyDictionary<EstadoResena, int>> ConteoAsync(CancellationToken ct = default) => repositorio.ConteoResenasAsync(ct);
     public async Task<Resultado> ModerarAsync(Guid id, EstadoResena estado, string? respuesta, string? respuestaEn = null, CancellationToken ct = default)
     {

@@ -14,7 +14,6 @@ public sealed class BonoFormulario
     [Required(ErrorMessage = "Elige para quién es.")]
     public Sexo? Sexo { get; set; }
 
-    /// <summary>Cuántos servicios tiene; vacío, los que se elijan.</summary>
     [Range(1, Servicio.MaximoServiciosBono, ErrorMessage = "Un bono tiene de {1} a {2} servicios.")]
     public int? Servicios { get; set; }
 
@@ -32,7 +31,6 @@ public sealed class BonoFormulario
     };
 }
 
-/// <summary>Un servicio del bono en el formulario. Las filas sin servicio elegido no cuentan.</summary>
 public sealed class ComponenteFormulario
 {
     public int? ServicioId { get; set; }
@@ -41,15 +39,12 @@ public sealed class ComponenteFormulario
     public int? Cantidad { get; set; } = 1;
 }
 
-/// <param name="Servicios">Servicios del catálogo que se pueden meter en el bono (y los archivados que ya estaban).</param>
 public sealed record BonoEdicionModelo(int? Id, BonoFormulario Formulario, IReadOnlyList<Servicio> Servicios, bool Activo = true);
 
-/// <summary>Textos de los bonos, iguales en todas las pantallas del panel.</summary>
 public static class FormatoBonos
 {
     public static string Servicios(int n) => n == 1 ? "1 servicio" : $"{n} servicios";
 
-    /// <summary>«3 Corte, 2 Tinte»: lo que incluye un bono, en una línea.</summary>
     public static string Contenido(IEnumerable<(string Nombre, int Cantidad)> servicios) =>
         string.Join(", ", servicios.Select(s => s.Cantidad == 1 ? s.Nombre : $"{s.Cantidad} {s.Nombre}"));
 
@@ -58,6 +53,5 @@ public static class FormatoBonos
 
     public static string Quedan(int n) => n == 1 ? "queda 1" : $"quedan {n}";
 
-    /// <summary>«falta 1 servicio», «faltan 3 servicios».</summary>
     public static string Faltan(int n) => n == 1 ? "falta 1 servicio" : $"faltan {n} servicios";
 }

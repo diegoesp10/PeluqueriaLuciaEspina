@@ -7,15 +7,11 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Controllers;
 
-/// <summary>
-/// Lo que piden los buscadores: <c>robots.txt</c> (qué no indexar y dónde está el mapa) y <c>sitemap.xml</c> con las
-/// páginas públicas en español e inglés. La dirección base sale de <c>PELUQUERIA_URL_PUBLICA</c> y, si no está, de la petición.
-/// </summary>
 [AllowAnonymous]
 [EnableRateLimiting(LimitesDePeticiones.Publico)]
 public sealed class SeoController(IConfiguration configuracion) : Controller
 {
-    /// <summary>Páginas públicas que se indexan. Las de citas con token, la API y el panel quedan fuera.</summary>
+    /// <summary>Las de citas con token, la API y el panel quedan fuera a propósito.</summary>
     private static readonly (string Ruta, string Frecuencia, string Prioridad)[] Paginas =
     [
         ("/", "weekly", "1.0"),
@@ -69,7 +65,6 @@ public sealed class SeoController(IConfiguration configuracion) : Controller
         return Content(documento.Declaration + Environment.NewLine + documento, "application/xml", Encoding.UTF8);
     }
 
-    /// <summary>Dirección pública sin barra final: la configurada o, en su defecto, la de esta petición.</summary>
     private string Base()
     {
         var configurada = configuracion["PELUQUERIA_URL_PUBLICA"];

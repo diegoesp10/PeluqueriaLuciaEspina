@@ -5,7 +5,6 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Configuracion;
 
-/// <summary>Orden del canal de peticiones (middleware) y rutas.</summary>
 public static class CanalDePeticionesExtensions
 {
     private const string Inmutable = "public, max-age=31536000, immutable";
@@ -15,7 +14,7 @@ public static class CanalDePeticionesExtensions
         var seguridad = app.Services.GetRequiredService<IOptions<OpcionesSeguridad>>().Value;
         if (seguridad.ProxiesConfiables.Length > 0)
             app.UseForwardedHeaders();
-        else if (EnAzureAppService)
+        else if (AppServiceAzure.Detectado)
         {
             // App Service termina el HTTPS en su frontal y pasa la petición en HTTP con X-Forwarded-Proto. Sin esto, la
             // redirección a HTTPS entraría en bucle. Solo se acepta el protocolo, del frontal (el único que llega a la
@@ -105,13 +104,7 @@ public static class CanalDePeticionesExtensions
         return app;
     }
 
-    /// <summary>
-    /// Los CSS y JS se enlazan con su huella (<c>?v=…</c>, de <c>asp-append-version</c>): si cambian, cambia la URL. Así el
-    /// navegador puede guardarlos un año sin volver a preguntar en cada página, que es lo que hacía lenta la navegación.
-    /// </summary>
-    /// <summary>Azure App Service define esta variable en todas sus aplicaciones.</summary>
-    private static bool EnAzureAppService => Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME") is { Length: > 0 };
-
+    /// <summary>Solo URLs con huella (<c>?v=…</c>): si el fichero cambia, cambia la URL, así que puede guardarse un año.</summary>
     private static void UseCacheDeRecursosVersionados(this WebApplication app) =>
         app.Use((contexto, siguiente) =>
         {

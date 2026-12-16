@@ -7,15 +7,11 @@ namespace PeluqueriaLucia.Web.Publico;
 
 public sealed record TelefonoPublico(string Numero, string Enlace)
 {
-    /// <summary>Con prefijo, para los datos estructurados de Google: «+34 659 306 659».</summary>
+    /// <summary>Con prefijo, para los datos estructurados de Google.</summary>
     public string Internacional => Numero.StartsWith('+') ? Numero : "+34 " + Numero;
 }
 
-/// <summary>
-/// Teléfonos de contacto de la web (portada, menú, pie, privacidad) y de los avisos a clientes: los guardados en
-/// «Contacto de la web» o, mientras no haya ninguno, el de contenido-publico.json. Se guardan 10 minutos en memoria
-/// porque los pide cada página; al cambiarlos en el panel se invalidan al momento.
-/// </summary>
+/// <summary>Los de «Contacto de la web» o, si no hay, el de contenido-publico.json. 10 minutos en memoria; el panel los invalida.</summary>
 public sealed class TelefonosPublicos(ContenidoService contenido, IOptions<ContenidoPublico> publico, IMemoryCache cache)
 {
     private const string Clave = "telefonos-contacto";

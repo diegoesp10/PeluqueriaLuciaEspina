@@ -7,7 +7,7 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Controllers;
 
-/// <summary>Los sorteos anunciados y la disponibilidad de sus papeletas, sin datos personales.</summary>
+/// <summary>Sin datos personales: solo los anuncios y la disponibilidad de sus papeletas.</summary>
 [AllowAnonymous]
 [EnableRateLimiting(LimitesDePeticiones.Publico)]
 public sealed class SorteosWebController(SorteosPublicos anuncios, SorteosService sorteos) : Controller

@@ -11,11 +11,6 @@ using PeluqueriaLucia.Infrastructure.Persistencia;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>
-/// Gastos del salón contra SQL Server real: se anotan, se corrigen y se borran, salen en el listado de visitas mezclados
-/// con ellas por fecha y en el Excel en su propia hoja, con un resumen que separa lo facturado, lo cobrado y lo pagado. Sus
-/// tipos los edita el salón; la migración los crea con los de antes y los mismos números.
-/// </summary>
 public sealed class GastosTests : IAsyncLifetime
 {
     // Los tipos que crea la migración, con los números de antes

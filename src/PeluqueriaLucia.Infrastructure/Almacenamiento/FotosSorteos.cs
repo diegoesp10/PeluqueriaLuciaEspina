@@ -5,10 +5,11 @@ using PeluqueriaLucia.Application.Comun;
 
 namespace PeluqueriaLucia.Infrastructure.Almacenamiento;
 
-public sealed class OpcionesFotosSorteos
+public sealed class OpcionesFotosSorteos : IOpcionesCarpeta
 {
     public const string Seccion = "FotosSorteos";
-    public string Carpeta { get; set; } = "";
+
+    public string Carpeta { get; set; } = string.Empty;
 }
 
 internal sealed class FotosSorteos(IOptions<OpcionesFotosSorteos> opciones, ILogger<FotosSorteos> logger) : IFotosSorteos

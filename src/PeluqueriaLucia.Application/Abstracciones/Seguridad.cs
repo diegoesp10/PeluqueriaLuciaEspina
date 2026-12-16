@@ -6,7 +6,7 @@ public interface IAdministradorRepositorio
 {
     Task<Administrador?> ObtenerAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Busca por nombre de usuario ya normalizado.</summary>
+    /// <summary>El usuario debe llegar ya normalizado.</summary>
     Task<Administrador?> ObtenerPorUsuarioAsync(string usuario, CancellationToken ct = default);
 
     Task<bool> HayAlgunoAsync(CancellationToken ct = default);
@@ -30,7 +30,7 @@ public interface IIntentoAccesoRepositorio
     void Agregar(IntentoAcceso intento);
 }
 
-/// <summary>Hash de contraseñas lento y con sal (PBKDF2). La implementación vive en Infraestructura.</summary>
+/// <summary><c>HashSenuelo</c> se verifica si el usuario no existe, para que la respuesta tarde lo mismo y no delate quién existe.</summary>
 public interface IHasherContrasenas
 {
     string HashSenuelo { get; }

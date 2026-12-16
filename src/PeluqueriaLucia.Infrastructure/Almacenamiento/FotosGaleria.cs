@@ -5,19 +5,14 @@ using PeluqueriaLucia.Application.Galeria;
 
 namespace PeluqueriaLucia.Infrastructure.Almacenamiento;
 
-public sealed class OpcionesFotosGaleria
+public sealed class OpcionesFotosGaleria : IOpcionesCarpeta
 {
     public const string Seccion = "FotosGaleria";
 
-    /// <summary>Carpeta privada de las fotos. Se rellena al arrancar (ver PresentacionServiceCollectionExtensions).</summary>
     public string Carpeta { get; set; } = string.Empty;
 }
 
-/// <summary>
-/// Cada foto se guarda como JPEG limpio (sin EXIF: ni GPS ni modelo del móvil) y derecho, en tres tamaños:
-/// «{id}.jpg» (hasta 2000 px, para verla entera), «{id}-media.jpg» (1000 px, para la web) y «{id}-mini.jpg» (480 px).
-/// El nombre es un Guid aleatorio: no dice nada del cliente ni del trabajo.
-/// </summary>
+/// <summary>JPEG limpio (sin EXIF: ni GPS ni modelo del móvil) y derecho; el nombre es un Guid aleatorio que no dice nada del cliente.</summary>
 internal sealed class FotosGaleria(IOptions<OpcionesFotosGaleria> opciones, ILogger<FotosGaleria> logger) : IFotosGaleria
 {
     public async Task<Resultado<FotoGuardada>> GuardarAsync(Stream contenido, CancellationToken ct)

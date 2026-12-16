@@ -3,10 +3,6 @@ using PeluqueriaLucia.Domain.Publico;
 
 namespace PeluqueriaLucia.Tests.Dominio;
 
-/// <summary>
-/// Moderación de una reseña: al publicarla queda cuándo; solo se oculta una publicada (y se puede volver a publicar); cada
-/// cambio de estado anota cuándo se revisó, y guardar solo la respuesta no lo cambia.
-/// </summary>
 public sealed class ResenaTests
 {
     private static readonly DateTime Escrita = new(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc);

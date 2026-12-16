@@ -11,7 +11,6 @@ public sealed class ProductoTests
         string? codigo = null, int minimo = 2, decimal? coste = 7.50m) =>
         new(referencia, codigo, nombre, "Eco Natura", "Para cabello seco.", precio, coste, minimo);
 
-    /// <summary>Categoría con identificador, como si viniera de la base de datos.</summary>
     internal static CategoriaProducto Categoria(int id = 1, string nombre = "Champús")
     {
         var categoria = CategoriaProducto.Crear(nombre, Ahora);
@@ -19,7 +18,6 @@ public sealed class ProductoTests
         return categoria;
     }
 
-    /// <summary>Producto con identificador, como si viniera de la base de datos.</summary>
     internal static Producto Guardado(int id, int stock = 10, string nombre = "Champú de argán", decimal precio = 14.90m)
     {
         var producto = Producto.Crear(Ficha($"REF-{id}", nombre, precio), Categoria(), Ahora);

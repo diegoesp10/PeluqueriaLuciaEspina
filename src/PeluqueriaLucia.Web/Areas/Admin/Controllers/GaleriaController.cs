@@ -11,10 +11,6 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Galería de resultados: trabajos de cada cliente con sus fotos de antes, después y del resultado. El salón decide qué se
-/// publica (siempre con consentimiento); la web pública (GaleriaWebController) nunca enseña de quién son.
-/// </summary>
 public sealed class GaleriaController(GaleriaService galeria, ClientesService clientes, CatalogoService catalogo) : AdminController
 {
     private const string AvisoConcurrencia = "El trabajo acaba de cambiar en otra pestaña y no se ha guardado nada. Revisa cómo ha quedado.";
@@ -28,7 +24,6 @@ public sealed class GaleriaController(GaleriaService galeria, ClientesService cl
         return View(new GaleriaIndiceModelo(await galeria.BuscarAsync(filtro, pagina, ct), await galeria.ResumirAsync(ct), filtro));
     }
 
-    /// <summary>Con <paramref name="clienteId"/>, desde la ficha del cliente: ya viene elegido y se vuelve a ella.</summary>
     [HttpGet]
     public async Task<IActionResult> Nuevo(int? clienteId, CancellationToken ct)
     {
@@ -126,7 +121,6 @@ public sealed class GaleriaController(GaleriaService galeria, ClientesService cl
     public async Task<IActionResult> QuitarFoto(int id, Guid fotoId, CancellationToken ct) =>
         Volver(id, await ProtegerAsync(() => galeria.QuitarFotoAsync(id, fotoId, ct)), "Foto borrada.", "fotos");
 
-    /// <summary>Sube (−1) o baja (+1) la foto un puesto.</summary>
     [HttpPost]
     public async Task<IActionResult> MoverFoto(int id, Guid fotoId, int desplazamiento, CancellationToken ct) =>
         Volver(id, await ProtegerAsync(() => galeria.MoverFotoAsync(id, fotoId, desplazamiento, ct)), "Orden guardado.", $"foto-{fotoId:N}");
@@ -163,10 +157,7 @@ public sealed class GaleriaController(GaleriaService galeria, ClientesService cl
         return RedirectToAction("Detalle", "Clientes", new { id = trabajo.ClienteId });
     }
 
-    /// <summary>
-    /// Fotos del panel: cualquier trabajo, publicado o no. Solo para la sesión del administrador y, como todo el panel, sin
-    /// guardarse en ninguna caché (no-store, de SeguridadMiddleware).
-    /// </summary>
+    /// <summary>Cualquier trabajo, publicado o no: solo con sesión y sin caché (no-store de SeguridadMiddleware en todo el panel).</summary>
     [HttpGet]
     public async Task<IActionResult> Foto(Guid id, TamanoFoto tamano = TamanoFoto.Mini, CancellationToken ct = default) =>
         await galeria.RutaFotoAsync(id, tamano, ct) is { } ruta ? PhysicalFile(ruta, "image/jpeg") : NotFound();
@@ -200,7 +191,6 @@ public sealed class GaleriaController(GaleriaService galeria, ClientesService cl
         return Redirect(Url.Action(nameof(Detalle), new { id }) + (apartado is null ? "" : "#" + apartado));
     }
 
-    /// <summary>Si otra pestaña ha borrado o cambiado el trabajo a la vez, no se guarda nada y se explica.</summary>
     private static async Task<Resultado> ProtegerAsync(Func<Task<Resultado>> accion)
     {
         try

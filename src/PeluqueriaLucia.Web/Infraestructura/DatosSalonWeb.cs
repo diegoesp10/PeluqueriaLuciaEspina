@@ -4,10 +4,6 @@ using PeluqueriaLucia.Web.Publico;
 
 namespace PeluqueriaLucia.Web.Infraestructura;
 
-/// <summary>
-/// Datos del salón para los avisos a clientes: nombre y dirección de contenido-publico.json, los teléfonos de «Contacto
-/// de la web» y el logo de wwwroot (Img/Icono.jpg, unos 10 KB), que el correo lleva incrustado.
-/// </summary>
 public sealed class DatosSalonWeb(IOptions<ContenidoPublico> contenido, TelefonosPublicos telefonos, IWebHostEnvironment entorno) : IDatosSalon
 {
     private static byte[]? logo;

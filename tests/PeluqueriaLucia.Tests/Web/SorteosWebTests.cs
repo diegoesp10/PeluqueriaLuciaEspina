@@ -11,10 +11,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// Sorteos del panel a la web pública (sin datos de participantes), con premios de la peluquería y productos de sorteo, y el
-/// coste de compra en la ficha del producto.
-/// </summary>
 public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]
@@ -568,7 +564,6 @@ public sealed class SorteosWebTests(SeguridadWebFixture fixture) : IClassFixture
         Directory.Delete(carpeta);
     }
 
-    /// <summary>Un sorteo abierto con un servicio de premio, para las pruebas del tablero y del anuncio.</summary>
     [Fact]
     public async Task El_aviso_resume_el_sorteo_y_como_participar_se_escribe_en_el_panel_y_se_abre_en_la_web()
     {

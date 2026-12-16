@@ -6,7 +6,6 @@ using PeluqueriaLucia.Domain.Visitas;
 
 namespace PeluqueriaLucia.Tests.Dominio;
 
-/// <summary>Productos de las visitas, vendidos o usados en el servicio: se comprueba el stock al añadirlos y se descuenta al cobrar.</summary>
 public sealed class VisitaProductosTests
 {
     private static readonly DateTime Ahora = new(2026, 10, 17, 11, 0, 0);

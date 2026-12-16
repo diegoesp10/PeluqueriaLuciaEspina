@@ -12,10 +12,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>
-/// La visita en el panel: precios que se cambian justo antes de cobrar, servicios que se añaden sin perder lo escrito, citas
-/// confirmadas que se cobran desde la agenda y el editor de servicios con sus textos en inglés.
-/// </summary>
 public sealed class VisitasWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

@@ -15,10 +15,6 @@ using PeluqueriaLucia.Infrastructure.Seguridad;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>
-/// Preferencia de aviso de la ficha del cliente: si la tiene, los avisos de sus citas van siempre por ese canal (las pida en
-/// la web o se las dé el salón); si no, por correo si la cita lo trae o por WhatsApp.
-/// </summary>
 public sealed class PreferenciaAvisoTests : IAsyncLifetime
 {
     private static readonly DateOnly Dia = new(2026, 10, 12);

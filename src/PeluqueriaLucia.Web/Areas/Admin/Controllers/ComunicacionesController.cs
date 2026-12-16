@@ -7,10 +7,6 @@ using PeluqueriaLucia.Web.Models;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Avisos a clientes sobre sus citas: el salón los revisa, retoca el texto si quiere y los envía (correo) o los abre en
-/// WhatsApp. Las citas se gestionan en Agenda; aquí solo viven los mensajes.
-/// </summary>
 public sealed class ComunicacionesController(IComunicacionesCitas comunicaciones) : AdminController
 {
 
@@ -32,7 +28,6 @@ public sealed class ComunicacionesController(IComunicacionesCitas comunicaciones
         return View(new ComunicacionesPagina(visibles, elegido, pendientes, comunicaciones.CorreoConfigurado, comunicaciones.EnlaceConfigurado, comunicaciones.EnvioAutomatico, texto));
     }
 
-    /// <summary>Busca sin distinguir mayúsculas ni acentos («sofia» encuentra «Sofía»).</summary>
     private static bool Coincide(string valor, string texto) =>
         System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(valor, texto,
             System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
@@ -51,7 +46,6 @@ public sealed class ComunicacionesController(IComunicacionesCitas comunicaciones
         return Volver(id);
     }
 
-    /// <summary>No envía el aviso; si era la confirmación de una cita por llegar, la cita se borra (lo confirma antes el modal).</summary>
     [HttpPost("/admin/comunicaciones/cancelar")]
     public async Task<IActionResult> Cancelar(Guid id, CancellationToken ct)
     {

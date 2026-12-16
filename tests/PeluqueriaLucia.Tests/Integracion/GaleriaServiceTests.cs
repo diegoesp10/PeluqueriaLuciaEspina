@@ -18,10 +18,6 @@ using SkiaSharp;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>
-/// Galería de resultados contra SQL Server real y una carpeta de fotos de usar y tirar: fotos enderezadas y sin metadatos en
-/// tres tamaños, subidas todo o nada, qué llega a la web (nada del cliente) y el borrado de ficheros.
-/// </summary>
 public sealed class GaleriaServiceTests : IAsyncLifetime
 {
     private const string Nombre = "MartaSecreta";
@@ -252,10 +248,7 @@ public sealed class GaleriaServiceTests : IAsyncLifetime
         return png.ToArray();
     }
 
-    /// <summary>
-    /// Una foto de móvil: JPEG apaisado con una franja roja a la izquierda y un bloque EXIF con la marca de la cámara y la
-    /// orientación 6 (hay que girarla 90° a la derecha para verla bien).
-    /// </summary>
+    /// <summary>JPEG apaisado con una franja roja a la izquierda y EXIF de cámara con orientación 6 (girar 90° a la derecha).</summary>
     private static byte[] JpegConExif(int ancho, int alto)
     {
         using var mapa = new SKBitmap(ancho, alto);

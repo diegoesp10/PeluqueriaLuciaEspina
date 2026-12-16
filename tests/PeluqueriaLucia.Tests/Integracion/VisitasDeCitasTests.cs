@@ -12,10 +12,6 @@ using PeluqueriaLucia.Infrastructure.Persistencia;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>
-/// Una cita confirmada de la agenda ya es su visita: «Cobrar» la abre (una sola vez) con el servicio de la cita, se edita y
-/// al cobrarla la cita queda completada. Contra SQL Server real, con un contexto por petición como en la web.
-/// </summary>
 public sealed class VisitasDeCitasTests : IAsyncLifetime
 {
     private static readonly DateTime Inicio = DateTime.Today.AddHours(16);
@@ -217,7 +213,6 @@ public sealed class VisitasDeCitasTests : IAsyncLifetime
         return admin.Id;
     }
 
-    /// <summary>Una cita dada en el salón, como las de «Nueva cita».</summary>
     private async Task<Guid> CitaAsync(int? clienteId, int? servicioId, EstadoCita estado = EstadoCita.Confirmada, string servicio = "Corte", DateTime? inicio = null,
         string nombre = "Ana", string telefono = "")
     {

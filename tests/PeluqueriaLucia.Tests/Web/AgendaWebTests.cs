@@ -16,7 +16,6 @@ public sealed class AgendaWebTests
         var dia=DateOnly.FromDateTime(ahora.DateTime).AddDays(2); while(dia.DayOfWeek==DayOfWeek.Sunday) dia=dia.AddDays(1);
         return dia;
     }
-    /// <summary>Envía el formulario de /citas que trae <paramref name="html"/> con la primera hora libre y unos datos válidos.</summary>
     private static Task<HttpResponseMessage> PedirAsync(HttpClient cliente,string html,DateOnly dia,Dictionary<string,string>? cambios=null)
     {
         var datos=new Dictionary<string,string>{["__RequestVerificationToken"]=Antifalsificacion(html),
@@ -26,7 +25,7 @@ public sealed class AgendaWebTests
         foreach(var (clave,valor) in cambios ?? []) datos[clave]=valor;
         return cliente.PostAsync("/citas",new FormUrlEncodedContent(datos));
     }
-    /// <summary>Un servicio del catálogo publicado en la web, de media hora: con él, el cliente confirma la cita en el momento.</summary>
+    /// <summary>Publicado en la web: con él, el cliente confirma la cita en el momento.</summary>
     private static async Task<int> ServicioWebAsync(BaseDeDatosPrueba bd)
     {
         await using var db=bd.Contexto();

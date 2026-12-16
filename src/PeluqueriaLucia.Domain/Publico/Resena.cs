@@ -2,11 +2,7 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Domain.Publico;
 
-/// <summary>
-/// Estado de una reseña. Pendiente: espera a que el salón la revise. Publicada: se ve en la web. Rechazada: no se publicó.
-/// Oculta: estuvo publicada y el salón la ha quitado de la web (se puede volver a publicar). Los valores numéricos están
-/// guardados en la base de datos: no cambiarlos.
-/// </summary>
+/// <summary>Los valores numéricos están guardados en la base de datos: no cambiarlos.</summary>
 public enum EstadoResena { Pendiente, Publicada, Rechazada, Oculta }
 public sealed class PermisoResena
 {
@@ -34,12 +30,11 @@ public sealed class Resena
     public DateTime CreadaEn { get; private set; }
     public EstadoResena Estado { get; private set; }
     public string? Respuesta { get; private set; }
-    /// <summary>Respuesta del salón en inglés. null en las respuestas anteriores al inglés: se muestra la española.</summary>
     public string? RespuestaEn { get; private set; }
     public string? RespuestaEnIdioma(bool ingles) => ingles && RespuestaEn is { Length: > 0 } ? RespuestaEn : Respuesta;
-    /// <summary>Cuándo se publicó (UTC) la última vez; null si nunca, o si se publicó antes de guardarlo.</summary>
+    /// <summary>UTC; null si nunca se publicó o se publicó antes de guardarlo.</summary>
     public DateTime? PublicadaEn { get; private set; }
-    /// <summary>Cuándo cambió de estado por última vez (UTC): al publicarla, rechazarla, ocultarla o devolverla a pendientes.</summary>
+    /// <summary>Último cambio de estado, en UTC.</summary>
     public DateTime? RevisadaEn { get; private set; }
     public static Resena Crear(Guid permiso, string alias, string comentario, int estrellas, string? foto, DateTime ahora)
     {
@@ -48,10 +43,7 @@ public sealed class Resena
         return new() { Id = Guid.NewGuid(), PermisoId = permiso, Alias = alias.Trim(), Comentario = comentario.Trim(),
             Estrellas = estrellas, Foto = foto, CreadaEn = ahora, Estado = EstadoResena.Pendiente };
     }
-    /// <summary>
-    /// Cambia su estado (publicar, rechazar, ocultar, devolver a pendientes) y la respuesta del salón. Si el estado cambia,
-    /// queda cuándo (<paramref name="ahora"/>, UTC); al publicarla, también <see cref="PublicadaEn"/>.
-    /// </summary>
+    /// <summary><paramref name="ahora"/> en UTC.</summary>
     public void Moderar(EstadoResena estado, string? respuesta, string? respuestaEn = null, DateTime? ahora = null)
     {
         if (!Enum.IsDefined(estado) || respuesta?.Length > 1500 || respuestaEn?.Length > 1500) throw new ReglaDeNegocioException("Revisa la respuesta y el estado.");

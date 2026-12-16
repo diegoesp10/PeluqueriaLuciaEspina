@@ -12,22 +12,17 @@ using PeluqueriaLucia.Domain.Sorteos;
 
 namespace PeluqueriaLucia.Application.Sorteos;
 
-/// <summary>Sorteos guardados. El sorteo se carga con sus premios, sus participantes (y sus fichas), sus extracciones y sus anuncios.</summary>
 public interface ISorteoRepositorio
 {
     Task<Sorteo?> ObtenerAsync(int id, CancellationToken ct = default);
     Task<Sorteo?> ObtenerParaTableroAsync(int id, CancellationToken ct = default);
     Task<Sorteo?> ObtenerConParticipantesAsync(int id, CancellationToken ct = default);
-    /// <summary>Carga el sorteo y la papeleta ocupada más alta para cambiar el límite del talonario.</summary>
     Task<Sorteo?> ObtenerParaTalonarioAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Los abiertos (por fecha del sorteo) o el historial: realizados y cancelados, lo último primero.</summary>
     Task<IReadOnlyList<Sorteo>> ListarAsync(bool historial, CancellationToken ct = default);
 
-    /// <summary>Los sorteos abiertos que tienen ese producto de sorteo como premio (para ponerlos al día si cambia).</summary>
     Task<IReadOnlyList<Sorteo>> AbiertosConProductoSorteoAsync(int productoSorteoId, CancellationToken ct = default);
 
-    /// <summary>Anuncios que la web enseña ese día, de sorteos no cancelados, por fecha del sorteo.</summary>
     Task<IReadOnlyList<AnuncioPublico>> AnunciosVisiblesAsync(DateOnly dia, CancellationToken ct = default);
 
     Task<TableroSorteoPublico?> TableroAnunciadoAsync(int anuncioId, DateOnly dia, int pagina, CancellationToken ct = default);
@@ -38,7 +33,6 @@ public interface ISorteoRepositorio
 
     Task<IReadOnlyList<Cliente>> ClientesAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 
-    /// <summary>Clientes con alguna visita entre esas fechas (incluidas).</summary>
     Task<IReadOnlyList<Cliente>> ClientesConVisitasAsync(DateOnly desde, DateOnly hasta, CancellationToken ct = default);
 
     void Agregar(Sorteo sorteo);
@@ -46,25 +40,23 @@ public interface ISorteoRepositorio
     void Eliminar(Sorteo sorteo);
 }
 
-/// <summary>Números al azar para sortear. La implementación usa un generador criptográfico: nadie puede predecir al ganador.</summary>
+/// <summary>Implementado con un generador criptográfico para que nadie pueda predecir al ganador.</summary>
 public interface IAzar
 {
     /// <summary>Un número entre 0 y <paramref name="maximo"/> (sin incluirlo), todos con la misma probabilidad.</summary>
     int Siguiente(int maximo);
 }
 
-/// <summary>Un premio tal como lo enseña la web.</summary>
 public sealed record PremioPublico(TipoPremio Tipo, string Nombre, string? NombreEn, string? Descripcion, string? DescripcionEn, int Cantidad)
 {
     public string NombreEnIdioma(bool ingles) => ingles && NombreEn is { Length: > 0 } ? NombreEn : Nombre;
 
     public string? DescripcionEnIdioma(bool ingles) => ingles && DescripcionEn is { Length: > 0 } ? DescripcionEn : Descripcion;
 
-    /// <summary>«2 × Champú» o «Champú».</summary>
     public string TextoEnIdioma(bool ingles) => Cantidad > 1 ? $"{Cantidad} × {NombreEnIdioma(ingles)}" : NombreEnIdioma(ingles);
 }
 
-/// <summary>Un anuncio de sorteo tal como lo enseña la web (sin datos de los participantes ni del ganador).</summary>
+/// <summary>Sin datos de los participantes ni del ganador: es lo que ve la web.</summary>
 public sealed record AnuncioPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn,
     string? ComoParticipar, string? ComoParticiparEn, IReadOnlyList<PremioPublico> Premios, DateTime FechaSorteo, bool Realizado, string Texto,
     string? TextoEn, DateOnly Hasta, Guid? FotoPortada = null)
@@ -73,25 +65,20 @@ public sealed record AnuncioPublico(int AnuncioId, int SorteoId, string Titulo, 
 
     public string? DescripcionEnIdioma(bool ingles) => ingles && DescripcionEn is { Length: > 0 } ? DescripcionEn : Descripcion;
 
-    /// <summary>Los pasos para participar; null si el salón no los ha escrito.</summary>
     public string? ComoParticiparEnIdioma(bool ingles) => ingles && ComoParticiparEn is { Length: > 0 } ? ComoParticiparEn : ComoParticipar;
 
-    /// <summary>La web ofrece «Cómo participar»: el salón lo ha explicado y aún no se ha sorteado.</summary>
     public bool ExplicaComoParticipar => !Realizado && ComoParticipar is { Length: > 0 };
 
-    /// <summary>«Corte, 2 × Champú y Cena para dos»; vacío si el sorteo aún no tiene premios.</summary>
     public string PremiosEnIdioma(bool ingles) => PremioSorteo.Unir(Premios.Select(p => p.TextoEnIdioma(ingles)), ingles);
 
-    /// <summary>El primer premio del lote («2 × Champú»), para los resúmenes; null si aún no tiene premios.</summary>
     public string? PremioPrincipalEnIdioma(bool ingles) => Premios.Count > 0 ? Premios[0].TextoEnIdioma(ingles) : null;
 
-    /// <summary>Cuántos premios hay además del principal.</summary>
     public int OtrosPremios => Math.Max(0, Premios.Count - 1);
 
     public string TextoEnIdioma(bool ingles) => ingles && TextoEn is { Length: > 0 } ? TextoEn : Texto;
 }
 
-/// <summary>Disponibilidad pública de un sorteo anunciado, sin nombres, contactos ni datos de la extracción.</summary>
+/// <summary>Disponibilidad que ve la web, sin nombres, contactos ni datos de la extracción.</summary>
 public sealed record TableroSorteoPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string Texto, string? TextoEn,
     string? Descripcion, string? DescripcionEn, string? ComoParticipar, string? ComoParticiparEn, DateTime FechaSorteo, bool Realizado, bool DosCifras, int? NumerosHasta, int UltimaOcupada,
     int Ocupadas, int PersonasConFicha, int PapeletasSinFicha, int Pagina, IReadOnlyList<int> NumerosOcupados, IReadOnlyList<Guid> Fotos)
@@ -108,11 +95,9 @@ public sealed record TableroSorteoPublico(int AnuncioId, int SorteoId, string Ti
     public string NumeroEnPantalla(int numero) => Sorteo.FormatearNumero(numero, DosCifras);
 }
 
-/// <summary>El premio elegido en el formulario: un servicio, un producto de la tienda o un producto de sorteo, por su número.</summary>
 public sealed record PremioElegido(TipoPremio Tipo, int Id);
 
-/// <summary>Cómo avisar al ganador: los canales que tiene su ficha y el texto que se propone.</summary>
-/// <param name="SinFicha">Ganó un número metido a mano, sin ficha de cliente: se le avisa por otro lado.</param>
+/// <summary>SinFicha: ganó un número metido a mano, sin ficha de cliente, y se le avisa por otro lado.</summary>
 public sealed record AvisoGanador(string Texto, string? Correo, string? WhatsApp, bool SinFicha = false);
 
 public sealed class SorteosService(
@@ -143,7 +128,6 @@ public sealed class SorteosService(
 
     public Task<Sorteo?> ObtenerParaTableroAsync(int id, CancellationToken ct = default) => sorteos.ObtenerParaTableroAsync(id, ct);
 
-    /// <summary>Lo que la web enseña hoy.</summary>
     public Task<IReadOnlyList<AnuncioPublico>> AnunciosVisiblesAsync(CancellationToken ct = default) => sorteos.AnunciosVisiblesAsync(Hoy, ct);
 
     public Task<TableroSorteoPublico?> TableroAnunciadoAsync(int anuncioId, int pagina, CancellationToken ct = default) =>
@@ -206,7 +190,6 @@ public sealed class SorteosService(
         });
     }
 
-    /// <summary>Crea el sorteo con sus datos; los premios y los participantes se añaden después.</summary>
     public Task<Resultado<int>> CrearAsync(DatosSorteo datos, CancellationToken ct = default) =>
         Resultado.ProtegerAsync<int>(async () =>
         {
@@ -219,17 +202,14 @@ public sealed class SorteosService(
     public Task<Resultado> EditarAsync(int id, DatosSorteo datos, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.Editar(datos, Ahora), ct);
 
-    /// <summary>Añade un premio al lote (si ya estaba, suma la cantidad).</summary>
+    /// <summary>Si el premio ya estaba en el lote, suma la cantidad.</summary>
     public Task<Resultado> AgregarPremioAsync(int id, PremioElegido? premio, int cantidad, CancellationToken ct = default) =>
         CambiarAsync(id, async s => s.AgregarPremio(await PremioAsync(premio, ct), cantidad, Ahora), ct);
 
     public Task<Resultado> QuitarPremioAsync(int id, int premioId, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.QuitarPremio(premioId, Ahora), ct);
 
-    /// <summary>
-    /// Añade un cliente elegido con el buscador, con el número que se indique o con el siguiente libre. Devuelve false si ya
-    /// participaba.
-    /// </summary>
+    /// <summary>Sin <paramref name="numero"/>, toma el siguiente libre. Devuelve false si ya participaba.</summary>
     public async Task<Resultado<bool>> AgregarClienteAsync(int id, int? clienteId, int? numero, CancellationToken ct = default)
     {
         var cliente = clienteId is { } elegido ? (await sorteos.ClientesAsync([elegido], ct)).FirstOrDefault() : null;
@@ -246,10 +226,7 @@ public sealed class SorteosService(
         });
     }
 
-    /// <summary>
-    /// Mete números escritos a mano («1-50», «51 María»…), sin ficha de cliente. Devuelve cuántos han entrado y cuáles ya
-    /// estaban.
-    /// </summary>
+    /// <summary>Números escritos a mano («1-50», «51 María…»), sin ficha de cliente.</summary>
     public Task<Resultado<NumerosAgregados>> AgregarNumerosAsync(int id, string? texto, CancellationToken ct = default) =>
         AgregarNumerosAsync(id, s => LectorNumerosSorteo.Leer(texto, s.DosCifras), ct);
 
@@ -269,13 +246,12 @@ public sealed class SorteosService(
         });
     }
 
-    /// <summary>Cambia el número de un participante y, si es un número sin ficha, el nombre de quien lo tiene.</summary>
+    /// <summary>El nombre solo se cambia en los números sin ficha.</summary>
     public Task<Resultado> CambiarNumeroAsync(int id, int numero, int? nuevo, string? nombre, CancellationToken ct = default) =>
         nuevo is null
             ? Task.FromResult<Resultado>(new Error("Escribe el número nuevo.", "Numero"))
             : CambiarAsync(id, s => s.CambiarNumero(numero, nuevo.Value, nombre, Ahora), ct);
 
-    /// <summary>Añade clientes elegidos uno a uno. Devuelve cuántos son nuevos en el sorteo.</summary>
     public async Task<Resultado<int>> AgregarParticipantesAsync(int id, IReadOnlyCollection<int> clienteIds, CancellationToken ct = default)
     {
         var clientes = clienteIds.Count == 0 ? [] : await sorteos.ClientesAsync(clienteIds.Distinct().ToList(), ct);
@@ -284,7 +260,6 @@ public sealed class SorteosService(
         return await AgregarAsync(id, clientes, ct);
     }
 
-    /// <summary>Añade a todos los clientes que vinieron entre esas fechas. Devuelve cuántos son nuevos en el sorteo.</summary>
     public async Task<Resultado<int>> AgregarClientesConVisitasAsync(int id, DateOnly desde, DateOnly hasta, CancellationToken ct = default)
     {
         if (hasta < desde)
@@ -298,21 +273,17 @@ public sealed class SorteosService(
     public Task<Resultado> QuitarParticipanteAsync(int id, int numero, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.QuitarParticipante(numero, Ahora), ct);
 
-    /// <summary>
-    /// Sortea al azar entre los participantes. Si otra pestaña sortea a la vez, el guardado falla por concurrencia y no se
-    /// guarda nada (quien llama lo avisa).
-    /// </summary>
+    /// <summary>Si otra pestaña sortea a la vez, el guardado falla por concurrencia y no se guarda nada.</summary>
     public Task<Resultado> SortearAsync(int id, int? administradorId, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.Sortear(azar.Siguiente, Ahora, administradorId), ct);
 
     public Task<Resultado> RepetirAsync(int id, string? motivo, int? administradorId, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.Repetir(azar.Siguiente, motivo, Ahora, administradorId), ct);
 
-    /// <summary>El salón elige al ganador por su número (por ejemplo, el que ha salido en un sorteo hecho en otro sitio).</summary>
     public Task<Resultado> ElegirGanadorAsync(int id, int numero, string? motivo, int? administradorId, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.ElegirGanador(numero, motivo, Ahora, administradorId), ct);
 
-    /// <summary>Anota que el ganador ya tiene su premio: desde entonces no se puede cambiar el ganador.</summary>
+    /// <summary>Desde entonces ya no se puede cambiar el ganador.</summary>
     public Task<Resultado> MarcarEntregadoAsync(int id, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.MarcarEntregado(Ahora), ct);
 
@@ -349,11 +320,10 @@ public sealed class SorteosService(
             ? Task.FromResult<Resultado>(new Error("Indica entre qué fechas se ve el anuncio en la web.", desde is null ? "DesdeAnuncio" : "HastaAnuncio"))
             : CambiarAsync(id, s => s.CambiarAnuncio(anuncioId, texto, textoEn, desde.Value, hasta.Value, Ahora), ct);
 
-    /// <summary>Deja de enseñar el anuncio en la web desde hoy (queda en el historial si ya se veía).</summary>
     public Task<Resultado> TerminarAnuncioAsync(int id, int anuncioId, CancellationToken ct = default) =>
         CambiarAsync(id, s => s.TerminarAnuncio(anuncioId, Ahora), ct);
 
-    /// <summary>Hasta qué número llega el talonario, para el tablero (null: hasta el más alto que haya).</summary>
+    /// <summary>Hasta qué número llega el talonario del tablero; null: hasta el más alto que haya.</summary>
     public async Task<Resultado> CambiarTalonarioAsync(int id, int? hasta, CancellationToken ct = default)
     {
         var sorteo = await sorteos.ObtenerParaTalonarioAsync(id, ct);
@@ -366,7 +336,6 @@ public sealed class SorteosService(
         });
     }
 
-    /// <summary>El texto que se propone para avisar al ganador y por dónde se le puede avisar. Null si aún no hay ganador.</summary>
     public async Task<AvisoGanador?> AvisoAsync(Sorteo sorteo, CancellationToken ct = default)
     {
         if (sorteo.Ganador is not { } ganador)
@@ -385,7 +354,6 @@ public sealed class SorteosService(
         return new AvisoGanador(texto, AgendaService.NormalizarCorreo(ficha?.Email), TelefonoWhatsApp(ficha?.Telefono), sinFicha);
     }
 
-    /// <summary>Envía el aviso al ganador por correo, con la imagen del salón, y lo anota.</summary>
     public async Task<Resultado> AvisarPorCorreoAsync(int id, string? texto, CancellationToken ct = default)
     {
         if (!correo.Configurado)
@@ -413,10 +381,7 @@ public sealed class SorteosService(
             : new Error("No se sabe si el correo llegó a salir. Se ha anotado como avisado: compruébalo antes de volver a enviarlo.");
     }
 
-    /// <summary>
-    /// Prepara el mensaje de WhatsApp para el ganador (el enlace abre WhatsApp con el texto; lo envía quien lo abre) y anota
-    /// que se le ha avisado por ahí.
-    /// </summary>
+    /// <summary>Devuelve el enlace que abre WhatsApp con el texto (lo envía quien lo abre) y anota el aviso.</summary>
     public async Task<Resultado<Uri>> AvisarPorWhatsAppAsync(int id, string? texto, CancellationToken ct = default)
     {
         var sorteo = await sorteos.ObtenerAsync(id, ct);
@@ -437,15 +402,13 @@ public sealed class SorteosService(
         return Resultado.Ok(enlace);
     }
 
-    /// <summary>Texto para el historial: «Al azar entre 12» o «Elegido por el salón».</summary>
     public static string Como(ExtraccionSorteo e) => e.Forma == FormaGanador.AlAzar
         ? $"Al azar entre {e.Participantes} {(e.Participantes == 1 ? "participante" : "participantes")}"
         : "Elegido por el salón";
 
-    /// <summary>«15 de noviembre de 2026 a las 18:00».</summary>
     public static string Cuando(DateTime fecha) => fecha.ToString("d 'de' MMMM 'de' yyyy 'a las' HH:mm", Es);
 
-    /// <summary>Los premios para el aviso al ganador: «Corte y 2 × Champú» o, si no hay (sorteos antiguos), «el premio».</summary>
+    /// <summary>Los sorteos antiguos no tienen premios en el lote: entonces, «el premio».</summary>
     private static string Premios(Sorteo sorteo) => sorteo.PremiosEnTexto() is { Length: > 0 } premios ? premios : "el premio";
 
     private async Task<Resultado<int>> AgregarAsync(int id, IReadOnlyList<Cliente> clientes, CancellationToken ct)
@@ -461,7 +424,6 @@ public sealed class SorteosService(
         });
     }
 
-    /// <summary>Carga el sorteo, aplica el cambio y lo guarda; las reglas incumplidas vuelven como error.</summary>
     private async Task<Resultado> CambiarAsync(int id, Func<Sorteo, Task> cambio, CancellationToken ct)
     {
         var sorteo = await sorteos.ObtenerAsync(id, ct);

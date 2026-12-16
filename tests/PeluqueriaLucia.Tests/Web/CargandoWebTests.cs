@@ -4,7 +4,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>El indicador de carga se sirve antes que el resto de scripts, en la web pública y en el panel.</summary>
 public sealed class CargandoWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

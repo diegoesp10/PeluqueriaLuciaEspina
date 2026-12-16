@@ -4,10 +4,7 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace PeluqueriaLucia.Web.Publico;
 
-/// <summary>
-/// Todos los formularios de la web pública envían el idioma de la página en el campo <c>language</c> (es/en), para que el
-/// servidor responda los mensajes en ese idioma. El panel de administración no lo lleva.
-/// </summary>
+/// <summary>Añade el idioma (<c>language</c>) a los formularios públicos para que el servidor responda en él; el panel no lo lleva.</summary>
 [HtmlTargetElement("form")]
 public sealed class IdiomaFormularioTagHelper : TagHelper
 {

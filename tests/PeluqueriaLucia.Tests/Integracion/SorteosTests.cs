@@ -20,7 +20,6 @@ using PeluqueriaLucia.Tests.Dominio;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>Sorteos, productos de sorteo y costes de compra contra SQL Server real, con un contexto por petición como en la web.</summary>
 public sealed class SorteosTests : IAsyncLifetime
 {
     private readonly string _carpeta = Path.GetFullPath(Path.Combine(".artifacts", "sorteos-prueba-" + Guid.NewGuid().ToString("N")));
@@ -532,7 +531,6 @@ public sealed class SorteosTests : IAsyncLifetime
         return (r.EnMarcha, r.Sorteados, r.Entregados);
     }
 
-    /// <summary>Un sorteo con un premio, listo para apuntar participantes.</summary>
     private async Task<int> ConPremioAsync(DatosSorteo datos, PremioElegido premio)
     {
         var id = (await Sorteos().CrearAsync(datos)).Valor;
@@ -541,7 +539,6 @@ public sealed class SorteosTests : IAsyncLifetime
         return id;
     }
 
-    /// <summary>Servicios de aplicación con un contexto nuevo, como en una petición web.</summary>
     private SorteosService Sorteos()
     {
         var db = _bd.Contexto();

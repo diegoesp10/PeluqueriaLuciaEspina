@@ -57,10 +57,7 @@ internal sealed class FotoGaleriaConfiguracion : IEntityTypeConfiguration<FotoGa
 
 internal sealed class GaleriaRepositorio(PeluqueriaDbContext db) : IGaleriaRepositorio
 {
-    /// <summary>
-    /// Lo que la web puede enseñar. Repite las reglas del dominio a propósito: aunque un dato quedara mal (un servicio borrado
-    /// del catálogo, una foto ocultada por SQL…), la consulta pública nunca enseña lo que no debe.
-    /// </summary>
+    /// <summary>Repite a propósito las reglas del dominio: aunque un dato quede mal (p. ej., tocado por SQL), la web no enseña lo que no debe.</summary>
     private static readonly Expression<Func<TrabajoGaleria, bool>> EnLaWeb = t =>
         t.Publicado && t.Consentimiento && (t.Titulo != null || t.ServicioId != null) &&
         t.Fotos.Any(f => !f.OcultaEnWeb && f.Momento != MomentoFoto.Antes);

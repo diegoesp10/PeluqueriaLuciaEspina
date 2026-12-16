@@ -13,7 +13,6 @@ public sealed record GaleriaIndiceModelo(Pagina<TrabajoGaleria> Pagina, ResumenG
     public bool Filtrando => Filtro.TextoLimpio is not null || Filtro.Estado != EstadoGaleria.Todos;
 }
 
-/// <summary>Datos de un trabajo en el formulario del panel (nuevo y editar).</summary>
 public sealed class TrabajoFormulario
 {
     [Required(ErrorMessage = "Elige el cliente de las fotos.")]
@@ -44,7 +43,6 @@ public sealed class TrabajoFormulario
     [StringLength(TrabajoGaleria.LongitudNotaConsentimiento, ErrorMessage = "La nota del consentimiento admite hasta {1} caracteres.")]
     public string? NotaConsentimiento { get; set; }
 
-    /// <summary>Solo al crear: publicarlo en cuanto se guarde, si cumple las condiciones.</summary>
     public bool Publicar { get; set; }
 
     public DatosTrabajo Datos() => new(ClienteId ?? 0, Fecha ?? default, ServicioId, Titulo, TituloEn, Descripcion, DescripcionEn, NotaInterna,
@@ -65,22 +63,17 @@ public sealed class TrabajoFormulario
     };
 }
 
-/// <summary>El cliente ya elegido en el formulario (al volver con errores o al llegar desde su ficha).</summary>
 public sealed record ClienteElegido(int Id, string Nombre, string? Detalle, string Iniciales, Sexo Sexo)
 {
     public static ClienteElegido Desde(Cliente c) => new(c.Id, c.NombreCompleto, c.Telefono ?? c.Email, c.Iniciales, c.Sexo);
 }
 
-/// <param name="Id">null al crear.</param>
-/// <param name="DesdeCliente">Se llegó desde la ficha del cliente: el enlace de vuelta lleva a ella.</param>
-/// <param name="FotosPerdidas">El formulario vuelve con errores: hay que elegir otra vez las fotos.</param>
 public sealed record TrabajoEdicionModelo(int? Id, TrabajoFormulario Formulario, IReadOnlyList<Servicio> Servicios, ClienteElegido? Cliente,
     bool DesdeCliente = false, bool FotosPerdidas = false)
 {
     public bool Nuevo => Id is null;
 }
 
-/// <summary>Textos, colores y rutas de la galería, iguales en todas las pantallas del panel.</summary>
 public static class FormatoGaleria
 {
     public const long TamanoEnvio = 95L * 1024 * 1024;
@@ -103,7 +96,6 @@ public static class FormatoGaleria
         _ => "tint-blue",
     };
 
-    /// <summary>Estado del trabajo en la web, en pocas palabras.</summary>
     public static (string Texto, string Tinte, string Icono) Estado(TrabajoGaleria t) =>
         t.EnLaWeb ? ("En la web", "tint-green", "web")
         : !t.Consentimiento ? ("Sin consentimiento", "tint-orange", "alerta")

@@ -1,9 +1,6 @@
 namespace PeluqueriaLucia.Infrastructure.Persistencia;
 
-/// <summary>
-/// Búsqueda por palabras con LIKE: cada palabra escrita tiene que aparecer en alguno de los campos («tinte eco» encuentra
-/// «Tinte ecológico»). Las mayúsculas dan igual; las tildes cuentan, como en la intercalación Modern_Spanish_CI_AS de la base.
-/// </summary>
+/// <summary>Cada palabra debe aparecer en algún campo; como en Modern_Spanish_CI_AS, las mayúsculas dan igual y las tildes cuentan.</summary>
 internal static class BusquedaTexto
 {
     /// <summary>Máximo de palabras que se tienen en cuenta: más no afinan y alargan la consulta.</summary>

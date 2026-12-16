@@ -13,7 +13,7 @@ using PeluqueriaLucia.Infrastructure.Persistencia;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>Casos de uso completos contra SQL Server real (la semántica de NULL y los agregados dependen del motor).</summary>
+/// <summary>Contra SQL Server real: la semántica de NULL y los agregados dependen del motor.</summary>
 public sealed class CasosDeUsoTests : IAsyncLifetime
 {
     private BaseDeDatosPrueba _bd = null!;
@@ -167,7 +167,6 @@ public sealed class CasosDeUsoTests : IAsyncLifetime
         Assert.False(vacio.Exito);
     }
 
-    /// <summary>Servicios de aplicación con un contexto nuevo, como en una petición web.</summary>
     private (ClientesService Clientes, CatalogoService Catalogo, VisitasService Visitas, PeluqueriaDbContext Db) Servicios()
     {
         var db = _bd.Contexto();

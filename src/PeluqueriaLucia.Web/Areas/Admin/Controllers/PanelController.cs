@@ -9,19 +9,13 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Portada del panel: las cifras de hoy (con los gastos), los cobros y gastos del mes, los avisos y «Confirmación de
-/// citas» (el correo al salón de cada cita que un cliente confirma en la web).
-/// </summary>
 public sealed class PanelController(VisitasService visitas, GastosService gastos, ProductosService productos, AvisosSalonService avisos, MonitorPeticiones monitor) : AdminController
 {
-    /// <summary>Ancla de la sección «Confirmación de citas», para volver a ella tras guardar.</summary>
     public const string AnclaConfirmaciones = "confirmacion-citas";
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await ModeloAsync(null, ct));
 
-    /// <summary>Guarda el check «Confirmación de citas» y el correo al que van los avisos.</summary>
     [HttpPost]
     public async Task<IActionResult> Confirmaciones(AvisosConfirmacionesFormulario f, CancellationToken ct)
     {

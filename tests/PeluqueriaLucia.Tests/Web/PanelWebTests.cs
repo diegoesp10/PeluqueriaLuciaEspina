@@ -5,7 +5,6 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>«Confirmación de citas» en el panel principal: el check y el correo al que llegan las citas confirmadas.</summary>
 public sealed class PanelWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     private const string Guardar = "/admin/Panel/Confirmaciones";

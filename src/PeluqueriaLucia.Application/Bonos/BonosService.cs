@@ -7,13 +7,11 @@ using PeluqueriaLucia.Domain.Comun;
 
 namespace PeluqueriaLucia.Application.Bonos;
 
-/// <summary>Un servicio del bono y cuántas veces lo incluye.</summary>
 public sealed record ComponenteBono(int ServicioId, int Cantidad);
 
-/// <param name="Servicios">Cuántos servicios tiene; null, los que se elijan en <paramref name="Componentes"/>.</param>
+/// <summary>Servicios: cuántos tiene el bono; null, los elegidos en Componentes.</summary>
 public sealed record DatosBono(string Nombre, Sexo Sexo, int? Servicios, IReadOnlyList<ComponenteBono> Componentes);
 
-/// <summary>Un bono dado y lo gastado de él: cuántos servicios le quedan en total y de cada servicio.</summary>
 public sealed record ResumenBono(BonoCliente Bono, IReadOnlyList<UsoBono> Usos)
 {
     public int Usados => Usos.Count;
@@ -22,7 +20,6 @@ public sealed record ResumenBono(BonoCliente Bono, IReadOnlyList<UsoBono> Usos)
 
     public bool Agotado => Quedan == 0;
 
-    /// <summary>Su visita de venta ya está cobrada.</summary>
     public bool Cobrado => Bono.Visita?.EstaCobrada == true;
 
     public int UsadosDe(int servicioId) => Usos.Count(u => u.ServicioId == servicioId);
@@ -30,10 +27,7 @@ public sealed record ResumenBono(BonoCliente Bono, IReadOnlyList<UsoBono> Usos)
     public int QuedanDe(int servicioId) => Math.Max(0, Bono.Incluidos(servicioId) - UsadosDe(servicioId));
 }
 
-/// <summary>
-/// Bonos: paquetes de servicios del catálogo (los bonos son servicios con <see cref="Servicio.EsBono"/>) que se dan a un
-/// cliente, se cobran una vez con una visita y se gastan pagando con ellos servicios de sus visitas.
-/// </summary>
+/// <summary>Bono = servicio con <see cref="Servicio.EsBono"/>: se cobra una vez con una visita y se gasta pagando servicios con él.</summary>
 public sealed class BonosService(
     IServicioRepositorio servicios,
     IBonoClienteRepositorio bonos,
@@ -56,7 +50,7 @@ public sealed class BonosService(
             return Resultado.Ok(bono.Id);
         });
 
-    /// <summary>Cambia un bono del catálogo. Los bonos ya dados conservan los servicios con los que se dieron.</summary>
+    /// <summary>Los bonos ya dados conservan los servicios con los que se dieron.</summary>
     public Task<Resultado<int>> ActualizarAsync(int id, DatosBono datos, CancellationToken ct = default) =>
         Resultado.ProtegerAsync<int>(async () =>
         {
@@ -68,7 +62,7 @@ public sealed class BonosService(
             return Resultado.Ok(bono.Id);
         });
 
-    /// <summary>Borra un bono del catálogo o, si ya se ha dado a alguien, lo archiva.</summary>
+    /// <summary>Si ya se ha dado a alguien, se archiva en vez de borrarse.</summary>
     public async Task<Resultado<Eliminacion>> EliminarAsync(int id, CancellationToken ct = default)
     {
         var bono = await servicios.ObtenerBonoAsync(id, ct);
@@ -93,7 +87,6 @@ public sealed class BonosService(
         return Resultado.Ok();
     }
 
-    /// <summary>Los bonos de un cliente: primero los que aún tienen servicios por gastar y, dentro, los más antiguos.</summary>
     public async Task<IReadOnlyList<ResumenBono>> DeClienteAsync(int clienteId, CancellationToken ct = default)
     {
         var suyos = await bonos.DeClienteAsync(clienteId, ct);
@@ -106,14 +99,10 @@ public sealed class BonosService(
             .ToList();
     }
 
-    /// <summary>Servicios que les quedan por gastar en sus bonos a esos clientes (solo los que tienen alguno).</summary>
     public Task<IReadOnlyDictionary<int, int>> QuedanPorClienteAsync(IReadOnlyCollection<int> clienteIds, CancellationToken ct = default) =>
         clienteIds.Count == 0 ? Task.FromResult<IReadOnlyDictionary<int, int>>(new Dictionary<int, int>()) : bonos.QuedanPorClienteAsync(clienteIds, ct);
 
-    /// <summary>
-    /// Da un bono del catálogo a un cliente, al <paramref name="precio"/> escrito o, si no, al sugerido (lo que costarían sus
-    /// servicios por separado). Se cobra con una visita nueva, que se devuelve para cobrarla.
-    /// </summary>
+    /// <summary>Sin <paramref name="precio"/>, al de sus servicios por separado. Devuelve la visita nueva con la que se cobra.</summary>
     public Task<Resultado<int>> DarAsync(int clienteId, int bonoId, decimal? precio, CancellationToken ct = default) =>
         Resultado.ProtegerAsync<int>(async () =>
         {

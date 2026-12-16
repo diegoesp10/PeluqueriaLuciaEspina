@@ -26,6 +26,12 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
 ### Seguridad
 -->
 
+## [1.0.1] - 2026-12-16
+
+### Cambiado
+
+- Todas las fotos (catálogo, opiniones, productos, sorteos y galería) eligen su carpeta con la misma regla. En Azure van solas a `/home/data/…`, así que la Web App ya no necesita `Imagenes__Carpeta`, `FotosResenas__Carpeta` ni `FotosProductos__Carpeta`: se pueden quitar **después** de publicar esta versión. Fuera de desarrollo, el arranque avisa en el log si alguna carpeta de fotos queda dentro del sitio publicado. Sin migración.
+
 ## [1.0.0] - 2026-12-15
 
 Primera versión numerada. Recoge todo lo que hace la aplicación hasta hoy; a partir de aquí, cada versión anota solo lo que cambia.
@@ -75,5 +81,6 @@ Primera versión numerada. Recoge todo lo que hace la aplicación hasta hoy; a p
 - Publicación en Azure App Service con Azure SQL, Key Vault y Cloudflare; despliegue al fusionar en `main`, con comprobación de la base y sus migraciones en `/salud`.
 - Releases de GitHub automáticas a partir de esta versión, con estas notas y el paquete publicado.
 
-[Sin publicar]: https://github.com/diegoesp10/PeluqueriaLuciaEspina/compare/v1.0.0...HEAD
+[Sin publicar]: https://github.com/diegoesp10/PeluqueriaLuciaEspina/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/diegoesp10/PeluqueriaLuciaEspina/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/diegoesp10/PeluqueriaLuciaEspina/releases/tag/v1.0.0

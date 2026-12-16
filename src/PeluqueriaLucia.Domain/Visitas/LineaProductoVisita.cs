@@ -3,17 +3,9 @@ using PeluqueriaLucia.Domain.Productos;
 
 namespace PeluqueriaLucia.Domain.Visitas;
 
-/// <summary>
-/// Producto que se pone en una visita: cuántas unidades, si se vende o se ha usado en el servicio y, si se vende y cambia,
-/// a qué precio cada una.
-/// </summary>
 public sealed record ProductoPedido(Producto Producto, int Cantidad, decimal? PrecioUnitario = null, UsoProducto Uso = UsoProducto.Venta);
 
-/// <summary>
-/// Un producto de una visita: vendido o usado en el servicio (tinte, oxidante…), que va incluido en él a 0,00 €. Como las
-/// líneas de servicios, guarda referencia, nombre y precio del momento: cambiar o archivar el producto no altera tickets,
-/// totales ni exportaciones anteriores.
-/// </summary>
+/// <summary>Guarda referencia, nombre y precio del momento: cambiar o archivar el producto no altera tickets, totales ni exportaciones anteriores.</summary>
 public sealed class LineaProductoVisita
 {
     public const int CantidadMaxima = 99;
@@ -32,20 +24,18 @@ public sealed class LineaProductoVisita
 
     public string Nombre { get; private set; } = string.Empty;
 
-    /// <summary>Precio de cada unidad, impuestos incluidos.</summary>
+    /// <summary>Impuestos incluidos.</summary>
     public decimal PrecioUnitario { get; private set; }
 
     public int Cantidad { get; private set; }
 
-    /// <summary>Precio por cantidad. Se guarda para que los resúmenes se calculen en la base de datos.</summary>
+    /// <summary>Se guarda para que los resúmenes se calculen en la base de datos.</summary>
     public decimal Importe { get; private set; }
 
     public UsoProducto Uso { get; private set; }
 
-    /// <summary>Usado en el servicio: va incluido en él y no se cobra (0,00 €).</summary>
     public bool Incluido => Uso != UsoProducto.Venta;
 
-    /// <summary>Sale del stock al cobrar: lo vendido y lo usado que se ha terminado.</summary>
     public bool DescuentaStock => Uso != UsoProducto.ServicioEnUso;
 
     internal static LineaProductoVisita Desde(Producto producto, int cantidad, decimal? precio, UsoProducto uso = UsoProducto.Venta)
@@ -67,7 +57,6 @@ public sealed class LineaProductoVisita
         };
     }
 
-    /// <summary>Cambia el precio de cada unidad vendida (hasta cobrar). Lo usado en el servicio no tiene precio.</summary>
     internal void CambiarPrecio(decimal precio)
     {
         if (Incluido)
@@ -76,7 +65,6 @@ public sealed class LineaProductoVisita
         Importe = PrecioUnitario * Cantidad;
     }
 
-    /// <summary>El precio de una unidad redondeado a céntimos, entre 0,01 y el máximo de los productos.</summary>
     internal static decimal PrecioValido(decimal precio, string nombre)
     {
         var unitario = decimal.Round(precio, 2, MidpointRounding.AwayFromZero);

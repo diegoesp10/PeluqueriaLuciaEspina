@@ -6,10 +6,6 @@ using PeluqueriaLucia.Web.Publico;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// «Contacto de la web»: los teléfonos que enseña la web y que firman los avisos de las citas, en su orden. Sin
-/// JavaScript, «Añadir otro teléfono» vuelve a pintar el formulario con una fila más sin guardar nada.
-/// </summary>
 public sealed class ContactoController(ContenidoService contenido, TelefonosPublicos publicos) : AdminController
 {
     private const int Maximo = ContenidoService.MaximoTelefonos;

@@ -10,7 +10,6 @@ public sealed class TratamientosController(ContenidoService contenido, Peluqueri
     [HttpGet] public async Task<IActionResult> Index(string? q, CancellationToken ct) =>
         View(new TratamientosIndice(await contenido.CategoriasAsync(ct), await contenido.BuscarTratamientosAsync(q, ct), q?.Trim()));
 
-    /// <summary>Flechas de la lista: sube (-1) o baja (+1) el servicio dentro de su categoría en la web.</summary>
     [HttpPost] public async Task<IActionResult> MoverTratamiento(int id, int desplazamiento, CancellationToken ct)
     {
         var r = await contenido.MoverTratamientoAsync(id, desplazamiento, ct);
@@ -18,7 +17,6 @@ public sealed class TratamientosController(ContenidoService contenido, Peluqueri
         return Redirect(Url.Action(nameof(Index)) + "#servicio-" + id);
     }
 
-    /// <summary>Flechas de la lista de categorías: sube (-1) o baja (+1) la categoría en la web.</summary>
     [HttpPost] public async Task<IActionResult> MoverCategoria(int id, int desplazamiento, CancellationToken ct)
     {
         var r = await contenido.MoverCategoriaAsync(id, desplazamiento, ct);

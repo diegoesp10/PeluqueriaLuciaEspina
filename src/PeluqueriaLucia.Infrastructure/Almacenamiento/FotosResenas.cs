@@ -4,7 +4,13 @@ using PeluqueriaLucia.Application.Comun;
 
 namespace PeluqueriaLucia.Infrastructure.Almacenamiento;
 
-public sealed class OpcionesFotosResenas { public string Carpeta { get; set; } = ""; }
+public sealed class OpcionesFotosResenas : IOpcionesCarpeta
+{
+    public const string Seccion = "FotosResenas";
+
+    public string Carpeta { get; set; } = string.Empty;
+}
+
 internal sealed class FotosResenas(IOptions<OpcionesFotosResenas> opciones) : IFotosResenas
 {
     public async Task<Resultado<string>> GuardarAsync(Stream contenido, CancellationToken ct)

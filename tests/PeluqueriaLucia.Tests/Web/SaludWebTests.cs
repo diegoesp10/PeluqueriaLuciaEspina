@@ -5,7 +5,7 @@ using PeluqueriaLucia.Tests.Integracion;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>«/salud», lo que comprueba el despliegue tras publicar: conexión con la base de datos y migraciones al día.</summary>
+/// <summary>El despliegue comprueba «/salud» tras publicar: si no responde bien, el despliegue falla.</summary>
 public sealed class SaludWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     [Fact]

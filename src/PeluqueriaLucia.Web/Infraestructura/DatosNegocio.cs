@@ -1,6 +1,5 @@
 namespace PeluqueriaLucia.Web.Infraestructura;
 
-/// <summary>Datos fiscales y de contacto que salen en la cabecera del ticket (sección «Negocio» de appsettings).</summary>
 public sealed class DatosNegocio
 {
     public const string Seccion = "Negocio";
@@ -17,7 +16,7 @@ public sealed class DatosNegocio
 
     public string Empleado { get; set; } = string.Empty;
 
-    /// <summary>Tipo de IVA aplicado, en porcentaje. 0 si el negocio está exento.</summary>
+    /// <summary>En porcentaje (21 = 21 %); 0 si el negocio está exento.</summary>
     public decimal TipoImpuesto { get; set; }
 
     public string PieTicket { get; set; } = "Gracias por su visita";

@@ -3,14 +3,12 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
-using PeluqueriaLucia.Infrastructure.Almacenamiento;
 using PeluqueriaLucia.Web.Infraestructura;
 using PeluqueriaLucia.Web.Publico;
 using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Configuracion;
 
-/// <summary>Servicios de la capa web: MVC, seguridad, cultura, opciones y preparación de la base de datos al arrancar.</summary>
 public static class PresentacionServiceCollectionExtensions
 {
 
@@ -62,35 +60,17 @@ public static class PresentacionServiceCollectionExtensions
         services.AddScoped<SorteosPublicos>();
         services.AddScoped<PeluqueriaLucia.Application.Agenda.IDatosSalon, DatosSalonWeb>();
         services.Configure<OpcionesBaseDeDatos>(configuration.GetSection(OpcionesBaseDeDatos.Seccion));
-        services.PostConfigure<OpcionesImagenes>(o => o.Carpeta = string.IsNullOrWhiteSpace(o.Carpeta)
-            ? Path.Combine(environment.WebRootPath, "imagenes")
-            : Path.GetFullPath(o.Carpeta, environment.ContentRootPath));
 
         services.AddHostedService<ArranqueBaseDeDatos>();
         services.AddHostedService<EnvioCorreosCitas>();
-        services.PostConfigure<OpcionesFotosResenas>(o => o.Carpeta = string.IsNullOrWhiteSpace(o.Carpeta)
-            ? Path.Combine(environment.ContentRootPath, "AlmacenResenas") : Path.GetFullPath(o.Carpeta, environment.ContentRootPath));
-        // Fotos de productos: cada entorno declara su carpeta en «FotosProductos:Carpeta» (desarrollo, appsettings.Development.json;
-        // Azure, el ajuste FotosProductos__Carpeta=/home/data/productos). Sin ella, AlmacenProductos en la raíz de la web.
-        services.PostConfigure<OpcionesFotosProductos>(o => o.Carpeta = string.IsNullOrWhiteSpace(o.Carpeta)
-            ? Path.Combine(environment.ContentRootPath, "AlmacenProductos") : Path.GetFullPath(o.Carpeta, environment.ContentRootPath));
-        services.PostConfigure<OpcionesFotosSorteos>(o => o.Carpeta = !string.IsNullOrWhiteSpace(o.Carpeta)
-            ? Path.GetFullPath(o.Carpeta, environment.ContentRootPath)
-            : Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME") is { Length: > 0 } && OperatingSystem.IsLinux()
-                ? "/home/data/sorteos" : Path.Combine(environment.ContentRootPath, "AlmacenSorteos"));
-        // Galería: como los sorteos, en Azure va sola a /home/data/galeria (disco persistente de la Web App, que sobrevive a
-        // las publicaciones); en el equipo, AlmacenGaleria. «FotosGaleria:Carpeta» la cambia en cualquier entorno.
-        services.PostConfigure<OpcionesFotosGaleria>(o => o.Carpeta = !string.IsNullOrWhiteSpace(o.Carpeta)
-            ? Path.GetFullPath(o.Carpeta, environment.ContentRootPath)
-            : Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME") is { Length: > 0 } && OperatingSystem.IsLinux()
-                ? "/home/data/galeria" : Path.Combine(environment.ContentRootPath, "AlmacenGaleria"));
+        // Fotos del catálogo, opiniones, productos, sorteos y galería: en Azure, /home/data/… sin ningún ajuste
+        services.AddCarpetasDeDatos(environment);
 
         // /salud: conexión con la base de datos y migraciones al día (lo comprueba el despliegue)
         services.AddSalud();
         return services;
     }
 
-    /// <summary>Acceso al panel con usuario y contraseña, límites de peticiones por IP y monitor de actividad.</summary>
     private static void AddSeguridad(this IServiceCollection services, IConfiguration configuration)
     {
         var seccion = configuration.GetSection(OpcionesSeguridad.Seccion);

@@ -6,10 +6,7 @@ using PeluqueriaLucia.Domain.Productos;
 
 namespace PeluqueriaLucia.Application.Productos;
 
-/// <summary>
-/// Inventario de la tienda: fichas con referencia y fotos, y el stock, que solo cambia con movimientos (alta, entradas,
-/// uso en el salón, recuentos y las ventas, que registra <see cref="Visitas.VisitasService"/> al cobrar).
-/// </summary>
+/// <summary>El stock solo cambia con movimientos; las ventas las registra <see cref="Visitas.VisitasService"/> al cobrar.</summary>
 public sealed class ProductosService(
     IProductoRepositorio productos,
     IFotosProductos fotos,
@@ -31,14 +28,12 @@ public sealed class ProductosService(
     public Task<Pagina<MovimientoStock>> MovimientosAsync(int id, int pagina, CancellationToken ct = default) =>
         productos.MovimientosAsync(id, Pagina<MovimientoStock>.Normalizar(pagina), TamanoHistorial, ct);
 
-    /// <summary>Productos que se pueden añadir a una visita.</summary>
     public Task<IReadOnlyList<Producto>> ParaVentaAsync(CancellationToken ct = default) => productos.ListarActivosAsync(ct);
 
     public Task<IReadOnlyList<Producto>> PorReponerAsync(int maximo, CancellationToken ct = default) => productos.PorReponerAsync(maximo, ct);
 
     public Task<IReadOnlyList<string>> MarcasAsync(CancellationToken ct = default) => productos.MarcasAsync(ct);
 
-    /// <summary>Categorías que se pueden elegir (las activas).</summary>
     public Task<IReadOnlyList<CategoriaProducto>> CategoriasActivasAsync(CancellationToken ct = default) => productos.CategoriasAsync(false, ct);
 
     public Task<IReadOnlyList<ResumenCategoria>> CategoriasAsync(CancellationToken ct = default) => productos.ResumenCategoriasAsync(ct);
@@ -69,7 +64,7 @@ public sealed class ProductosService(
         });
     }
 
-    /// <summary>Borrado lógico de la categoría: sus productos a la venta quedan archivados con su stock. Devuelve cuántos.</summary>
+    /// <summary>Borrado lógico: sus productos a la venta quedan archivados con su stock.</summary>
     public async Task<Resultado<CambioCategoria>> EliminarCategoriaAsync(int id, CancellationToken ct = default)
     {
         var categoria = await productos.CategoriaAsync(id, ct);
@@ -84,7 +79,7 @@ public sealed class ProductosService(
         });
     }
 
-    /// <summary>Recupera la categoría y vuelve a poner a la venta los productos archivados con ella. Devuelve cuántos.</summary>
+    /// <summary>También vuelve a poner a la venta los productos archivados con ella.</summary>
     public async Task<Resultado<CambioCategoria>> RecuperarCategoriaAsync(int id, CancellationToken ct = default)
     {
         var categoria = await productos.CategoriaAsync(id, ct);
@@ -229,13 +224,9 @@ public sealed class ProductosService(
         return Resultado.Ok(Eliminacion.Eliminado);
     }
 
-    /// <summary>Historial de costes de compra, lo más reciente primero.</summary>
     public Task<IReadOnlyList<CosteProducto>> CostesAsync(int id, CancellationToken ct = default) => productos.CostesAsync(id, ct);
 
-    /// <summary>
-    /// Anota lo que ha costado el producto desde una fecha («en enero me costó 100»). Si es lo más reciente, pasa a ser su
-    /// coste actual.
-    /// </summary>
+    /// <summary>Si es el coste más reciente, pasa a ser su coste actual.</summary>
     public async Task<Resultado> RegistrarCosteAsync(int id, decimal? coste, DateOnly? desde, string? nota, int? administradorId, CancellationToken ct = default)
     {
         if (coste is null)
@@ -252,10 +243,7 @@ public sealed class ProductosService(
         });
     }
 
-    /// <summary>
-    /// Entrada de mercancía, uso en el salón o recuento. Devuelve el stock con el que queda. En una entrada se puede indicar
-    /// lo que ha costado cada unidad: queda en el historial de costes.
-    /// </summary>
+    /// <summary>Devuelve el stock resultante. El coste unitario de una entrada queda en el historial de costes.</summary>
     public async Task<Resultado<int>> RegistrarMovimientoAsync(
         int id, MovimientoManual tipo, int cantidad, string? nota, int? administradorId, CancellationToken ct = default, decimal? coste = null)
     {
@@ -290,10 +278,6 @@ public sealed class ProductosService(
         return null;
     }
 
-    /// <summary>
-    /// La categoría elegida: una existente (puede seguir siendo la eliminada que ya tenía el producto) o, si se escribió un
-    /// nombre nuevo, la activa con ese nombre o una que se crea al guardar.
-    /// </summary>
     private async Task<Resultado<CategoriaProducto>> CategoriaAsync(CategoriaElegida elegida, Producto? actual, CancellationToken ct)
     {
         if (elegida.Nueva?.Trim() is { Length: > 0 } nombre)
@@ -328,10 +312,7 @@ public sealed class ProductosService(
         return null;
     }
 
-    /// <summary>
-    /// Procesa y guarda cada foto; sus identificadores quedan en <paramref name="subidas"/>. Si una no vale, borra las ya
-    /// guardadas y devuelve el error: o entran todas o ninguna.
-    /// </summary>
+    /// <summary>O entran todas o ninguna: si una no vale, borra las ya guardadas.</summary>
     private async Task<Error?> SubirAsync(IReadOnlyList<ArchivoImagen> nuevas, List<Guid> subidas, CancellationToken ct)
     {
         foreach (var archivo in nuevas)

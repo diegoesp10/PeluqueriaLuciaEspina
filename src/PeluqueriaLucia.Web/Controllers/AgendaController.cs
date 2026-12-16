@@ -8,15 +8,10 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Controllers;
 
-/// <summary>
-/// Cita desde la web: el cliente elige un día con hueco y una hora, escribe sus datos (la web le dice si ya tiene ficha) y
-/// confirma la cita en el momento en su página de confirmación. Las consultas y las horas que pasan del cierre las revisa
-/// antes el salón.
-/// </summary>
 [AllowAnonymous, EnableRateLimiting(LimitesDePeticiones.Publico), ResponseCache(NoStore=true, Location=ResponseCacheLocation.None)]
 public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas comunicaciones, ClientesAgendaService clientes, Textos textos) : Controller
 {
-    /// <summary>TempData: token de la cita que este navegador acaba de pedir; solo entonces su página enseña a dónde irá el aviso.</summary>
+    /// <summary>Solo el navegador que acaba de pedir la cita ve a dónde irá el aviso de confirmación.</summary>
     private const string CitaPorConfirmar = "cita-por-confirmar";
 
     [HttpGet("/citas")]
@@ -59,10 +54,7 @@ public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas
     [HttpGet("/citas/recibida")]
     public IActionResult Recibida() => TempData["cita-solicitada"] is true ? View() : RedirectToAction(nameof(Index));
 
-    /// <summary>
-    /// Si quien escribe estos datos ya tiene ficha en el salón. Solo responde sí o no, con el móvil y los apellidos (o el
-    /// correo) de la misma ficha: ningún dato de la ficha llega al navegador.
-    /// </summary>
+    /// <summary>Solo responde sí o no: ningún dato de la ficha llega al navegador.</summary>
     [HttpPost("/citas/cliente"), EnableRateLimiting(LimitesDePeticiones.ReconocerCliente), RequestSizeLimit(4096)]
     public async Task<IActionResult> Reconocer(string? telefono, string? correo, string? apellido, CancellationToken ct) =>
         Json(new { reconocido = await clientes.ReconocerAsync(telefono, correo, apellido, ct) });
@@ -87,10 +79,7 @@ public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas
         ModelState.AddModelError("", textos[resultado.Error!.Mensaje]); Response.StatusCode = 410;
         return View("Confirmar", new AceptacionPagina(token, null));
     }
-    /// <summary>
-    /// «Cambiar mis datos» de la cita recién pedida y aún sin confirmar: se cancela y su hora queda libre, y el cliente vuelve
-    /// al formulario con lo que había escrito (agenda-reserva.js lo recupera de la pestaña).
-    /// </summary>
+    /// <summary>Cancela la cita (su hora queda libre); agenda-reserva.js recupera de la pestaña lo que había escrito.</summary>
     [HttpPost("/citas/confirmar/{token}/cambiar"), RequestSizeLimit(4096)]
     public async Task<IActionResult> Cambiar(string token, CancellationToken ct)
     {
@@ -108,7 +97,6 @@ public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas
     private async Task<ReservaPagina> PaginaAsync(ReservaFormulario f, IReadOnlySet<DateOnly> dias, CancellationToken ct) =>
         new(f, await ServiciosEnIdiomaAsync(ct), await agenda.DisponibilidadAsync(Limitar(f.Dia), f.ServicioId, ct), agenda.Hoy, dias);
 
-    /// <summary>Servicios con el nombre en el idioma de la página (en inglés si está traducido; si no, el español).</summary>
     private async Task<IReadOnlyList<ServicioAgenda>> ServiciosEnIdiomaAsync(CancellationToken ct)
     {
         var ingles = Idioma.EsIngles(HttpContext);

@@ -105,10 +105,7 @@ public sealed class VisitasController(
         return View(await ModeloNuevaAsync(formulario, ct));
     }
 
-    /// <summary>
-    /// «Cobrar» en una cita confirmada de la agenda: abre su visita, con el servicio de la cita, para añadir lo que haga falta
-    /// y cobrarla. Si ya la tenía (o el cliente tiene una visita ese día registrada aparte), abre esa.
-    /// </summary>
+    /// <summary>Si la cita ya tiene visita, o su cliente tiene otra ese día registrada aparte, abre esa: nunca se cobra dos veces.</summary>
     [HttpPost]
     public async Task<IActionResult> DesdeCita(Guid reservaId, string? volver, CancellationToken ct)
     {
@@ -141,7 +138,6 @@ public sealed class VisitasController(
         return View(await ModeloDetalleAsync(visita, new VisitaFormulario { FormaPago = visita.FormaPago }, ct));
     }
 
-    /// <summary>Guarda los precios escritos sin cobrar (la visita sigue pendiente).</summary>
     [HttpPost]
     public Task<IActionResult> Guardar(int id, VisitaFormulario formulario, CancellationToken ct) =>
         EditarAsync(id, formulario, precios => visitas.GuardarPreciosAsync(id, precios, ct), "Precios guardados. La visita sigue pendiente de cobro.", null, ct);
@@ -159,12 +155,10 @@ public sealed class VisitasController(
     public Task<IActionResult> QuitarServicio(int id, int lineaId, VisitaFormulario formulario, CancellationToken ct) =>
         EditarAsync(id, formulario, precios => visitas.QuitarServicioAsync(id, lineaId, precios, ct), "Servicio quitado de la visita.", null, ct);
 
-    /// <summary>Paga un servicio de la visita con un bono del cliente.</summary>
     [HttpPost]
     public Task<IActionResult> PagarConBono(int id, int lineaId, int bonoId, VisitaFormulario formulario, CancellationToken ct) =>
         EditarAsync(id, formulario, precios => visitas.PagarConBonoAsync(id, lineaId, bonoId, precios, ct), "Pagado con el bono: no se cobra.", null, ct);
 
-    /// <summary>Un servicio pagado con bono vuelve a cobrarse aparte; el bono lo recupera.</summary>
     [HttpPost]
     public Task<IActionResult> QuitarBono(int id, int lineaId, VisitaFormulario formulario, CancellationToken ct) =>
         EditarAsync(id, formulario, precios => visitas.QuitarBonoAsync(id, lineaId, precios, ct), "Se cobra aparte: el bono lo recupera.", null, ct);
@@ -188,7 +182,6 @@ public sealed class VisitasController(
     public Task<IActionResult> QuitarProducto(int id, int lineaId, VisitaFormulario formulario, CancellationToken ct) =>
         EditarAsync(id, formulario, precios => visitas.QuitarProductoAsync(id, lineaId, precios, ct), "Producto quitado de la visita.", null, ct);
 
-    /// <summary>Cobra la visita con los precios que hay escritos en pantalla en ese momento.</summary>
     [HttpPost]
     public async Task<IActionResult> Cobrar(int id, VisitaFormulario formulario, CancellationToken ct)
     {
@@ -246,10 +239,7 @@ public sealed class VisitasController(
         return visita is null ? NotFound() : View(new TicketModelo(visita, negocio.Value, await resenas.CodigoTicketAsync(id, ct), impresora.Value));
     }
 
-    /// <summary>
-    /// El ticket en ESC/POS para la impresora térmica. El navegador lo descarga y lo manda por USB a la impresora con
-    /// WebUSB (ver ticket.js), así que se imprime igual con la web publicada en Azure.
-    /// </summary>
+    /// <summary>ESC/POS que el navegador manda a la térmica por WebUSB (ticket.js): así imprime igual con la web publicada en Azure.</summary>
     [HttpGet]
     public async Task<IActionResult> TicketTermico(int id, CancellationToken ct)
     {
@@ -265,10 +255,6 @@ public sealed class VisitasController(
         return File(TicketEscPos.Construir(modelo, impresora.Value, imagen), "application/octet-stream");
     }
 
-    /// <summary>
-    /// Un cambio en una visita pendiente desde su pantalla: guarda los precios escritos y hace el cambio, todo a la vez. Si algo
-    /// no vale, vuelve a la visita con lo escrito y el error; <paramref name="abierto"/> dice qué se estaba añadiendo.
-    /// </summary>
     private async Task<IActionResult> EditarAsync(int id, VisitaFormulario formulario, Func<PreciosVisita, Task<Resultado>> cambio, string exito,
         string? abierto, CancellationToken ct, params string[] campos)
     {
@@ -291,10 +277,7 @@ public sealed class VisitasController(
         return View(nameof(Detalle), await ModeloDetalleAsync(visita, formulario, ct, abierto));
     }
 
-    /// <summary>
-    /// Los precios escritos en pantalla, o null si alguno no vale (con su error). Antes quita de ModelState lo que no es de
-    /// esta acción ni un precio: por ejemplo, unidades a medio escribir para añadir un producto no impiden cobrar.
-    /// </summary>
+    /// <summary>Antes quita de ModelState lo que no es de esta acción ni un precio: unas unidades a medio escribir no impiden cobrar.</summary>
     private PreciosVisita? LeerPrecios(VisitaFormulario formulario, Visita visita, params string[] campos)
     {
         foreach (var clave in ModelState.Keys.Where(c => !c.StartsWith(PreciosServicios, StringComparison.Ordinal)

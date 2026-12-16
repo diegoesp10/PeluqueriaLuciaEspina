@@ -5,7 +5,6 @@ using PeluqueriaLucia.Infrastructure.Persistencia;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>Orden de la web con flechas y buscadores por palabras (LIKE) del panel.</summary>
 public sealed class OrdenYBusquedaTests
 {
     private static ContenidoService Contenido(PeluqueriaDbContext db) => new(new ContenidoRepositorio(db), new ServicioRepositorio(db), db);

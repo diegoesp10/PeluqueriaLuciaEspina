@@ -6,11 +6,6 @@ using PeluqueriaLucia.Domain.Sorteos;
 
 namespace PeluqueriaLucia.Tests.Dominio;
 
-/// <summary>
-/// Sorteos: datos en los dos idiomas, premios (servicios, productos de la tienda y productos de sorteo), participantes,
-/// extracción al azar o elegida por el salón, repeticiones con motivo, avisos y entrega del premio, y anuncios en la web.
-/// Y el historial de costes de compra de los productos.
-/// </summary>
 public sealed class SorteoTests
 {
     private static readonly DateTime Ahora = new(2026, 11, 2, 10, 0, 0);
@@ -26,7 +21,6 @@ public sealed class SorteoTests
     private static DatosPremio Cena(string nombre = "Cena para dos") =>
         new(TipoPremio.ProductoSorteo, 5, nombre, "Dinner for two", "En Casa Ramón, hasta marzo", "At Casa Ramón, until March");
 
-    /// <summary>Cliente con identificador, como si viniera de la base de datos.</summary>
     private static Cliente Cliente(int id, string nombre)
     {
         var cliente = Domain.Clientes.Cliente.Crear(nombre, "Pérez", null, null, Sexo.Mujer, Ahora);

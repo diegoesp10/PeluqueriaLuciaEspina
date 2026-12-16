@@ -6,7 +6,6 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>Bonos del catálogo (paquetes de servicios) y su entrega a los clientes.</summary>
 public sealed class BonosController(BonosService bonos, CatalogoService catalogo) : AdminController
 {
     [HttpGet]
@@ -88,7 +87,6 @@ public sealed class BonosController(BonosService bonos, CatalogoService catalogo
         return RedirectToAction("Index", "Catalogo");
     }
 
-    /// <summary>Da un bono a un cliente y abre la visita con la que se cobra.</summary>
     [HttpPost]
     public async Task<IActionResult> Dar(int clienteId, int? bonoId, decimal? precio, CancellationToken ct)
     {
@@ -105,7 +103,6 @@ public sealed class BonosController(BonosService bonos, CatalogoService catalogo
         return Redirect(Url.Action("Detalle", "Clientes", new { id = clienteId }) + "#bonos");
     }
 
-    /// <summary>Los servicios que se pueden meter en el bono: los activos y, si ya los tenía, los que se han archivado.</summary>
     private async Task<IReadOnlyList<Domain.Catalogo.Servicio>> ServiciosAsync(Domain.Catalogo.Servicio? bono, CancellationToken ct)
     {
         var activos = await catalogo.ListarAsync(null, incluirArchivados: false, ct);

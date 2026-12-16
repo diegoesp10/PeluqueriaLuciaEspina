@@ -7,7 +7,6 @@ using PeluqueriaLucia.Domain.Visitas;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>El panel sirve el ticket ESC/POS de una visita al navegador, que lo manda a la térmica por WebUSB.</summary>
 public sealed class TicketTermicoWebTests(SeguridadWebFixture fixture) : IClassFixture<SeguridadWebFixture>
 {
     private static readonly DateTime Fecha = new(2026, 10, 13, 11, 0, 0);

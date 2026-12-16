@@ -5,11 +5,7 @@ using PeluqueriaLucia.Application.Seguridad;
 
 namespace PeluqueriaLucia.Web.Seguridad;
 
-/// <summary>
-/// Inicio de sesión del panel con cookie cifrada. La cookie lleva el identificador de la sesión y su token; en cada
-/// petición se comprueba contra la base de datos, de modo que cerrar la sesión (o cambiar la contraseña) la anula al
-/// momento aunque alguien hubiera copiado la cookie.
-/// </summary>
+/// <summary>Sesión y token de la cookie se comprueban en la BD en cada petición: cerrar sesión o cambiar la contraseña la anula al momento.</summary>
 public static class Autenticacion
 {
     public const string Esquema = "Administracion";
@@ -65,12 +61,7 @@ public static class Autenticacion
         return services;
     }
 
-    /// <summary>
-    /// NameIdentifier identifica a la persona, no a la sesión: los tokens antifalsificación de los formularios se atan a
-    /// él, así que un formulario abierto sigue valiendo si la sesión caduca y se vuelve a entrar con la misma cuenta.
-    /// Sin ese claim, el token se calculaba con todos los claims (sesión y token incluidos) y cualquier reinicio de sesión
-    /// convertía el envío en un 400.
-    /// </summary>
+    /// <summary>NameIdentifier es la persona, no la sesión: un formulario abierto sigue valiendo tras volver a entrar (antes daba 400).</summary>
     public static ClaimsPrincipal CrearPrincipal(SesionIniciada sesion) => new(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, sesion.Usuario),
@@ -82,7 +73,6 @@ public static class Autenticacion
         ],
         Esquema));
 
-    /// <summary>Se ejecuta en cada petición con cookie: el token tiene que corresponder a una sesión abierta.</summary>
     private static async Task ValidarSesionAsync(CookieValidatePrincipalContext contexto)
     {
         var principal = contexto.Principal;

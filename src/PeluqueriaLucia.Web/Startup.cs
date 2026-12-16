@@ -4,7 +4,6 @@ using PeluqueriaLucia.Web.Configuracion;
 
 namespace PeluqueriaLucia.Web;
 
-/// <summary>Registro de dependencias por capas y canal de peticiones de la aplicación.</summary>
 public sealed class Startup(IConfiguration configuration, IWebHostEnvironment environment)
 {
     public void ConfigureServices(IServiceCollection services)

@@ -5,7 +5,6 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Tests.Web;
 
-/// <summary>Piezas para publicar en Azure App Service detrás de Cloudflare.</summary>
 public sealed class AzureTests
 {
     [Fact]

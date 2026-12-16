@@ -6,10 +6,6 @@ using PeluqueriaLucia.Domain.Visitas;
 
 namespace PeluqueriaLucia.Tests.Dominio;
 
-/// <summary>
-/// Bonos: un paquete de servicios del catálogo que se compone sumando cantidades (o dejando huecos por elegir), se da a un
-/// cliente al precio sugerido o a otro, y se gasta pagando con él los servicios de sus visitas.
-/// </summary>
 public sealed class BonosTests
 {
     private static readonly DateTime Ahora = new(2026, 12, 15, 10, 0, 0);

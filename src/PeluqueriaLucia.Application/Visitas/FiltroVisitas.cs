@@ -3,7 +3,7 @@ using PeluqueriaLucia.Domain.Visitas;
 
 namespace PeluqueriaLucia.Application.Visitas;
 
-/// <summary>Periodo (días incluidos) y, opcionalmente, cliente por el que filtrar las visitas.</summary>
+/// <summary>Desde y Hasta, días incluidos.</summary>
 public sealed record FiltroVisitas(DateOnly? Desde, DateOnly? Hasta, int? ClienteId = null)
 {
     private static readonly CultureInfo Espanol = CultureInfo.GetCultureInfo("es-ES");
@@ -22,13 +22,10 @@ public sealed record FiltroVisitas(DateOnly? Desde, DateOnly? Hasta, int? Client
 
     public static FiltroVisitas DeCliente(int clienteId) => new(null, null, clienteId);
 
-    /// <summary>Inicio del periodo como instante (incluido), o <c>null</c> si no hay límite.</summary>
     public DateTime? Inicio => Desde?.ToDateTime(TimeOnly.MinValue);
 
-    /// <summary>Final del periodo como instante (excluido): el día siguiente a <see cref="Hasta"/> a las 00:00.</summary>
     public DateTime? FinExcluido => Hasta is { } hasta && hasta < DateOnly.MaxValue ? hasta.AddDays(1).ToDateTime(TimeOnly.MinValue) : null;
 
-    /// <summary>Texto para títulos y nombres de fichero: «10/10/2026», «octubre de 2026», «del … al …» o «todas las fechas».</summary>
     public string Descripcion => (Desde, Hasta) switch
     {
         (null, null) => "todas las fechas",
@@ -41,8 +38,7 @@ public sealed record FiltroVisitas(DateOnly? Desde, DateOnly? Hasta, int? Client
     };
 }
 
-/// <summary>Cifras de caja de un periodo. Facturado y cobrado incluyen servicios y productos.</summary>
-/// <param name="Productos">Unidades de productos vendidas (en visitas cobradas o pendientes); lo usado en el servicio no cuenta.</param>
+/// <summary>Facturado y cobrado incluyen servicios y productos; Productos son unidades vendidas, sin lo usado en el servicio.</summary>
 public sealed record ResumenVisitas(
     int Visitas,
     int Servicios,
@@ -57,7 +53,7 @@ public sealed record ResumenVisitas(
     public decimal Pendiente => Facturado - Cobrado;
 }
 
-/// <summary>Una fila del listado de visitas: una visita (un cobro) o un gasto (un pago).</summary>
+/// <summary>Una visita (un cobro) o un gasto (un pago).</summary>
 public sealed record Apunte
 {
     private Apunte(Visita? visita, Domain.Gastos.Gasto? gasto)
@@ -79,14 +75,8 @@ public sealed record Apunte
 
 public sealed record NuevaVisita(int ClienteId, DateTime Fecha, Domain.Visitas.FormaPago FormaPago, IReadOnlyCollection<int> ServicioIds, IReadOnlyDictionary<int,decimal>? Precios = null, IReadOnlyList<ProductoNuevaVisita>? Productos = null);
 
-/// <summary>
-/// Unidades de un producto en una visita nueva: vendidas (sin precio, el de venta de la ficha) o usadas en el servicio
-/// (incluidas, a 0,00 €).
-/// </summary>
+/// <summary>Sin precio, el de venta de la ficha; las usadas en el servicio van incluidas, a 0,00 €.</summary>
 public sealed record ProductoNuevaVisita(int ProductoId, int Cantidad, decimal? PrecioUnitario = null, Domain.Visitas.UsoProducto Uso = Domain.Visitas.UsoProducto.Venta);
 
-/// <summary>
-/// Precios escritos en la pantalla de una visita pendiente, por número de línea: el de cada servicio y el de cada unidad de
-/// los productos vendidos. Se guardan con cualquier cambio de la visita y al cobrarla.
-/// </summary>
+/// <summary>Por número de línea: el precio de cada servicio y el de cada unidad de producto vendido.</summary>
 public sealed record PreciosVisita(IReadOnlyDictionary<int, decimal> Servicios, IReadOnlyDictionary<int, decimal> Productos);

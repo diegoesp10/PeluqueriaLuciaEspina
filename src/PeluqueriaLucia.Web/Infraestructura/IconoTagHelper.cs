@@ -3,10 +3,7 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace PeluqueriaLucia.Web.Infraestructura;
 
-/// <summary>
-/// Pinta un icono de línea en SVG en línea: <c>&lt;icono nombre="tijeras" /&gt;</c>. Los trazos siguen el estilo de
-/// Lucide (licencia ISC, ver NOTICE.md). Al ir dentro de la página no hace falta conexión a internet ni fuentes de iconos.
-/// </summary>
+/// <summary>Trazos al estilo de Lucide (licencia ISC, ver NOTICE.md).</summary>
 [HtmlTargetElement("icono", TagStructure = TagStructure.WithoutEndTag)]
 public sealed class IconoTagHelper : TagHelper
 {
@@ -78,7 +75,7 @@ public sealed class IconoTagHelper : TagHelper
 
     public string Nombre { get; set; } = string.Empty;
 
-    /// <summary>Lado del icono en píxeles.</summary>
+    /// <summary>Lado en píxeles.</summary>
     public int Tamano { get; set; } = 20;
 
     public override void Process(TagHelperContext context, TagHelperOutput output)

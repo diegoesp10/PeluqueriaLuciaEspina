@@ -7,10 +7,6 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Controllers;
 
-/// <summary>
-/// Reseñas de las clientas: pendientes de revisar, publicadas (con la fecha de publicación), ocultas (estuvieron en la web y
-/// se quitaron) y rechazadas. Tras cada botón se vuelve a la misma pestaña, con los contadores al día.
-/// </summary>
 public sealed class ResenasController(ResenasService resenas, IFotosResenas fotos) : AdminController
 {
     [HttpGet]

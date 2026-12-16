@@ -6,7 +6,7 @@ using PeluqueriaLucia.Web.Models;
 
 namespace PeluqueriaLucia.Web.Controllers;
 
-/// <summary>Página de error amable. Responde a cualquier método porque se ejecuta en lugar de la petición que falló.</summary>
+/// <summary>Sin verbo HTTP fijo: se ejecuta en lugar de la petición que falló, sea cual sea su método.</summary>
 [IgnoreAntiforgeryToken]
 [Microsoft.AspNetCore.RateLimiting.DisableRateLimiting]
 [AllowAnonymous]
@@ -24,10 +24,7 @@ public sealed class ErrorController(ILogger<ErrorController> logger) : Controlle
         return View("Error", new ErrorModelo(500, Activity.Current?.Id ?? HttpContext.TraceIdentifier));
     }
 
-    /// <summary>
-    /// Tras un error (404, 429…) o cuando un script redirige aquí al fallar una llamada. Sin reejecución, la respuesta
-    /// lleva el mismo código de estado que muestra, para que buscadores y herramientas no la tomen por una página normal.
-    /// </summary>
+    /// <summary>Sin reejecución, responde con el código que muestra para que los buscadores no la tomen por buena.</summary>
     [Route("error/{codigo:int}")]
     public IActionResult Codigo(int codigo)
     {

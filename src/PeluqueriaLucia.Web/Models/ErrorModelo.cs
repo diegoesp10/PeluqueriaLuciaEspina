@@ -1,6 +1,6 @@
 namespace PeluqueriaLucia.Web.Models;
 
-/// <summary>Página de error del sitio. Los textos están en español y la vista los traduce (son claves de Textos).</summary>
+/// <summary>Los textos van en español porque son claves de Textos: la vista los traduce.</summary>
 public sealed record ErrorModelo(int Codigo, string? IdPeticion)
 {
     public string Titulo => Codigo switch
@@ -27,6 +27,5 @@ public sealed record ErrorModelo(int Codigo, string? IdPeticion)
         _ => "No hemos podido completar esta operación. Vuelve a intentarlo en unos minutos.",
     };
 
-    /// <summary>Número grande de la página: el código si es un error HTTP conocido.</summary>
     public string Numero => Codigo is >= 400 and <= 599 ? Codigo.ToString(System.Globalization.CultureInfo.InvariantCulture) : "!";
 }

@@ -8,15 +8,12 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Controllers;
 
-/// <summary>
-/// Galería pública de resultados y su pasarela de antes y después. Solo recibe <see cref="TrabajoPublico"/>: ni nombres, ni
-/// identificadores de cliente o de trabajo, ni notas. (Con el nombre «Galeria» chocaría con las rutas del panel.)
-/// </summary>
+/// <summary>Solo recibe <see cref="TrabajoPublico"/>: ni nombres, ni identificadores, ni notas. «Galeria» chocaría con el panel.</summary>
 [AllowAnonymous]
 [EnableRateLimiting(LimitesDePeticiones.Publico)]
 public sealed class GaleriaWebController(GaleriaService galeria) : Controller
 {
-    /// <summary>Lo que el navegador puede guardar una foto pública. Corto a propósito: si el salón la retira, deja de servirse pronto.</summary>
+    /// <summary>Corto a propósito: si el salón retira una foto, deja de servirse pronto.</summary>
     private const int SegundosCache = 3600;
 
     [HttpGet("/galeria")]
@@ -27,10 +24,7 @@ public sealed class GaleriaWebController(GaleriaService galeria) : Controller
         return pagina > trabajos.TotalPaginas ? NotFound() : View(new GaleriaPublicaModelo(trabajos, soloPasarela));
     }
 
-    /// <summary>
-    /// Solo fotos visibles de trabajos publicados con consentimiento; cualquier otra no existe (404), aunque se conozca su
-    /// identificador. El fichero ya no lleva metadatos: se volvió a codificar al subirlo.
-    /// </summary>
+    /// <summary>Cualquier foto no publicada da 404 aunque se conozca su id; no lleva metadatos porque se recodificó al subirla.</summary>
     [HttpGet("/galeria/foto/{id:guid}")]
     [EnableRateLimiting(LimitesDePeticiones.FotosGaleria)]
     public async Task<IActionResult> Foto(Guid id, TamanoFoto tamano = TamanoFoto.Media, CancellationToken ct = default)

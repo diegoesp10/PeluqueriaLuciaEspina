@@ -7,7 +7,6 @@ using PeluqueriaLucia.Web.Seguridad;
 
 namespace PeluqueriaLucia.Web.Controllers;
 
-/// <summary>Política de privacidad y términos de uso. El texto legal completo está en una vista por idioma.</summary>
 [AllowAnonymous]
 [EnableRateLimiting(LimitesDePeticiones.Publico)]
 public sealed class LegalController(IOptionsSnapshot<ContenidoPublico> contenido) : Controller

@@ -67,10 +67,8 @@ public static class ClavePremio
 
 public sealed record SorteoEdicionModelo(int? Id, SorteoFormulario Formulario);
 
-/// <summary>Lo que se puede añadir como premio a un sorteo abierto.</summary>
 public sealed record OpcionesPremio(IReadOnlyList<ProductoSorteo> ProductosSorteo, IReadOnlyList<Servicio> Servicios, IReadOnlyList<Producto> Productos);
 
-/// <summary>Un anuncio del sorteo en la web, entre dos fechas.</summary>
 public sealed class AnuncioFormulario
 {
     [StringLength(AnuncioSorteo.LongitudTexto, ErrorMessage = "Máximo {1} caracteres.")]
@@ -83,45 +81,31 @@ public sealed class AnuncioFormulario
 
     public DateOnly? HastaAnuncio { get; set; }
 
-    /// <summary>El anuncio que se está cambiando; null al crear uno nuevo.</summary>
     public int? AnuncioId { get; set; }
 }
 
-/// <param name="Aviso">Texto propuesto y canales del ganador; null si aún no lo hay.</param>
-/// <param name="Opciones">Lo que se puede añadir como premio; null si el sorteo ya no está abierto.</param>
-/// <param name="TextoAviso">El mensaje que se estaba escribiendo cuando hubo un error.</param>
-/// <param name="Revelar">Recién sorteado: la pantalla enseña el ganador con la animación de la ruleta.</param>
-/// <param name="TextoNumeros">Los números que se estaban metiendo a mano cuando hubo un error.</param>
 public sealed record SorteoDetalleModelo(Sorteo Sorteo, DateOnly Hoy, AvisoGanador? Aviso, bool CorreoConfigurado, AnuncioFormulario Anuncio,
     OpcionesPremio? Opciones, string? TextoAviso = null, bool Revelar = false, string? TextoNumeros = null)
 {
     public EdicionNumeroSorteo? EdicionNumero { get; init; }
     public IReadOnlyList<Guid> Fotos { get; init; } = [];
 
-    /// <summary>Por su número.</summary>
     public IReadOnlyList<ParticipanteSorteo> Participantes => [.. Sorteo.Participantes.OrderBy(p => p.Numero)];
 
-    /// <summary>El participante del ganador actual (con su ficha, si la tiene); null si no hay ganador o ya no está.</summary>
     public ParticipanteSorteo? DelGanador => Sorteo.Ganador is { } ganador ? Sorteo.Participantes.FirstOrDefault(ganador.Es) : null;
 
-    /// <summary>El siguiente número libre, como pista al añadir un cliente.</summary>
     public string? SiguienteNumero => Sorteo.SiguienteNumeroDisponible() is { } numero ? Sorteo.NumeroEnPantalla(numero) : null;
 }
 
 public sealed record EdicionNumeroSorteo(ParticipanteSorteo Participante, int? Nuevo, string? Nombre, Error? Error = null);
 
-/// <summary>Cómo está cada número del tablero.</summary>
 public enum EstadoCelda { Libre, Ocupado, Ganador, GanoAntes }
 
-/// <summary>
-/// El tablero de un sorteo: del 1 al último número (el del talonario o el más alto que haya), libres y ocupados, con quién
-/// tiene cada uno y los números que han salido.
-/// </summary>
 public sealed record SorteoTableroModelo(Sorteo Sorteo, DateOnly Hoy)
 {
     public string? Mensaje { get; init; }
 
-    /// <summary>Lo más que se pinta: un talonario de papeletas rara vez pasa de unos cientos.</summary>
+    /// <summary>Tope de casillas: un talonario de papeletas rara vez pasa de unos cientos.</summary>
     public const int CeldasMaximas = 2000;
 
     private readonly Dictionary<int, ParticipanteSorteo> _porNumero = Sorteo.Participantes.GroupBy(p => p.Numero).ToDictionary(g => g.Key, g => g.First());
@@ -136,7 +120,6 @@ public sealed record SorteoTableroModelo(Sorteo Sorteo, DateOnly Hoy)
 
     public int PorcentajeOcupado => Total == 0 ? 0 : (int)Math.Round(Ocupados * 100m / Total);
 
-    /// <summary>Lo que ha salido, del primero al último (el último es el ganador).</summary>
     public IReadOnlyList<ExtraccionSorteo> Sorteados { get; } = Sorteo.Extracciones;
 
     public ParticipanteSorteo? Participante(int numero) => _porNumero.GetValueOrDefault(numero);
@@ -146,7 +129,6 @@ public sealed record SorteoTableroModelo(Sorteo Sorteo, DateOnly Hoy)
         : Sorteo.HaGanado(p) ? EstadoCelda.GanoAntes
         : EstadoCelda.Ocupado;
 
-    /// <summary>El nombre de quien salió: el de ahora si sigue en el sorteo, el que quedó guardado si no.</summary>
     public string NombreDe(ExtraccionSorteo e) =>
         Sorteo.Participantes.FirstOrDefault(e.Es)?.NombreVisible ?? (e.Ganador is { Length: > 0 } nombre ? nombre : "Sin nombre");
 
@@ -167,13 +149,8 @@ public sealed record SorteoTableroModelo(Sorteo Sorteo, DateOnly Hoy)
     };
 }
 
-/// <summary>Textos y tintes de los sorteos en el panel.</summary>
 public static class FormatoSorteos
 {
-    /// <summary>
-    /// El nombre en una casilla del tablero: el nombre de pila y la inicial del apellido («María L.»), sin cortar con
-    /// puntos suspensivos. Los nombres de pila muy largos se acortan a 10 letras.
-    /// </summary>
     public static string? NombreCorto(ParticipanteSorteo p)
     {
         if (p.NombreVisible is not { Length: > 0 } nombre)
@@ -205,7 +182,6 @@ public static class FormatoSorteos
         _ => "regalo",
     };
 
-    /// <summary>El color de cada clase de premio, el mismo que su apartado en el menú.</summary>
     public static string TintePremio(TipoPremio tipo) => tipo switch
     {
         TipoPremio.Servicio => "tint-orange",
@@ -220,10 +196,8 @@ public static class FormatoSorteos
         _ => "Producto de sorteo",
     };
 
-    /// <summary>«Corte, 2 × Champú y Cena para dos», o un aviso si aún no tiene premios.</summary>
     public static string Premios(Sorteo s) => s.Premios.Count == 0 ? "Sin premios todavía" : s.PremiosEnTexto();
 
-    /// <summary>«Hoy a las 18:00», «Mañana a las 18:00», «En 5 días» o, si ya pasó sin sortear, «Tocaba el 12/11».</summary>
     public static string Cuando(Sorteo s, DateOnly hoy)
     {
         var dia = DateOnly.FromDateTime(s.FechaSorteo);
@@ -238,7 +212,6 @@ public static class FormatoSorteos
         };
     }
 
-    /// <summary>Ha llegado el día (o ha pasado) y aún no se ha sorteado.</summary>
     public static bool TocaSortear(Sorteo s, DateOnly hoy) => s.Abierto && DateOnly.FromDateTime(s.FechaSorteo) <= hoy;
 
     public static string Aviso(ExtraccionSorteo e) => e.AvisoCanal switch
@@ -249,7 +222,6 @@ public static class FormatoSorteos
         _ => "Sin avisar todavía",
     };
 
-    /// <summary>«Se han añadido 50 números» y, si alguno ya estaba, cuáles se han saltado.</summary>
     public static string NumerosAgregados(NumerosAgregados agregados)
     {
         var texto = agregados.Agregados switch
@@ -269,19 +241,16 @@ public static class FormatoSorteos
     public static string Entrega(ExtraccionSorteo e) =>
         e.EntregadoEn is { } entregado ? $"Premio entregado el {entregado:dd/MM/yyyy}" : "Premio sin entregar";
 
-    /// <summary>El anuncio se ve en la web hoy, se verá más adelante o ya terminó.</summary>
     public static (string Texto, string Tinte) EstadoAnuncio(AnuncioSorteo a, DateOnly hoy) =>
         a.VisibleEl(hoy) ? ("En la web ahora", "tint-green")
         : a.Desde > hoy ? ($"Desde el {a.Desde:dd/MM}", "tint-blue")
         : ("Terminado", "tint-gray");
 
-    /// <summary>Lo que se ve de los anuncios en la tarjeta de un sorteo.</summary>
     public static string Web(Sorteo s, DateOnly hoy) =>
         s.Anuncios.FirstOrDefault(a => a.VisibleEl(hoy)) is { } visible ? $"En la web hasta el {visible.Hasta:dd/MM}"
         : s.Anuncios.Where(a => a.Desde > hoy).OrderBy(a => a.Desde).FirstOrDefault() is { } proximo ? $"En la web desde el {proximo.Desde:dd/MM}"
         : "Sin anuncio en la web";
 
-    /// <summary>«En 1 sorteo en marcha · sorteado 2 veces · 1 entregado» o «Aún no ha estado en ningún sorteo».</summary>
     public static string Uso(int enMarcha, int sorteados, int entregados)
     {
         var partes = new List<string>();
@@ -324,13 +293,10 @@ public sealed record ProductosSorteoModelo(IReadOnlyList<ResumenProductoSorteo> 
     public IReadOnlyList<ResumenProductoSorteo> Eliminados => [.. Productos.Where(p => !p.Producto.Activo)];
 }
 
-/// <param name="Destino">Al crearlo desde la pantalla de un sorteo abierto, el sorteo al que se añade como premio.</param>
 public sealed record ProductoSorteoEdicionModelo(int? Id, ProductoSorteoFormulario Formulario, Sorteo? Destino = null);
 
-/// <param name="Sorteos">Los sorteos en los que ha estado como premio, lo último primero.</param>
 public sealed record ProductoSorteoFichaModelo(ProductoSorteo Producto, IReadOnlyList<Sorteo> Sorteos)
 {
-    /// <summary>La línea de premio de este producto en ese sorteo (por la cantidad y el nombre con que se sorteó).</summary>
     public PremioSorteo? Premio(Sorteo s) => s.Premios.FirstOrDefault(p => p.ProductoSorteoId == Producto.Id);
 
     public int EnMarcha => Sorteos.Count(s => s.Abierto);

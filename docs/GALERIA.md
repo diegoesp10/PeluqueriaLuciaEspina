@@ -57,7 +57,7 @@ Si al editar deja de cumplir alguna (se quita el consentimiento, se oculta o bor
 - Se guardan en una carpeta privada, fuera de `wwwroot`, y solo se sirven por los controladores:
   - en la web, con `Cache-Control: public, max-age=3600` y ETag, `srcset` de los tres tamaños y un límite de peticiones por IP (`fotos-galeria`);
   - en el panel, por `/admin/galeria/foto/{id}`, que exige sesión y no se guarda en ninguna caché (`no-store`, como todo `/admin`).
-- **Carpeta.** En App Service Linux es `/home/data/galeria` sin configurar nada: el disco persistente de la Web App, que se conserva entre publicaciones, igual que las fotos de sorteos. En el equipo es `src/PeluqueriaLucia.Web/AlmacenGaleria` (en `.gitignore`). `FotosGaleria__Carpeta` la cambia en cualquier entorno.
+- **Carpeta.** En App Service Linux es `/home/data/galeria` sin configurar nada: el disco persistente de la Web App, que se conserva entre publicaciones, con la misma regla que el resto de fotos (ver [AZURE.md](AZURE.md#carpetas-de-las-fotos)). En el equipo es `src/PeluqueriaLucia.Web/AlmacenGaleria` (en `.gitignore`). `FotosGaleria__Carpeta` la cambia en cualquier entorno.
 - **No hace falta ningún recurso nuevo de Azure.** Eso sí: `/home` no entra en las copias de seguridad de Azure SQL. Si la galería crece mucho (el plan B1 tiene 10 GB para todo `/home`) o hace falta copia de las fotos, el siguiente paso sería una cuenta de Azure Blob Storage. Solo habría que cambiar la implementación de `IFotosGaleria`.
 
 ## Base de datos

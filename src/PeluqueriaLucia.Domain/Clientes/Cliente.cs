@@ -27,17 +27,13 @@ public sealed class Cliente
 
     public string? Apodo { get; private set; }
 
-    /// <summary>
-    /// Por dónde quiere recibir los avisos de sus citas. Si la tiene, los avisos van siempre por ese canal, se dé la cita en
-    /// el panel o la pida en la web; sin preferencia, el canal se elige en cada cita.
-    /// </summary>
+    /// <summary>Si la tiene, los avisos van siempre por ese canal, se dé la cita en el panel o en la web; sin ella, se elige en cada cita.</summary>
     public CanalConfirmacion? CanalPreferido { get; private set; }
 
     public bool PendienteCompletar { get; private set; }
     public ICollection<FaltaAsistencia> Faltas { get; private set; } = new List<FaltaAsistencia>();
     public int NumeroFaltas => Faltas.Count(x => x.AnuladaUtc is null);
 
-    /// <summary>Fija (o quita, con null) el canal preferido. Necesita el dato de contacto de ese canal en la ficha.</summary>
     public void CambiarPreferenciaAviso(CanalConfirmacion? canal)
     {
         if (canal is { } elegido && !Enum.IsDefined(elegido))
@@ -70,7 +66,6 @@ public sealed class Cliente
         return cliente;
     }
 
-    /// <summary>Cambia los datos de contacto. La fecha de alta no se toca nunca.</summary>
     public void Actualizar(string nombre, string apellido, string? email, string? telefono, Sexo sexo)
     {
         Nombre = Texto.Obligatorio(nombre, LongitudNombre, "El nombre", nameof(Nombre));

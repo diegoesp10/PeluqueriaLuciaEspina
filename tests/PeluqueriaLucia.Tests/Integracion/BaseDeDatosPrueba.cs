@@ -6,10 +6,7 @@ using PeluqueriaLucia.Infrastructure.Persistencia;
 
 namespace PeluqueriaLucia.Tests.Integracion;
 
-/// <summary>
-/// Base de datos SQL Server de usar y tirar para las pruebas de integración: se crea vacía con un nombre único y se
-/// borra al terminar. El servidor se elige con la variable PELUQUERIA_PRUEBAS_SQL (por defecto, el SQL Server local).
-/// </summary>
+/// <summary>Base de usar y tirar con nombre único; el servidor sale de PELUQUERIA_PRUEBAS_SQL (por defecto, el SQL Server local).</summary>
 public sealed class BaseDeDatosPrueba : IAsyncDisposable
 {
     private const string ServidorPorDefecto = "Server=localhost;Integrated Security=True;TrustServerCertificate=True;Encrypt=False";

@@ -6,29 +6,25 @@ using PeluqueriaLucia.Domain.Gastos;
 
 namespace PeluqueriaLucia.Application.Gastos;
 
-/// <summary>Gastos guardados. Con un filtro de cliente no hay ninguno: los gastos no son de un cliente.</summary>
+/// <summary>Con un filtro de cliente no devuelve ninguno: los gastos no son de un cliente.</summary>
 public interface IGastoRepositorio
 {
     Task<Gasto?> ObtenerAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Los del periodo, del primero al último, con su tipo.</summary>
     Task<IReadOnlyList<Gasto>> ListarAsync(FiltroVisitas filtro, CancellationToken ct = default);
 
     Task<ResumenGastos> ResumirAsync(FiltroVisitas filtro, CancellationToken ct = default);
 
-    /// <summary>Lo pagado en el periodo por tipo, de más a menos.</summary>
     Task<IReadOnlyList<TotalPorTipo>> TotalesPorTipoAsync(FiltroVisitas filtro, CancellationToken ct = default);
 
     void Agregar(Gasto gasto);
 
     void Eliminar(Gasto gasto);
 
-    /// <summary>Todos los tipos, activos y archivados, en su orden.</summary>
     Task<IReadOnlyList<TipoGasto>> TiposAsync(CancellationToken ct = default);
 
     Task<TipoGasto?> TipoAsync(int id, CancellationToken ct = default);
 
-    /// <summary>Cuántos gastos lleva cada tipo (los que no tienen ninguno no salen).</summary>
     Task<IReadOnlyDictionary<int, int>> GastosPorTipoAsync(CancellationToken ct = default);
 
     void AgregarTipo(TipoGasto tipo);
@@ -36,22 +32,15 @@ public interface IGastoRepositorio
     void EliminarTipo(TipoGasto tipo);
 }
 
-/// <summary>Lo pagado en un periodo: cuántos gastos, cuánto en total y cuánto de eso en efectivo (sale de la caja).</summary>
 public sealed record ResumenGastos(int Gastos, decimal Total, decimal Efectivo)
 {
     public static ResumenGastos Vacio { get; } = new(0, 0, 0);
 }
 
-/// <summary>Lo pagado de un tipo en un periodo.</summary>
 public sealed record TotalPorTipo(string Tipo, int Gastos, decimal Total);
 
-/// <summary>Un tipo de gasto con cuántos gastos lo llevan (los que tienen alguno no se pueden borrar).</summary>
 public sealed record TipoConUso(TipoGasto Tipo, int Gastos);
 
-/// <summary>
-/// Gastos del salón: lo que se paga (personal, cuota de autónomos, dietas, viajes…). Salen en el listado de visitas y en el
-/// Excel para el asesor, separados de los cobros. Sus tipos los edita el salón.
-/// </summary>
 public sealed class GastosService(IGastoRepositorio gastos, IUnidadDeTrabajo unidadDeTrabajo, TimeProvider reloj)
 {
     /// <summary>El orden de «Otros», que va siempre al final; los tipos nuevos se ponen antes.</summary>
@@ -103,10 +92,8 @@ public sealed class GastosService(IGastoRepositorio gastos, IUnidadDeTrabajo uni
 
     // ── Tipos de gasto ──────────────────────────────────────────────────────
 
-    /// <summary>Todos los tipos, activos y archivados, en su orden.</summary>
     public Task<IReadOnlyList<TipoGasto>> TiposAsync(CancellationToken ct = default) => gastos.TiposAsync(ct);
 
-    /// <summary>Los tipos con cuántos gastos lleva cada uno: primero los activos, después los archivados.</summary>
     public async Task<IReadOnlyList<TipoConUso>> TiposConUsoAsync(CancellationToken ct = default)
     {
         var tipos = await gastos.TiposAsync(ct);
@@ -131,7 +118,6 @@ public sealed class GastosService(IGastoRepositorio gastos, IUnidadDeTrabajo uni
         });
     }
 
-    /// <summary>Le cambia el nombre: los gastos que ya lo llevan salen con el nombre nuevo (también en el Excel).</summary>
     public async Task<Resultado> RenombrarTipoAsync(int id, string? nombre, CancellationToken ct = default)
     {
         var tipos = await gastos.TiposAsync(ct);
@@ -147,7 +133,6 @@ public sealed class GastosService(IGastoRepositorio gastos, IUnidadDeTrabajo uni
         });
     }
 
-    /// <summary>Lo archiva (deja de salir al anotar un gasto) o lo vuelve a activar.</summary>
     public async Task<Resultado> ArchivarTipoAsync(int id, bool archivar, CancellationToken ct = default)
     {
         var tipo = await gastos.TipoAsync(id, ct);
@@ -163,7 +148,7 @@ public sealed class GastosService(IGastoRepositorio gastos, IUnidadDeTrabajo uni
         return Resultado.Ok();
     }
 
-    /// <summary>Borra un tipo que no lleva ningún gasto; uno con gastos solo se puede archivar.</summary>
+    /// <summary>Solo si no lleva ningún gasto; uno con gastos solo se puede archivar.</summary>
     public async Task<Resultado> EliminarTipoAsync(int id, CancellationToken ct = default)
     {
         var tipo = await gastos.TipoAsync(id, ct);
@@ -179,7 +164,6 @@ public sealed class GastosService(IGastoRepositorio gastos, IUnidadDeTrabajo uni
         return Resultado.Ok();
     }
 
-    /// <summary>Otro tipo con el mismo nombre (sin distinguir mayúsculas ni espacios de más).</summary>
     private static TipoGasto? Igual(IReadOnlyList<TipoGasto> tipos, string? nombre, int? excepto) =>
         nombre?.Trim() is { Length: > 0 } buscado
             ? tipos.FirstOrDefault(t => t.Id != excepto && string.Equals(t.Nombre.Trim(), buscado, StringComparison.CurrentCultureIgnoreCase))
