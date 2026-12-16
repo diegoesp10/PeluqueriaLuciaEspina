@@ -47,15 +47,15 @@ La tienda del salón (champús, mascarillas, aceites…) se gestiona en **Produc
 
 - Se aceptan JPG, PNG y WebP de hasta 10 MB (seis por producto). Se comprueba el contenido real (no la extensión), se enderezan según la cámara, se reducen a 1600 px y se guardan como JPEG nuevo **sin metadatos** (ni GPS ni modelo del móvil), más una miniatura de 480 px para listados y visitas. El procesado es el mismo que el de las fotos de opiniones (`NormalizadorFotos`).
 - Se guardan en una **carpeta privada** como `{id}.jpg` y `{id}-mini.jpg`, y solo se sirven con sesión en el panel (`/admin/productos/foto/{id}`).
-- La carpeta la declara cada entorno en `FotosProductos:Carpeta`:
+- La carpeta sigue la misma regla que el resto de fotos (ver [AZURE.md](AZURE.md#carpetas-de-las-fotos)):
 
-  | Entorno | Dónde se define | Carpeta |
+  | Entorno | Carpeta | Ajuste |
   |---|---|---|
-  | Desarrollo (tu PC, Visual Studio) | `appsettings.Development.json` | `src/PeluqueriaLucia.Web/AlmacenProductos` (ignorada por Git) |
-  | Producción en Azure | Web App → Variables de entorno: `FotosProductos__Carpeta` | `/home/data/productos`, que sobrevive a las publicaciones (`/home/site/wwwroot` se reemplaza en cada una) |
-  | Producción en un IIS | `appsettings.Production.json` del servidor (ver `appsettings.Production.example.json`) | Una carpeta del servidor fuera del sitio publicado |
+  | Desarrollo (tu PC, Visual Studio) | `src/PeluqueriaLucia.Web/AlmacenProductos` (ignorada por Git) | Ninguno |
+  | Producción en Azure | `/home/data/productos`, que sobrevive a las publicaciones (`/home/site/wwwroot` se reemplaza en cada una) | Ninguno |
+  | Producción en un IIS | Una carpeta del servidor fuera del sitio publicado | `FotosProductos:Carpeta` en `appsettings.Production.json` (ver `appsettings.Production.example.json`) |
 
-  Si falta, se usa `AlmacenProductos` en la raíz de la web y, fuera de desarrollo, el arranque deja un aviso en el log, porque esa carpeta puede borrarse al publicar.
+  `FotosProductos:Carpeta` la cambia en cualquier entorno. Fuera de desarrollo, si queda dentro del sitio publicado, el arranque deja un aviso en el log, porque esa carpeta puede borrarse al publicar.
 
 ## Base de datos
 
@@ -92,7 +92,7 @@ Estado: `ControlDeProductos` y `DualidadDeServicios` (ver [AGENDA.md](AGENDA.md)
 ## Puesta en producción
 
 1. **Antes de publicar el código**, aplicar las migraciones `ControlDeProductos`, `DualidadDeServicios`, `PreferenciaDeAviso` y `CategoriasDeProductos`, en ese orden, contra Azure SQL como indica [AZURE.md](AZURE.md) («Migraciones y administrador»). La versión publicada ahora no usa ninguna de estas tablas ni columnas, así que sigue funcionando mientras tanto. Si el código llegara antes que las tablas, las pantallas de visitas, productos y agenda fallarían.
-2. En la Web App (Configuración → Variables de entorno), añadir `FotosProductos__Carpeta` = `/home/data/productos`, junto a `Imagenes__Carpeta` y `FotosResenas__Carpeta`. Solo es para Azure: en desarrollo la carpeta sale de `appsettings.Development.json`.
+2. En la Web App (Configuración → Variables de entorno), añadir `FotosProductos__Carpeta` = `/home/data/productos`, junto a `Imagenes__Carpeta` y `FotosResenas__Carpeta`. Desde la 1.0.1 ya no hace falta: la app usa esa carpeta sola (ver [AZURE.md](AZURE.md#carpetas-de-las-fotos)).
 3. Publicar, crear las categorías (o escribirlas al dar de alta cada producto) y dar de alta los productos con su stock inicial.
 
 Para publicar el cobro desde la agenda, los productos usados en el servicio, los sorteos y el historial de costes hay que aplicar antes `VisitasDeCitasYProductosDelServicio` y `SorteosYCostesDeProductos`, en ese orden (la versión publicada no usa sus tablas ni columnas, así que sigue funcionando mientras tanto). `/salud` avisa si falta alguna.

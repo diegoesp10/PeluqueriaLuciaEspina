@@ -4,11 +4,11 @@ using PeluqueriaLucia.Application.Abstracciones;
 
 namespace PeluqueriaLucia.Infrastructure.Almacenamiento;
 
-public sealed class OpcionesImagenes
+public sealed class OpcionesImagenes : IOpcionesCarpeta
 {
     public const string Seccion = "Imagenes";
 
-    /// <summary>Carpeta física donde se guardan las fotos. Se rellena al arrancar (por defecto, wwwroot/imagenes).</summary>
+    /// <summary>Carpeta física donde se guardan las fotos (en el equipo, wwwroot/imagenes).</summary>
     public string Carpeta { get; set; } = string.Empty;
 
     /// <summary>Ruta web con la que se sirven. Es la que queda guardada en la base de datos.</summary>

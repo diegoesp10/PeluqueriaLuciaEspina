@@ -5,11 +5,11 @@ using PeluqueriaLucia.Application.Comun;
 
 namespace PeluqueriaLucia.Infrastructure.Almacenamiento;
 
-public sealed class OpcionesFotosProductos
+public sealed class OpcionesFotosProductos : IOpcionesCarpeta
 {
     public const string Seccion = "FotosProductos";
 
-    /// <summary>Carpeta privada de las fotos. Se rellena al arrancar (ver PresentacionServiceCollectionExtensions).</summary>
+    /// <summary>Carpeta privada de las fotos.</summary>
     public string Carpeta { get; set; } = string.Empty;
 }
 

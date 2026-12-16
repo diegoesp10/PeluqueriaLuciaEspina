@@ -32,7 +32,7 @@ Ninguna pieza usa contraseñas: la Web App entra en SQL y en Key Vault con su **
 | Contraseña SMTP | Administrador de credenciales | Variable `PELUQUERIA_CORREO_SMTP` como referencia a un secreto de Key Vault |
 | HTTPS | IIS | Frontal de App Service (la app lee `X-Forwarded-Proto`) |
 | IP del visitante | La de la conexión | Cabecera `CF-Connecting-IP` de Cloudflare (`Seguridad__CabeceraIpCliente`) |
-| Fotos del catálogo y de reseñas | Carpeta del sitio | `/home/data`, que App Service conserva entre despliegues |
+| Fotos (catálogo, opiniones, productos, sorteos y galería) | Carpetas junto al sitio, o las de `appsettings.Production.json` | `/home/data/…`, que App Service conserva entre despliegues, **sin ningún ajuste** (ver «Carpetas de las fotos») |
 | Impresora térmica de tickets | El navegador la manda por USB (WebUSB) | Igual: el servidor solo construye el ticket ESC/POS; el navegador del salón (Chrome/Edge, HTTPS) lo envía a la impresora USB |
 | Hora local | La del equipo | `TZ=Europe/Madrid` |
 
@@ -47,16 +47,31 @@ Ninguna pieza usa contraseñas: la Web App entra en SQL y en Key Vault con su **
 | `ASPNETCORE_ENVIRONMENT` | `Production` | Ya puesto |
 | `TZ` | `Europe/Madrid` | Ya puesto |
 | `ProteccionDatos__ClaveKeyVault` | `https://kv-salon-ejemplo.vault.azure.net/keys/proteccion-datos` | Sin versión: Key Vault usa siempre la vigente |
-| `Imagenes__Carpeta` | `/home/data/imagenes` | Fotos del catálogo |
-| `FotosResenas__Carpeta` | `/home/data/resenas` | Fotos de las opiniones |
-| `FotosProductos__Carpeta` | `/home/data/productos` | Fotos de los productos de la tienda. Solo en Azure: en desarrollo la carpeta sale de `appsettings.Development.json` (ver docs/PRODUCTOS.md) |
-| `FotosSorteos__Carpeta` | `/home/data/sorteos` | Fotos de los premios. Es la ruta predeterminada en App Service Linux y se conserva entre despliegues. |
 | `AllowedHosts` | `luciapeluqueriaecologica.com;www.luciapeluqueriaecologica.com;app-salon-ejemplo.azurewebsites.net` | Dominios que acepta la app |
 | `Seguridad__CabeceraIpCliente` | `CF-Connecting-IP` | **Solo cuando Cloudflare esté delante y la Web App restringida a sus IPs** (paso 5) |
 | `PELUQUERIA_URL_PUBLICA` | `https://luciapeluqueriaecologica.com/` | Cuando el dominio funcione |
 | `PELUQUERIA_CORREO_SMTP` | `@Microsoft.KeyVault(SecretUri=https://kv-salon-ejemplo.vault.azure.net/secrets/correo-smtp/)` | Referencia al secreto con el JSON de SMTP (ver docs/AGENDA.md, «Correo con Gmail en producción y en desarrollo»; se actualiza desde tu PC con `scripts/actualizar-correo-azure.ps1`) |
 | `PELUQUERIA_CORREO_ACTIVO` | `true` | Activa el correo; sin él los avisos esperan en Comunicaciones |
 | `PELUQUERIA_CORREO_AUTOMATICO` | `true` | Opcional: la cola envía los correos sola en vez de esperar a revisarlos |
+| `Negocio__Nif` | El NIF del salón | **Obligatorio**: sale en los tickets. El despliegue comprueba que existe (sin mostrar su valor) y se cancela si falta |
+| `Negocio__CorreoAvisos` | El correo del salón | Opcional: destinatario por defecto de los avisos de citas confirmadas; el que se guarde en el panel tiene prioridad |
+
+### Carpetas de las fotos
+
+Las fotos **no necesitan ningún ajuste**. En App Service Linux cada tipo va solo a su carpeta de `/home/data`, el disco persistente de la Web App, que se conserva entre publicaciones (lo publicado va a `/home/site/wwwroot`, que se reemplaza entero). La carpeta se crea al guardar la primera foto.
+
+| Fotos | Carpeta en Azure | En el equipo (desarrollo) | Ajuste que la cambia |
+|---|---|---|---|
+| Catálogo | `/home/data/imagenes` | `wwwroot/imagenes` | `Imagenes__Carpeta` |
+| Opiniones | `/home/data/resenas` | `AlmacenResenas` | `FotosResenas__Carpeta` |
+| Productos | `/home/data/productos` | `AlmacenProductos` | `FotosProductos__Carpeta` |
+| Sorteos | `/home/data/sorteos` | `AlmacenSorteos` | `FotosSorteos__Carpeta` |
+| Galería | `/home/data/galeria` | `AlmacenGaleria` | `FotosGaleria__Carpeta` |
+
+- La regla es la misma para todas (`src/PeluqueriaLucia.Web/Configuracion/CarpetasDeDatos.cs`): primero el ajuste, si existe; si no, en App Service Linux, `/home/data/…`; si no, la carpeta local, junto a la web y fuera de Git.
+- En un IIS, las carpetas se ponen en `appsettings.Production.json` fuera del sitio (ver `appsettings.Production.example.json`). Fuera de desarrollo, si alguna queda dentro del sitio publicado, el arranque lo avisa en el log.
+- Hasta la versión 1.0.0, catálogo, opiniones y productos necesitaban `Imagenes__Carpeta`, `FotosResenas__Carpeta` y `FotosProductos__Carpeta`. Apuntan a las mismas carpetas, así que no molestan, pero **se pueden quitar solo después de publicar la 1.0.1**: con la 1.0.0 sin ellos, esas fotos irían a `/home/site/wwwroot` y se perderían en la siguiente publicación.
+- `/home` no entra en las copias de seguridad de Azure SQL, y el plan B1 tiene 10 GB para todo `/home`.
 
 **Cadenas de conexión:** `Peluqueria`, tipo `SQLAzure`:
 

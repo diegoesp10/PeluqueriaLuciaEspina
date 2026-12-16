@@ -40,7 +40,7 @@ public static class DependencyInjection
         services.AddSingleton<PeluqueriaLucia.Application.Agenda.IUrlPublica, UrlPublica>();
         services.AddSingleton<PeluqueriaLucia.Application.Agenda.IAjustesComunicaciones, AjustesComunicaciones>();
         services.AddSingleton<IFotosResenas, FotosResenas>();
-        services.AddOptions<OpcionesFotosResenas>().Bind(configuracion.GetSection("FotosResenas"));
+        services.AddOptions<OpcionesFotosResenas>().Bind(configuracion.GetSection(OpcionesFotosResenas.Seccion));
         services.AddSingleton<IFotosProductos, FotosProductos>();
         services.AddOptions<OpcionesFotosProductos>().Bind(configuracion.GetSection(OpcionesFotosProductos.Seccion));
         services.AddSingleton<IFotosSorteos, FotosSorteos>();
