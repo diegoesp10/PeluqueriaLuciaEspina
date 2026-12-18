@@ -110,6 +110,72 @@ public sealed class BonosWebTests(SeguridadWebFixture fixture) : IClassFixture<S
         Assert.False(await db.Servicios.Where(s => s.Id == bonoId).Select(s => s.Activo).SingleAsync());
     }
 
+    [Fact]
+    public async Task El_bono_activo_se_ve_al_generar_la_visita_y_se_descuenta_ahi_mismo()
+    {
+        using var fabrica = new FabricaWeb(fixture.Bd.Cadena);
+        using var admin = fabrica.Cliente();
+        await EntrarAsync(admin);
+        var (clienteId, corte, lavado) = await ClienteYServiciosAsync(Guid.NewGuid().ToString("N")[..6]);
+        Assert.DoesNotContain("Bono activo", await admin.GetStringAsync($"/admin/Visitas/Nueva?clienteId={clienteId}"));
+        Assert.DoesNotContain("<article", await admin.GetStringAsync($"/admin/Visitas/Bonos?clienteId={clienteId}"));
+        await DarBonoAsync(clienteId, (corte, 2), (lavado, 1));
+
+        // Igual al abrir la visita desde la ficha que al elegir el cliente en ella
+        foreach (var ruta in new[] { $"/admin/Visitas/Nueva?clienteId={clienteId}", $"/admin/Visitas/Bonos?clienteId={clienteId}" })
+        {
+            var pagina = WebUtility.HtmlDecode(await admin.GetStringAsync(ruta));
+            Assert.Contains("Bono activo desde el", pagina);
+            Assert.Contains("quedan 2", pagina);
+            Assert.Contains("queda 1", pagina);
+            Assert.Equal([Texto(corte), Texto(lavado)], Regex.Matches(pagina, "name=\"ConBono\" value=\"(\\d+)\"").Select(m => m.Groups[1].Value));
+        }
+
+        // Un error al guardar conserva lo que se iba a descontar
+        var sinFecha = await admin.PostAsync("/admin/Visitas/Nueva", Formulario(await TokenAsync(admin, "/admin/Visitas/Nueva"),
+            ("ClienteId", Texto(clienteId)), ("Fecha", ""), ("FormaPago", "Efectivo"), ("Servicios", Texto(corte)), ("ConBono", Texto(corte))));
+        Assert.Matches($"name=\"ConBono\" value=\"{corte}\" checked", await sinFecha.Content.ReadAsStringAsync());
+
+        var registrada = await admin.PostAsync("/admin/Visitas/Nueva", Formulario(await TokenAsync(admin, "/admin/Visitas/Nueva"),
+            ("ClienteId", Texto(clienteId)), ("Fecha", DateTime.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)), ("FormaPago", "Efectivo"),
+            ("Servicios", Texto(corte)), ("ConBono", Texto(corte)), ("Accion", "cobrar")));
+        Assert.Equal(HttpStatusCode.Redirect, registrada.StatusCode);
+        var detalle = registrada.Headers.Location!.OriginalString;
+        var pendiente = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle));
+        Assert.Contains("Pagado con Bono de prueba", pendiente);
+        Assert.Contains("Cobrar 0,00", pendiente);
+
+        // En la visita ya abierta (también la de una cita) se descuenta otro servicio sin añadirlo antes. El navegador envía
+        // también el desplegable «Añadir un servicio», con el mismo nombre y vacío
+        var descontar = Regex.Match(pendiente, $"formaction=\"(/admin/Visitas/DescontarBono/\\d+\\?servicioId={lavado})\"");
+        Assert.True(descontar.Success);
+        var descontado = await admin.PostAsync(descontar.Groups[1].Value, Formulario(await TokenAsync(admin, detalle), ("FormaPago", "Efectivo"), ("ServicioId", "")));
+        Assert.Equal(HttpStatusCode.Redirect, descontado.StatusCode);
+        var conLavado = WebUtility.HtmlDecode(await admin.GetStringAsync(detalle));
+        Assert.Equal(2, Regex.Count(conLavado, "Pagado con Bono de prueba"));
+        Assert.Contains("Con bono · queda 1", conLavado);
+        Assert.DoesNotContain($"servicioId={lavado}\"", conLavado);
+
+        // Gastado del todo, deja de salir
+        await admin.PostAsync($"{detalle.Replace("Detalle", "DescontarBono")}?servicioId={corte}", Formulario(await TokenAsync(admin, detalle), ("FormaPago", "Efectivo"), ("ServicioId", "")));
+        Assert.DoesNotContain("Bono activo", await admin.GetStringAsync(detalle));
+        Assert.DoesNotContain("Bono activo", await admin.GetStringAsync($"/admin/Visitas/Nueva?clienteId={clienteId}"));
+
+        using var anonimo = fabrica.Cliente();
+        Assert.Equal(HttpStatusCode.Redirect, (await anonimo.GetAsync($"/admin/Visitas/Bonos?clienteId={clienteId}")).StatusCode);
+    }
+
+    private async Task DarBonoAsync(int clienteId, params (int Servicio, int Cantidad)[] servicios)
+    {
+        await using var db = fixture.Bd.Contexto();
+        var componentes = servicios.Select(s => (db.Servicios.Single(x => x.Id == s.Servicio), s.Cantidad)).ToList();
+        var bono = Servicio.CrearBono("Bono de prueba", Sexo.Mujer, null, componentes, DateTime.Now);
+        db.Add(bono);
+        await db.SaveChangesAsync();
+        db.Add(Domain.Bonos.BonoCliente.Dar(db.Clientes.Single(c => c.Id == clienteId), bono, 30m, DateTime.Now));
+        await db.SaveChangesAsync();
+    }
+
     private static string Texto(int numero) => numero.ToString(CultureInfo.InvariantCulture);
 
     private async Task<(int Cliente, int Corte, int Lavado)> ClienteYServiciosAsync(string marca)

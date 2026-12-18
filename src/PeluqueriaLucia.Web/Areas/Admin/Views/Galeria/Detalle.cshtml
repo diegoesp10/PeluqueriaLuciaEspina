@@ -127,13 +127,12 @@
         }
         else
         {
-            <ol class="galeria-fotos-admin">
+            <ol class="galeria-fotos-admin" data-fotos="@titulo">
                 @for (var i = 0; i < fotos.Count; i++)
                 {
                     var foto = fotos[i];
                     <li class="galeria-foto-admin @(foto.OcultaEnWeb ? "is-oculta" : "")" id="foto-@foto.Id.ToString("N")">
-                        <a class="galeria-foto-admin-imagen" href="@FormatoGaleria.Foto(foto.Id, TamanoFoto.Grande)" target="_blank" rel="noopener"
-                           title="Ver la foto entera">
+                        <a class="galeria-foto-admin-imagen" href="@FormatoGaleria.Foto(foto.Id, TamanoFoto.Grande)" data-foto title="Ver la foto entera">
                             <img src="@FormatoGaleria.Foto(foto.Id, TamanoFoto.Media)" alt="Foto @(i + 1): @FormatoGaleria.Texto(foto.Momento).ToLowerInvariant()"
                                  width="@foto.Ancho" height="@foto.Alto" loading="lazy" decoding="async" />
                             <span class="pill @FormatoGaleria.Tinte(foto.Momento)">@FormatoGaleria.Texto(foto.Momento)</span>

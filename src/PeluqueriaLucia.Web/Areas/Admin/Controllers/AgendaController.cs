@@ -47,12 +47,22 @@ public sealed class AgendaController(IAgendaService agenda, ClientesAgendaServic
             await agenda.HorariosAsync(ct), todasDelDia,
             await bonos.QuedanPorClienteAsync(delDia.Select(c => c.ClienteId).OfType<int>().Distinct().ToList(), ct)));
     }
-    [HttpPost("/admin/agenda/eliminar")]
-    public async Task<IActionResult> Eliminar(Guid id, DateOnly? dia, FiltroCitas estado, CancellationToken ct)
+    [HttpPost("/admin/agenda/cancelar")]
+    public async Task<IActionResult> Cancelar(Guid id, string version, DateOnly? dia, string? volver, CancellationToken ct)
     {
-        Avisar(await agenda.EliminarCitaAsync(id, ct), "Cita eliminada de la agenda.");
-        return RedirectToAction(nameof(Index), new { dia = dia?.ToString("yyyy-MM-dd"), estado });
+        var resultado = await agenda.CancelarAsync(new(id, version ?? "", AdministradorId), ct);
+        Avisar(resultado, "Cita cancelada." + (resultado.Valor is { ConVisita: true } ? " Su visita sin cobrar también se ha quitado." : "")
+            + (resultado.Valor is { ConAviso: true } ? " El aviso para el cliente te espera en Comunicaciones." : ""));
+        return VolverA(volver, dia);
     }
+    [HttpPost("/admin/agenda/eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id, DateOnly? dia, string? volver, CancellationToken ct)
+    {
+        Avisar(await agenda.EliminarCitaAsync(id, ct), "Eliminada de la agenda.");
+        return VolverA(volver, dia);
+    }
+    private IActionResult VolverA(string? volver, DateOnly? dia) =>
+        Url.IsLocalUrl(volver) ? LocalRedirect(volver) : RedirectToAction(nameof(Index), new { dia = dia?.ToString("yyyy-MM-dd") });
     [HttpGet("/admin/agenda/avisos"), ResponseCache(NoStore=true, Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> Avisos(CancellationToken ct) => Json(await agenda.AvisosAsync(ct));
     [HttpPost("/admin/agenda/gestionar")]

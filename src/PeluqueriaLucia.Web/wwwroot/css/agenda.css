@@ -1,7 +1,7 @@
 .agenda-publica{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start;padding-top:0!important}.agenda-publica .card,.agenda-horarios>.card{padding:32px;border:1px solid var(--separator);border-radius:28px;background:var(--surface)}.agenda-publica input,.agenda-publica select,.agenda-horarios input,.agenda-horarios select,.agenda-gestion input,.agenda-gestion select{width:100%;min-width:0;padding:12px 14px;border:1px solid var(--separator);border-radius:12px;background:var(--surface);color:var(--label);font:inherit}.agenda-publica label,.agenda-horarios label{display:block}.agenda-servicio{display:grid;gap:12px;margin-bottom:28px}.agenda-mes{display:flex;justify-content:space-between;align-items:center;gap:8px}.agenda-mes h2{font:26px var(--font-display);text-transform:none}.agenda-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:20px 0}.agenda-semana{text-align:center;font-size:12px;color:var(--muted);padding:8px}.agenda-dia{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:var(--surface);color:var(--label);text-decoration:none;border:1px solid var(--separator)}.agenda-dia:hover{background:var(--fill)}.agenda-dia.seleccionado{background:var(--forest);color:#fff;border-color:var(--forest)}.agenda-dia.deshabilitado{opacity:.3}.agenda-formulario h2{font:28px var(--font-display);text-transform:none}.agenda-horas{border:0;padding:0;display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}.agenda-horas legend{margin-bottom:14px;font-weight:600}.agenda-horas label{position:relative}.agenda-horas input{position:absolute;width:1px;opacity:0}.agenda-horas span{display:block;border:1px solid var(--separator);border-radius:12px;padding:10px 15px;cursor:pointer}.agenda-horas input:checked+span{background:var(--forest);color:white;border-color:var(--forest)}.agenda-horas input:focus-visible+span{outline:3px solid #789b86;outline-offset:3px}.agenda-formulario .form-field{margin:20px 0;display:grid;gap:8px}.agenda-consentimiento{display:flex!important;gap:12px;align-items:flex-start;margin:20px 0;font-size:14px}.agenda-consentimiento input{width:20px!important;height:20px;flex:0 0 20px;accent-color:var(--forest)}.agenda-trampa{position:absolute;left:-10000px}.agenda-sin-huecos{padding:24px;background:var(--surface);border-radius:16px}.agenda-recibida{text-align:center;max-width:1000px;margin:auto;min-height:65vh}.agenda-avisos{padding:20px 24px;border-radius:18px;background:var(--fill);margin-bottom:24px}.agenda-avisos p{margin:8px 0 0}.agenda-filtro{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0}.agenda-lista{display:grid;gap:28px}.agenda-jornada h2{font:26px var(--font-display)}.agenda-gestion{display:grid;grid-template-columns:160px 1fr;gap:16px;margin:20px 0}.agenda-gestion label{display:grid;gap:8px}.agenda-botones{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.agenda-comunicaciones{margin-top:48px}.agenda-comunicaciones .card{padding:24px;margin:16px 0}.agenda-horarios{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:1200px;margin:32px auto}.agenda-horarios form{display:grid;gap:16px}.agenda-tramo{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:16px 0;border-bottom:1px solid var(--separator);padding-bottom:16px}.agenda-notificacion{position:fixed;right:24px;bottom:30px;max-width:340px;border-radius:18px;padding:20px;background:var(--forest);color:white;box-shadow:0 12px 40px #0003;z-index:80}.agenda-notificacion a{color:#fff;display:block;margin-top:8px}.agenda-notificacion button{float:right;background:transparent;border:0;color:white;cursor:pointer}
 @media(max-width:800px){.agenda-publica,.agenda-horarios{grid-template-columns:1fr;gap:24px}.agenda-publica .card{padding:20px}.agenda-gestion{grid-template-columns:1fr}.agenda-dias{gap:4px}.agenda-dia{border-radius:10px}.agenda-notificacion{bottom:90px;left:16px;right:16px;max-width:none}}
 
-.agenda-mes h2::first-letter,.agenda-formulario h2::first-letter,.agenda-jornada h2::first-letter{text-transform:uppercase}.cabecera-publica nav a{white-space:nowrap}@media(min-width:651px) and (max-width:1320px){.cabecera-publica{flex-wrap:wrap}.cabecera-publica nav{order:3;width:100%;justify-content:space-between;gap:12px}}@media(max-width:650px){.cabecera-publica nav{flex-wrap:wrap;justify-content:flex-start;column-gap:20px;row-gap:0}}
+.agenda-mes h2::first-letter,.agenda-formulario h2::first-letter,.agenda-jornada h2::first-letter{text-transform:uppercase}
 /* Ritmo común entre contenido, campos y acciones. */
 .agenda-servicio { gap: 14px; }
 .agenda-servicio .combo { min-width: 0; }
@@ -68,7 +68,7 @@
 .agenda-cita-titulo { min-width: 0; }
 .agenda-cita-titulo h3 { margin: 0; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
 .agenda-cita-titulo p { margin: 2px 0 0; font-size: 14px; color: var(--label-2); }
-.agenda-cita-principal { flex: none; }
+.agenda-cita-principal { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
 .agenda-cita-principal form { margin: 0; }
 .agenda-cita-contacto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; font-size: 14px; color: var(--label-2); overflow-wrap: anywhere; }
 .agenda-cita-contacto a { color: var(--accent); font-weight: 600; text-decoration: none; }
@@ -92,19 +92,25 @@
 .agenda-cita .agenda-gestion input { padding: 8px 12px; border-radius: 10px; font-size: 14px; }
 .agenda-cita .agenda-consentimiento { margin: 0; font-size: 13.5px; }
 .agenda-cita .agenda-botones { gap: 8px; }
+.agenda-cita-borrar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0 4px; padding-top: 12px; border-top: 1px dashed var(--separator); }
+.agenda-cita-borrar :is(p, form) { margin: 0; }
+.agenda-cita-borrar p { font-size: 14px; color: var(--label-2); }
 .agenda-cita-falta { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-.agenda-cita-falta .agenda-gestion { grid-template-columns: minmax(0, 1fr); }
 /* Columna estrecha (el día junto al calendario en escritorio, o el móvil): la hora pasa arriba, en una línea, y el resto ocupa todo el ancho */
 @container (max-width: 440px) {
   .agenda-cita { grid-template-columns: minmax(0, 1fr); padding: 12px 14px 12px 18px; }
   .agenda-cita-hora { display: flex; align-items: baseline; gap: 6px; padding: 0; }
   .agenda-cita-hora > strong { font-size: 16px; }
   .agenda-cita-hora > span::before { content: "– "; }
-  .agenda-cita-principal, .agenda-cita-principal .btn { width: 100%; }
+  .agenda-cita-principal { width: 100%; }
+  .agenda-cita-principal > * { flex: 1 1 auto; }
+  .agenda-cita-principal .btn { width: 100%; padding-inline: 10px; }
+  .agenda-cita-principal .btn-destructive svg { display: none; }
   .agenda-cita .agenda-botones > .btn { width: auto; flex: 1 1 auto; }
   .agenda-cita .agenda-gestion { grid-template-columns: 96px minmax(0, 1fr); }
   .agenda-cita-falta { grid-template-columns: minmax(0, 1fr); }
 }
+.agenda-cita .agenda-cita-falta .agenda-gestion { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { .agenda-cita-gestion > summary svg { transition: none; } }
 .page-head .agenda-botones { justify-content: flex-end; }
 /* «Cita con cliente | Bloquear tiempo»: separado de lo que sigue, sea la búsqueda del cliente o el formulario del bloqueo */
@@ -131,7 +137,7 @@
 .calendario-mes .agenda-botones > .btn { width: auto; }
 .calendario-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .calendario-semana { padding: 4px 0 10px; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--label-2); }
-.calendario-dia { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; aspect-ratio: 1.25; min-height: 78px; padding: 10px; border-radius: 16px; border: 1px solid var(--separator); background: var(--surface); color: inherit; text-decoration: none; transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
+.calendario-dia { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; aspect-ratio: 1.25; max-width: 100%; min-height: 78px; padding: 10px; border-radius: 16px; border: 1px solid var(--separator); background: var(--surface); color: inherit; text-decoration: none; transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
 .calendario-dia:hover { border-color: var(--olive); background: var(--fill); transform: translateY(-1px); }
 .calendario-dia:focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
 .calendario-dia.vacio { border: 0; background: transparent; pointer-events: none; }
@@ -153,7 +159,8 @@
 .calendario-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .calendario-leyenda i { width: 10px; height: 10px; min-width: 0; padding: 0; border-radius: 50%; display: inline-block; }
 .calendario-pie .nota { margin: 0; }
-.calendario-dia-panel > h2 { margin: 4px 0 4px; text-transform: capitalize; }
+.calendario-dia-panel > h2 { margin: 4px 0 4px; }
+.calendario-dia-panel > h2::first-letter { text-transform: uppercase; }
 .calendario-dia-panel > .subtitle { margin-bottom: 14px; }
 .segmentos { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0 0 18px; border-radius: var(--r-pill); background: var(--fill); width: fit-content; max-width: 100%; }
 .segmento { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px 8px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; color: var(--label-2); text-decoration: none; white-space: nowrap; }
@@ -162,7 +169,6 @@
 .segmento.activo .segmento-cuenta { background: var(--accent); color: var(--accent-ink); }
 .segmento.activo { background: var(--surface); color: var(--label); box-shadow: 0 1px 3px #0002; }
 .segmento:hover { color: var(--label); }
-.cita-eliminar { margin-top: 12px; }
 .comunicaciones-estado p { margin-top: 8px; }
 .comunicacion-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
 .comunicacion-fecha { margin-left: 10px; font-size: 13px; color: var(--label-2); }
@@ -186,6 +192,20 @@
   .calendario-cierre { display: none; }
   .calendario-pie { flex-direction: column; align-items: flex-start; }
 }
+/* Reserva de la web: el día elegido, de solo lectura, como una hoja de calendario. Se cambia en el calendario de al lado */
+.agenda-elegido { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--separator); border-radius: 18px; background: var(--fill); }
+.agenda-elegido-hoja { display: block; width: 54px; overflow: hidden; border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); text-align: center; }
+.agenda-elegido-hoja > span { display: block; padding: 3px 0; background: var(--forest); color: var(--cream); font-size: 10px; font-weight: 700; letter-spacing: .1em; line-height: 1.4; text-transform: uppercase; }
+.agenda-elegido-hoja > strong { display: block; padding: 4px 0 6px; font: 400 25px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.agenda-elegido > p { display: grid; gap: 1px; margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.agenda-elegido > p > strong { display: block; font: 400 20px/1.2 var(--font-display); }
+.agenda-elegido > p > strong::first-letter { text-transform: uppercase; }
+.agenda-elegido > p > span { color: var(--label-2); font-size: 13.5px; }
+.agenda-elegido > p > .agenda-elegido-titulo { font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+.agenda-elegido.is-nuevo .agenda-elegido-hoja { animation: agenda-hoja-nueva .38s var(--ease); }
+@keyframes agenda-hoja-nueva { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
+/* Sin días con hueco hacia ese lado, la flecha se queda en su sitio pero apagada: el título del mes no se mueve */
+.agenda-mes-tope { opacity: .3; pointer-events: none; box-shadow: none; }
 /* Horas ocupadas: se ven, pero no se pueden elegir */
 .agenda-horas input:disabled+span{opacity:.4;cursor:not-allowed}
 /* Reserva de la web (agenda-reserva.js): el calendario y las horas se ponen al día sin recargar; mientras llegan, se atenúan */
@@ -212,6 +232,13 @@
 .agenda-ficha::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--muted); }
 .agenda-ficha[data-estado="reconocida"]::before { background: var(--green); }
 .agenda-ficha[hidden] { display: none; }
+/* El bono que le queda por gastar a quien pide la cita */
+.agenda-bono { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin: -4px 0 20px; padding: 14px 16px; border-radius: 14px; background: var(--fill); box-shadow: inset 3px 0 0 var(--purple); font-size: 14px; line-height: 1.5; }
+.agenda-bono > svg { margin-top: 1px; color: var(--purple); }
+.agenda-bono strong { display: block; font-size: 15px; }
+.agenda-bono ul { margin: 2px 0 6px; padding: 0; list-style: none; font-weight: 600; overflow-wrap: anywhere; }
+.agenda-bono small { color: var(--label-2); }
+.agenda-bono[hidden] { display: none; }
 /* Confirmación de la cita: a dónde irá el aviso y la vuelta al formulario para corregir los datos */
 .agenda-confirmar-aviso { margin: 24px auto 0; max-width: 560px; padding: 14px 18px; border-radius: 14px; background: var(--fill); line-height: 1.5; }
 .agenda-confirmar-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
@@ -245,7 +272,7 @@
   .agenda-calendario { grid-template-columns:minmax(240px,300px) minmax(0,1fr); }
 }
 @media(min-width:1180px) and (min-height:680px) {
-  .agenda-escena { display:flex; flex-direction:column; justify-content:center; height:calc(100vh - var(--alto-cabecera,117px)); height:calc(100dvh - var(--alto-cabecera,117px)); }
+  .agenda-escena { display:flex; flex-direction:column; justify-content:center; height:calc(100vh - var(--alto-cabecera)); height:calc(100dvh - var(--alto-cabecera)); }
   .agenda-intro { flex:none; }
   .seccion-publica.agenda-publica { flex:0 1 auto; min-height:0; width:100%; grid-template-rows:minmax(0,1fr); padding-bottom:clamp(16px,3vh,40px); }
   .agenda-publica > .card { max-height:100%; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--separator) transparent; }
@@ -253,3 +280,4 @@
      (≈ 87 % del alto menos 460 px), repartido entre seis semanas para que también quepan los meses más largos */
   .agenda-dia { aspect-ratio:auto; height:clamp(30px,(87vh - 460px) / 6,52px); height:clamp(30px,(87dvh - 460px) / 6,52px); }
 }
+@media (prefers-reduced-motion: reduce) { .agenda-elegido.is-nuevo .agenda-elegido-hoja { animation: none; } }

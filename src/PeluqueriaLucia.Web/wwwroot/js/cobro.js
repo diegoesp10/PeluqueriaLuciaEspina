@@ -77,10 +77,11 @@
   // Billetes y monedas de euro, en céntimos, de mayor a menor
   const valores = [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
 
-  // Lo que se cobra en efectivo, en céntimos: el total o la parte en efectivo del mixto; null si se paga con tarjeta
+  // Lo que se cobra en efectivo, en céntimos: el total o la parte en efectivo del mixto; null si no habrá cambio que dar
+  // (con tarjeta, o a 0,00 € porque todo se paga con un bono)
   const aCobrar = () => {
     const forma = form.elements.FormaPago.value;
-    if (forma === 'Efectivo') return centimos(total());
+    if (forma === 'Efectivo') return centimos(total()) === 0 ? null : centimos(total());
     if (forma === 'Mixto') {
       const parte = leerImporte(efectivo.value);
       return Number.isNaN(parte) ? NaN : centimos(parte);

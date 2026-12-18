@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using PeluqueriaLucia.Application.Agenda;
+using PeluqueriaLucia.Application.Bonos;
 using PeluqueriaLucia.Web.Models;
 using PeluqueriaLucia.Web.Publico;
 using PeluqueriaLucia.Web.Seguridad;
@@ -9,7 +10,7 @@ using PeluqueriaLucia.Web.Seguridad;
 namespace PeluqueriaLucia.Web.Controllers;
 
 [AllowAnonymous, EnableRateLimiting(LimitesDePeticiones.Publico), ResponseCache(NoStore=true, Location=ResponseCacheLocation.None)]
-public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas comunicaciones, ClientesAgendaService clientes, Textos textos) : Controller
+public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas comunicaciones, ClientesAgendaService clientes, BonosService bonos, Textos textos) : Controller
 {
     /// <summary>Solo el navegador que acaba de pedir la cita ve a dónde irá el aviso de confirmación.</summary>
     private const string CitaPorConfirmar = "cita-por-confirmar";
@@ -59,6 +60,15 @@ public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas
     public async Task<IActionResult> Reconocer(string? telefono, string? correo, string? apellido, CancellationToken ct) =>
         Json(new { reconocido = await clientes.ReconocerAsync(telefono, correo, apellido, ct) });
 
+    /// <summary>La respuesta es la misma (vacía) sin ficha, con un solo dato o sin bono, y nunca lleva nada más de la ficha.</summary>
+    [HttpPost("/citas/bono"), EnableRateLimiting(LimitesDePeticiones.ConsultarBono), RequestSizeLimit(4096)]
+    public async Task<IActionResult> Bono(string? telefono, string? correo, CancellationToken ct)
+    {
+        var ingles = Idioma.EsIngles(HttpContext);
+        var servicios = await bonos.PorGastarDeContactoAsync(telefono, correo, ct);
+        return Json(new { quedan = servicios.Sum(s => s.Quedan), servicios = servicios.Select(s => new { nombre = s.NombreEnIdioma(ingles), quedan = s.Quedan }) });
+    }
+
     [HttpGet("/citas/confirmar/{token}"), ResponseCache(NoStore=true, Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> Confirmar(string token, CancellationToken ct)
     {
@@ -89,6 +99,18 @@ public sealed class AgendaController(IAgendaService agenda, IComunicacionesCitas
         ModelState.AddModelError("", textos[resultado.Error!.Mensaje]); Response.StatusCode = 410;
         return View("Confirmar", new AceptacionPagina(token, null));
     }
+    /// <summary>Propuesta del salón a una hora a la que el cliente no puede: se cancela y la hora queda libre.</summary>
+    [HttpPost("/citas/confirmar/{token}/declinar"), RequestSizeLimit(4096)]
+    public async Task<IActionResult> Declinar(string token, CancellationToken ct)
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        var resultado = await comunicaciones.DeclinarAsync(token, ct);
+        if (resultado.Exito) { TempData["cita-declinada"] = true; return RedirectToAction(nameof(Declinada)); }
+        ModelState.AddModelError("", textos[resultado.Error!.Mensaje]); Response.StatusCode = 410;
+        return View("Confirmar", new AceptacionPagina(token, null));
+    }
+    [HttpGet("/citas/declinada")]
+    public IActionResult Declinada() => TempData["cita-declinada"] is true ? View() : RedirectToAction(nameof(Index));
     [HttpGet("/citas/aceptada")]
     public IActionResult Aceptada() => TempData["cita-aceptada"] is true ? View() : RedirectToAction(nameof(Index));
 

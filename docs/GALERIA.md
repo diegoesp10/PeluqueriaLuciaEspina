@@ -24,11 +24,12 @@ Fotos de los trabajos del salón: **antes, después y resultado**. Cada trabajo 
 
 ## En la web
 
-- `/galeria`: rejilla de trabajos publicados, del más reciente al más antiguo, 12 por página. Cada tarjeta lleva el mes, el título, el servicio y la descripción.
-  - Si el trabajo tiene antes y después, sale el **comparador**: se arrastra la línea para pasar del antes al después. En el móvil el gesto es horizontal y no bloquea el desplazamiento de la página; también funciona con las flechas del teclado.
-  - Si no, sale la foto de portada. *Ver las N fotos* abre el **visor** a pantalla completa, con flechas, teclado y gesto de deslizar.
-- `/galeria?ver=pasarela`: la **pasarela**, solo los trabajos con antes y después.
-- Junto al filtro, el botón de información abre la hoja **«Sobre las fotos»**: «Publicamos cada foto siempre con el permiso de quien aparece en ella.» Se abre sin JavaScript (`commandfor`/`command`; `galeria.js` lo suple en navegadores que no lo admiten), se cierra con Escape, con la ✕ o tocando fuera, y en el móvil sube desde abajo.
+- `/galeria`: la **pasarela** de trabajos publicados, del más reciente al más antiguo, 12 por página. La escena se queda fija bajo la cabecera y el scroll recorre los trabajos: cada uno se para en el centro y después sale hacia quien mira mientras el siguiente llega desde el fondo; subir lo deshace igual. Abajo, una tira de miniaturas lleva a cualquiera (`pasarela.js`).
+  - Si el trabajo tiene antes y después, sale el **comparador**: la línea pasa del antes al después con el propio scroll, y también se arrastra con el ratón o el dedo o se mueve con las flechas del teclado (`comparador.js`).
+  - Si no, sale la foto de portada. Al pulsar una foto se abre el [visor común](DISENO.md), dentro de la web.
+  - Sin JavaScript, con «reducir movimiento» o en pantallas muy bajas, es una rejilla de tarjetas con lo mismo.
+- Pestañas **Todos** y **Antes y después** (`/galeria?ver=pasarela`): la segunda enseña solo los trabajos que tienen las dos fotos.
+- Bajo el título se lee «Publicamos cada foto siempre con el permiso de quien aparece en ella.»
 - Enlace *Galería* en el menú público, entre Servicios y Opiniones. `/galeria` está en el `sitemap.xml`.
 
 ## Privacidad

@@ -1,0 +1,21 @@
+@* Visor de fotos de la web y del panel: lo abre visor-fotos.js desde cualquier enlace [data-foto]. Sin JavaScript, el enlace
+   abre la foto *@
+<dialog class="visor-fotos" data-visor data-lenis-prevent aria-labelledby="visor-fotos-titulo">
+    <div class="visor-fotos-tarjeta">
+        <div class="visor-fotos-lienzo" data-visor-lienzo>
+            <img class="visor-fotos-ambiente" data-visor-ambiente alt="" />
+            <div class="visor-fotos-marco"><img class="visor-fotos-imagen" data-visor-imagen alt="" draggable="false" /></div>
+            <button type="button" class="visor-fotos-boton is-anterior" data-visor-anterior aria-label="@T["Foto anterior"]"><icono nombre="anterior" tamano="20" /></button>
+            <button type="button" class="visor-fotos-boton is-siguiente" data-visor-siguiente aria-label="@T["Foto siguiente"]"><icono nombre="siguiente" tamano="20" /></button>
+        </div>
+        <form method="dialog" asp-antiforgery="false"><button class="visor-fotos-boton is-cerrar" aria-label="@T["Cerrar"]"><icono nombre="cerrar" tamano="18" /></button></form>
+        <div class="visor-fotos-pie">
+            <div class="visor-fotos-texto">
+                <p class="visor-fotos-titulo" id="visor-fotos-titulo" data-visor-titulo></p>
+                <p class="visor-fotos-detalle" data-visor-texto></p>
+            </div>
+            <div class="visor-fotos-tira" data-visor-tira></div>
+            <p class="visor-fotos-cuenta" data-visor-cuenta aria-live="polite"></p>
+        </div>
+    </div>
+</dialog>

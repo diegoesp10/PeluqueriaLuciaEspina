@@ -1,0 +1,20 @@
+@model CancelarCitaModelo
+@{
+    var c = Model.Cita;
+    var (boton, pregunta, accion) = Model.Textos;
+}
+<form method="post" action="@Model.Ruta" data-confirmar="@Model.Aviso" data-confirmar-titulo="@pregunta" data-confirmar-accion="@accion" data-confirmar-volver="Volver">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@c.Id" />
+    <input type="hidden" name="version" value="@Convert.ToBase64String(c.Version)" />
+    <input type="hidden" name="dia" value="@c.Inicio.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="volver" value="@Model.Volver" />
+    @if (Model.SoloIcono)
+    {
+        <button class="btn btn-gray btn-sm btn-icon btn-destructive" title="@boton" aria-label="@boton: @c.Nombre @c.Apellido"><icono nombre="cerrar" tamano="15" /></button>
+    }
+    else
+    {
+        <button class="btn btn-gray btn-destructive @(Model.Compacto ? "btn-sm" : "")"><icono nombre="@(Model.Borrar ? "papelera" : "cerrar")" tamano="@(Model.Compacto ? 15 : 18)" /> @boton</button>
+    }
+</form>

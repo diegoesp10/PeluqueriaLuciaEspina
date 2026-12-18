@@ -6,6 +6,7 @@
     var cliente = v.Cliente;
     ViewData["Title"] = cliente?.NombreCompleto ?? "Visita";
     var fechaDia = v.Fecha.ToString("yyyy-MM-dd");
+    var alDia = Url.Action("Index", new { fecha = fechaDia });
     var estado = ViewData.ModelState;
     var negativos = v.EstaCobrada ? [] : Model.QuedaranEnNegativo().ToList();
     var vacia = v.Lineas.Count == 0 && v.Productos.Count == 0;
@@ -37,9 +38,13 @@
             }
             else
             {
-                <form method="post" asp-action="Eliminar" asp-route-id="@v.Id"
-                      data-confirmar="La visita de @(cliente?.NombreCompleto ?? "este cliente") se borrará@(Model.Cita is null ? "" : "; la cita seguirá en la agenda"). No se puede deshacer.">
-                    <button class="btn btn-gray btn-destructive"><icono nombre="papelera" tamano="18" /> Eliminar</button>
+                @if (Model.Cita is { Estado: PeluqueriaLucia.Domain.Agenda.EstadoCita.Confirmada } suCita)
+                {
+                    <partial name="_CancelarCita" model="new CancelarCitaModelo(suCita, v, alDia, Compacto: false)" />
+                }
+                <form method="post" asp-action="Eliminar" asp-route-id="@v.Id" data-confirmar-titulo="¿Eliminar la visita?" data-confirmar-accion="Eliminar" data-confirmar-volver="Volver"
+                      data-confirmar="La visita de @(cliente?.NombreCompleto ?? "este cliente") se borrará@(Model.Cita is null ? "" : "; la cita seguirá en la agenda, por cobrar. Si no se va a hacer, usa «Cancelar cita»"). No se puede deshacer.">
+                    <button class="btn btn-gray btn-destructive"><icono nombre="papelera" tamano="18" /> @(Model.Cita is null ? "Eliminar" : "Eliminar visita")</button>
                 </form>
             }
             @if (cliente is not null)
@@ -141,6 +146,7 @@
                     <span class="pill tint-orange">Pendiente de cobro</span>
                 </div>
                 <div asp-validation-summary="All"></div>
+                <div class="bonos-visita"><partial name="_BonosActivos" model="Model.BonosActivos" /></div>
                 <div class="list visita-lineas">
                     @if (vacia)
                     {

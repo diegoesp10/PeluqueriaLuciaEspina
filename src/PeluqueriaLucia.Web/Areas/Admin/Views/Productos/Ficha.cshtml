@@ -53,12 +53,14 @@
 
     <div class="detalle-grid producto-ficha">
         <section>
-            <div class="producto-galeria card" data-galeria>
+            <div class="producto-galeria card" data-galeria data-fotos="@p.Nombre">
                 <div class="producto-foto-grande">
                     <icono nombre="producto" tamano="56" />
                     @if (fotos.Count > 0)
                     {
-                        <img src="@FormatoProductos.Foto(fotos[0].Id, miniatura: false)" alt="@p.Nombre" width="1600" height="1600" data-galeria-grande data-ocultar-si-falla />
+                        <a href="@FormatoProductos.Foto(fotos[0].Id, miniatura: false)" aria-label="Ver la foto entera" data-foto data-galeria-grande>
+                            <img src="@FormatoProductos.Foto(fotos[0].Id, miniatura: false)" alt="@p.Nombre" width="1600" height="1600" data-ocultar-si-falla />
+                        </a>
                     }
                 </div>
                 @if (fotos.Count > 1)
@@ -66,7 +68,7 @@
                     <div class="producto-miniaturas" role="list" aria-label="Fotos del producto">
                         @for (var i = 0; i < fotos.Count; i++)
                         {
-                            <a class="producto-miniatura-boton" role="listitem" href="@FormatoProductos.Foto(fotos[i].Id, miniatura: false)" target="_blank" rel="noopener"
+                            <a class="producto-miniatura-boton" role="listitem" href="@FormatoProductos.Foto(fotos[i].Id, miniatura: false)" data-foto-serie data-foto-texto="Foto @(i + 1)"
                                aria-label="Foto @(i + 1) de @fotos.Count" aria-current="@(i == 0 ? "true" : null)" data-galeria-miniatura>
                                 <img src="@FormatoProductos.Foto(fotos[i].Id)" alt="" loading="lazy" width="72" height="72" />
                             </a>

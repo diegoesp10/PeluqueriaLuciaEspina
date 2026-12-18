@@ -60,7 +60,8 @@ Detalle en [docs/AGENDA.md](docs/AGENDA.md).
   - hasta cobrar, se editan los precios, servicios y productos de la visita.
 - **Ticket** de caja (factura simplificada) con el NIF fiscal de la configuración privada [del entorno](docs/AZURE.md#configuración-privada-antes-de-la-primera-publicación):
   - se imprime en el navegador, o directo a la **impresora térmica** por USB con WebUSB (ESC/POS, sin diálogo; configuración en `ImpresoraTickets`);
-  - la impresora necesita Chrome o Edge en HTTPS, y el driver WinUSB que instala Zadig.
+  - la impresora necesita Chrome o Edge en HTTPS, y el driver WinUSB que instala Zadig;
+  - la pestaña **Tickets** de «Visitas» los enseña por día, mes o año y los descarga en PDF, de uno en uno o todos los del periodo. Ver [docs/DISENO.md](docs/DISENO.md#tickets-en-pdf).
 - **Gastos**:
   - del salón, con tipos editables y forma de pago;
   - salen en el panel, en el listado de visitas y en el Excel. Ver [docs/GASTOS.md](docs/GASTOS.md).
@@ -70,7 +71,8 @@ Detalle en [docs/AGENDA.md](docs/AGENDA.md).
   - paquetes de servicios del catálogo, con huecos que se pueden elegir después;
   - se dan desde la ficha al precio sugerido (lo que costarían por separado) o a otro, y se cobran con su visita;
   - en cada visita se paga con ellos y llevan la cuenta de lo que queda de cada servicio;
-  - la ficha, la lista de clientes (filtro «Con bono»), la agenda y la visita lo muestran. Ver [docs/BONOS.md](docs/BONOS.md).
+  - la ficha, la lista de clientes (filtro «Con bono»), la agenda y la visita lo muestran; al generar la visita se descuentan ahí mismo;
+  - en la reserva web, el cliente ve lo que le queda al poner su móvil y su correo. Ver [docs/BONOS.md](docs/BONOS.md).
 - **Catálogo de servicios**:
   - fotos, duración, categoría pública, textos en los dos idiomas y publicación en la web;
   - cambiar un precio no altera las visitas ya hechas;

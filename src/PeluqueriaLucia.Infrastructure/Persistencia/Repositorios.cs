@@ -287,6 +287,8 @@ internal sealed class VisitaRepositorio(PeluqueriaDbContext db) : IVisitaReposit
             consulta = consulta.Where(v => v.Fecha < fin);
         if (filtro.ClienteId is { } clienteId)
             consulta = consulta.Where(v => v.ClienteId == clienteId);
+        if (filtro.SoloCobradas)
+            consulta = consulta.Where(v => v.Estado == EstadoVisita.Cobrada);
         return consulta;
     }
 }

@@ -25,13 +25,13 @@ public sealed class ReservaFormulario
 public sealed record ReservaPagina(ReservaFormulario Formulario, IReadOnlyList<ServicioAgenda> Servicios, DisponibilidadAgenda Disponibilidad, DateOnly Hoy,
     IReadOnlySet<DateOnly> DiasConHueco)
 {
-    public DateOnly DiaDelMes(DateOnly mes)
-    {
-        var inicio = new DateOnly(mes.Year, mes.Month, 1);
-        var desde = inicio < Hoy ? Hoy : inicio;
-        var conHueco = DiasConHueco.Where(d => d >= desde && d < inicio.AddMonths(1)).Order().FirstOrDefault();
-        return conHueco == default ? desde : conHueco;
-    }
+    private DateOnly InicioMes => new(Disponibilidad.Dia.Year, Disponibilidad.Dia.Month, 1);
+
+    /// <summary>Primer día con hueco del último mes anterior que tenga alguno; null si no se puede retroceder.</summary>
+    public DateOnly? MesAnterior => DiasConHueco.Where(d => d < InicioMes).GroupBy(d => (d.Year, d.Month)).MaxBy(m => m.Key)?.Min();
+
+    /// <summary>Primer día con hueco después de este mes; null si no hay ninguno.</summary>
+    public DateOnly? MesSiguiente => DiasConHueco.Where(d => d >= InicioMes.AddMonths(1)).Select(d => (DateOnly?)d).Min();
 }
 /// <summary>Abiertas: solicitudes, propuestas y confirmadas. Canceladas: también rechazadas, no presentadas y caducadas.</summary>
 public enum FiltroCitas { Abiertas, Canceladas, Completadas, Todas }

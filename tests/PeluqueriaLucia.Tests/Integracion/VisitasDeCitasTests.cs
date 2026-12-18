@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using PeluqueriaLucia.Application.Agenda;
+using PeluqueriaLucia.Application.Comun;
 using PeluqueriaLucia.Application.Visitas;
 using PeluqueriaLucia.Domain.Agenda;
+using PeluqueriaLucia.Domain.Bonos;
 using PeluqueriaLucia.Domain.Catalogo;
 using PeluqueriaLucia.Domain.Clientes;
 using PeluqueriaLucia.Domain.Comun;
@@ -143,26 +145,70 @@ public sealed class VisitasDeCitasTests : IAsyncLifetime
         Assert.Equal((int)EstadoCita.Completada, await _bd.EscalarAsync<int>($"SELECT Estado FROM ReservasCitas WHERE Id = '{cita}'"));
     }
 
-    [Fact]
-    public async Task Con_su_visita_abierta_la_cita_no_se_cancela_ni_se_marca_falta_hasta_eliminar_la_visita()
+    [Theory]
+    [InlineData("cancelar")]
+    [InlineData("falta")]
+    [InlineData("eliminar")]
+    public async Task Con_su_visita_abierta_la_cita_se_cancela_se_elimina_o_se_marca_falta_y_la_visita_se_quita_con_ella(string accion)
     {
         var (clienteId, corte) = await ClienteYServicioAsync();
         var admin = await AdministradorAsync();
         var cita = await CitaAsync(clienteId, corte, inicio: Inicio.AddDays(-1));
-        var visita = (await Visitas().AbrirDesdeCitaAsync(cita)).Valor;
+        await Visitas().AbrirDesdeCitaAsync(cita);
 
-        var cancelar = await Agenda().GestionarAsync(new GestionarCita(cita, await VersionAsync(cita), EstadoCita.Cancelada, 30, true, null, admin), default);
-        var falta = await ClientesAgenda().RegistrarFaltaAsync(cita, await VersionAsync(cita), null, admin, default);
+        var resultado = accion switch
+        {
+            "cancelar" => await Agenda().CancelarAsync(new CancelarCita(cita, await VersionAsync(cita), admin), default),
+            "falta" => await ClientesAgenda().RegistrarFaltaAsync(cita, await VersionAsync(cita), null, admin, default),
+            _ => await Agenda().EliminarCitaAsync(cita, default),
+        };
 
-        Assert.Contains("elimina antes la visita", cancelar.Error?.Mensaje);
-        Assert.Contains("elimina antes la visita", falta.Error?.Mensaje);
-        Assert.Equal((int)EstadoCita.Confirmada, await _bd.EscalarAsync<int>($"SELECT Estado FROM ReservasCitas WHERE Id = '{cita}'"));
+        Assert.True(resultado.Exito, resultado.Error?.Mensaje);
+        if (resultado is Resultado<CitaCancelada> cancelada)
+            Assert.Equal(new CitaCancelada(ConAviso: false, ConVisita: true), cancelada.Valor);
+        Assert.Equal(0, await _bd.EscalarAsync<int>("SELECT COUNT(*) FROM ServiciosClientes"));
+        Assert.Equal(accion switch { "cancelar" => [(int)EstadoCita.Cancelada], "falta" => [(int)EstadoCita.NoPresentada], _ => Array.Empty<int>() }, await EstadosAsync());
+    }
 
-        Assert.True((await Visitas().EliminarAsync(visita)).Exito);
-        var otraVez = await Agenda().GestionarAsync(new GestionarCita(cita, await VersionAsync(cita), EstadoCita.Cancelada, 30, true, null, admin), default);
+    [Fact]
+    public async Task Una_cita_cobrada_ni_se_cancela_ni_se_elimina()
+    {
+        var (clienteId, corte) = await ClienteYServicioAsync();
+        var admin = await AdministradorAsync();
+        var cita = await CitaAsync(clienteId, corte);
+        await Visitas().CobrarAsync((await Visitas().AbrirDesdeCitaAsync(cita)).Valor, FormaPago.Efectivo, null, null);
 
-        Assert.True(otraVez.Exito, otraVez.Error?.Mensaje);
-        Assert.Equal((int)EstadoCita.Cancelada, await _bd.EscalarAsync<int>($"SELECT Estado FROM ReservasCitas WHERE Id = '{cita}'"));
+        Assert.False((await Agenda().CancelarAsync(new CancelarCita(cita, await VersionAsync(cita), admin), default)).Exito);
+        Assert.False((await Agenda().EliminarCitaAsync(cita, default)).Exito);
+
+        Assert.Equal([(int)EstadoCita.Completada], await EstadosAsync());
+        Assert.Equal(1, await _bd.EscalarAsync<int>("SELECT COUNT(*) FROM ServiciosClientes"));
+    }
+
+    [Fact]
+    public async Task Cancelar_la_cita_se_lleva_el_bono_que_vendia_su_visita_salvo_si_ya_se_ha_gastado_en_otra()
+    {
+        var (clienteId, corte) = await ClienteYServicioAsync();
+        var admin = await AdministradorAsync();
+        var visita = await DarBonoAsync(clienteId, corte);
+        // La cita del mismo día se cobra en la visita en la que se vendía el bono
+        var cita = await CitaAsync(clienteId, corte);
+        Assert.Equal(visita, (await Visitas().AbrirDesdeCitaAsync(cita)).Valor);
+        var otra = await Visitas().RegistrarAsync(new NuevaVisita(clienteId, Inicio, FormaPago.Efectivo, [corte], ConBono: [corte]));
+        Assert.True(otra.Exito, otra.Error?.Mensaje);
+
+        var gastado = await Agenda().CancelarAsync(new CancelarCita(cita, await VersionAsync(cita), admin), default);
+
+        Assert.Contains("ya se ha gastado en otras", gastado.Error?.Mensaje);
+        Assert.Equal([(int)EstadoCita.Confirmada], await EstadosAsync());
+        Assert.Equal(2, await _bd.EscalarAsync<int>("SELECT COUNT(*) FROM ServiciosClientes"));
+
+        Assert.True((await Visitas().EliminarAsync(otra.Valor)).Exito);
+        var cancelar = await Agenda().CancelarAsync(new CancelarCita(cita, await VersionAsync(cita), admin), default);
+
+        Assert.True(cancelar.Exito, cancelar.Error?.Mensaje);
+        Assert.Equal([(int)EstadoCita.Cancelada], await EstadosAsync());
+        Assert.Equal(0, await _bd.EscalarAsync<int>("SELECT (SELECT COUNT(*) FROM BonosClientes) + (SELECT COUNT(*) FROM ServiciosClientes)"));
     }
 
     [Fact]
@@ -186,13 +232,27 @@ public sealed class VisitasDeCitasTests : IAsyncLifetime
         var db = _bd.Contexto();
         var reloj = TimeProvider.System;
         return new VisitasService(new VisitaRepositorio(db), new ClienteRepositorio(db), new ServicioRepositorio(db), new ProductoRepositorio(db),
-            new ExportadorExcelVisitas(reloj), db, reloj);
+            new ExportadorExcelVisitas(reloj), db, reloj, bonos: new BonoClienteRepositorio(db));
     }
 
-    private AgendaService Agenda() => new(new RepositorioAgenda(_bd.Contexto()),
-        new PeluqueriaLucia.Infrastructure.Seguridad.ProtectorSecretos(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()), TimeProvider.System);
+    private AgendaService Agenda()
+    {
+        var db = _bd.Contexto();
+        return new(new RepositorioAgenda(db),
+            new PeluqueriaLucia.Infrastructure.Seguridad.ProtectorSecretos(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()), TimeProvider.System, db.Retirada());
+    }
 
-    private ClientesAgendaService ClientesAgenda() => new(new RepositorioAgenda(_bd.Contexto()), TimeProvider.System);
+    private ClientesAgendaService ClientesAgenda()
+    {
+        var db = _bd.Contexto();
+        return new(new RepositorioAgenda(db), TimeProvider.System, db.Retirada());
+    }
+
+    private async Task<List<int>> EstadosAsync()
+    {
+        await using var db = _bd.Contexto();
+        return await db.ReservasCitas.Select(c => (int)c.Estado).ToListAsync();
+    }
 
     private async Task<(int Cliente, int Servicio)> ClienteYServicioAsync()
     {
@@ -202,6 +262,19 @@ public sealed class VisitasDeCitasTests : IAsyncLifetime
         db.AddRange(cliente, servicio);
         await db.SaveChangesAsync();
         return (cliente.Id, servicio.Id);
+    }
+
+    /// <summary>Devuelve la visita con la que se cobra el bono.</summary>
+    private async Task<int> DarBonoAsync(int clienteId, int servicioId)
+    {
+        await using var db = _bd.Contexto();
+        var bono = Servicio.CrearBono("Bono 2 cortes", Sexo.Mujer, null, [(await db.Servicios.SingleAsync(x => x.Id == servicioId), 2)], DateTime.Now);
+        db.Add(bono);
+        await db.SaveChangesAsync();
+        var dado = BonoCliente.Dar(await db.Clientes.SingleAsync(c => c.Id == clienteId), bono, 30m, DateTime.Now);
+        db.Add(dado);
+        await db.SaveChangesAsync();
+        return dado.VisitaId;
     }
 
     private async Task<int> AdministradorAsync()

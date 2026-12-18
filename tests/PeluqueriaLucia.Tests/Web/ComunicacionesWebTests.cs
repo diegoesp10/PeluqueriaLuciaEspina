@@ -14,7 +14,7 @@ public sealed class ComunicacionesWebTests(SeguridadWebFixture fixture) : IClass
         using var fabrica = new FabricaWeb(fixture.Bd.Cadena);
         using var anonimo = fabrica.Cliente();
         Assert.Equal(HttpStatusCode.Redirect, (await anonimo.GetAsync("/admin/comunicaciones")).StatusCode);
-        foreach (var ruta in new[] { "/admin/comunicaciones/texto", "/admin/comunicaciones/enviar", "/admin/comunicaciones/whatsapp-enviado", "/admin/comunicaciones/cancelar", "/admin/agenda/eliminar" })
+        foreach (var ruta in new[] { "/admin/comunicaciones/texto", "/admin/comunicaciones/enviar", "/admin/comunicaciones/whatsapp-enviado", "/admin/comunicaciones/cancelar", "/admin/agenda/eliminar", "/admin/agenda/cancelar" })
             Assert.Equal(HttpStatusCode.Redirect, (await anonimo.PostAsync(ruta, new FormUrlEncodedContent(new Dictionary<string, string>()))).StatusCode);
 
         // Una cita cancelada y otra confirmada el mismo día, creadas directamente en la base
@@ -39,22 +39,25 @@ public sealed class ComunicacionesWebTests(SeguridadWebFixture fixture) : IClass
         Assert.Contains("calendario-grid", abiertas);
         Assert.Contains("noviembre 2026", abiertas);
         Assert.Contains("12:00", abiertas);
-        Assert.DoesNotContain("Eliminar de la agenda", abiertas);
+        Assert.Contains("action=\"/admin/agenda/cancelar\"", abiertas);
         var canceladas = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/agenda?dia=2026-11-18&estado=Canceladas"));
-        Assert.Contains("Eliminar de la agenda", canceladas);
+        Assert.Contains("action=\"/admin/agenda/eliminar\"", canceladas);
+        Assert.DoesNotContain("action=\"/admin/agenda/cancelar\"", canceladas);
         Assert.DoesNotContain("12:00", canceladas);
         Assert.DoesNotContain("Comunicaciones</h2>", canceladas);
 
         var token = await TokenAsync(admin, "/admin/agenda?dia=2026-11-18&estado=Canceladas");
-        var noPermitido = await admin.PostAsync("/admin/agenda/eliminar", new FormUrlEncodedContent(new Dictionary<string, string>
-            { ["id"] = confirmada.ToString(), ["dia"] = "2026-11-18", ["estado"] = "Abiertas", ["__RequestVerificationToken"] = token }));
-        Assert.Equal(HttpStatusCode.Redirect, noPermitido.StatusCode);
+        // Cancelar vuelve a la pantalla desde la que se pidió; a una dirección de fuera, nunca
+        var version = Regex.Match(abiertas, "name=\"version\" value=\"([^\"]+)\"").Groups[1].Value;
+        var cancelar = await admin.PostAsync("/admin/agenda/cancelar", new FormUrlEncodedContent(new Dictionary<string, string>
+            { ["id"] = confirmada.ToString(), ["version"] = version, ["dia"] = "2026-11-18", ["volver"] = "/admin/Visitas?fecha=2026-11-18", ["__RequestVerificationToken"] = token }));
+        Assert.Equal("/admin/Visitas?fecha=2026-11-18", cancelar.Headers.Location?.OriginalString);
         var borrada = await admin.PostAsync("/admin/agenda/eliminar", new FormUrlEncodedContent(new Dictionary<string, string>
-            { ["id"] = cancelada.ToString(), ["dia"] = "2026-11-18", ["estado"] = "Canceladas", ["__RequestVerificationToken"] = token }));
-        Assert.Equal(HttpStatusCode.Redirect, borrada.StatusCode);
+            { ["id"] = cancelada.ToString(), ["dia"] = "2026-11-18", ["volver"] = "https://example.test/", ["__RequestVerificationToken"] = token }));
+        Assert.StartsWith("/admin/agenda?dia=2026-11-18", borrada.Headers.Location?.OriginalString, StringComparison.OrdinalIgnoreCase);
         await using (var db = fixture.Bd.Contexto())
         {
-            Assert.NotNull(await db.ReservasCitas.FindAsync(confirmada));
+            Assert.Equal(EstadoCita.Cancelada, (await db.ReservasCitas.FindAsync(confirmada))!.Estado);
             Assert.Null(await db.ReservasCitas.FindAsync(cancelada));
         }
 
@@ -156,6 +159,10 @@ public sealed class ComunicacionesWebTests(SeguridadWebFixture fixture) : IClass
         Assert.Contains("<article class=\"card agenda-cita tint-gray agenda-bloqueo\">", abiertas);
         Assert.Matches("<details class=\"agenda-cita-gestion\" open=\"open\">\\s*<summary><svg[^>]*>.*?</svg> Revisar la solicitud</summary>", abiertas);
         Assert.Matches("<details class=\"agenda-cita-gestion\">\\s*<summary><svg[^>]*>.*?</svg> Gestionar la cita</summary>", abiertas);
+        // Cada una se cancela desde su tarjeta, con una confirmación que dice de quién es
+        Assert.Matches("data-confirmar=\"Confirmada tarjetas, el jueves 26 de noviembre a las 09:00\\.[^\"]*\"[^>]*data-confirmar-titulo=\"¿Cancelar la cita\\?\"", abiertas);
+        Assert.Contains("data-confirmar-titulo=\"¿Rechazar la solicitud?\"", abiertas);
+        Assert.Contains("data-confirmar-titulo=\"¿Quitar el bloqueo?\"", abiertas);
         Assert.Contains("Aviso por WhatsApp", abiertas);
         Assert.Contains("Confirmada tarjetas</h3>", abiertas);
         Assert.Contains("<p>Corte · 40 min</p>", abiertas);

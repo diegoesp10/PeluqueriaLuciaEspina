@@ -25,6 +25,8 @@ public interface IComunicacionesCitas
     Task<PropuestaCita?> ConsultarPropuestaAsync(string token, CancellationToken ct);
     /// <summary>La une a su ficha (o a una nueva) y encola el aviso de confirmación, por correo si se puede o por WhatsApp.</summary>
     Task<Resultado> AceptarAsync(string token, CancellationToken ct);
+    /// <summary>El cliente no puede ir a la hora propuesta: se cancela y la hora vuelve a estar libre.</summary>
+    Task<Resultado> DeclinarAsync(string token, CancellationToken ct);
     Task<Resultado> MarcarWhatsAppAsync(Guid id, CancellationToken ct);
     Task<Resultado> ReintentarCorreoAsync(Guid id, CancellationToken ct);
     /// <summary>El enlace de aceptación se añade aparte y no se edita.</summary>

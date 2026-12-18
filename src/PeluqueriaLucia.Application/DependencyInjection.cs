@@ -18,6 +18,8 @@ public static class DependencyInjection
         services.AddScoped<Agenda.AvisosSalonService>();
         services.AddScoped<CatalogoService>();
         services.AddScoped<VisitasService>();
+        services.AddScoped<TicketsService>();
+        services.AddScoped<RetiradaVisitas>();
         services.AddScoped<Bonos.BonosService>();
         services.AddScoped<Gastos.GastosService>();
         services.AddScoped<Productos.ProductosService>();

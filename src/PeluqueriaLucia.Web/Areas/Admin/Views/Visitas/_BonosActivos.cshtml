@@ -1,0 +1,45 @@
+@model BonosVisitaModelo
+@foreach (var dado in Model.Activos)
+{
+    <article class="card bono-cliente bono-visita">
+        <div class="bono-cliente-cabecera">
+            <span class="bono-icono"><icono nombre="bono" tamano="20" /></span>
+            <div class="bono-cliente-titulo">
+                <h3>@dado.Bono.Nombre</h3>
+                <p>Bono activo desde el @dado.Bono.FechaAlta.ToString("d 'de' MMMM 'de' yyyy", Formato.Espanol)</p>
+            </div>
+            <p class="bono-cliente-quedan"><strong class="num">@dado.Quedan</strong><span>de @dado.Bono.Total libres</span></p>
+        </div>
+        <ul class="bono-cliente-servicios">
+            @foreach (var s in dado.PorGastar)
+            {
+                var quedan = FormatoBonos.Quedan(s.Quedan);
+                <li>
+                    <span class="bono-servicio-nombre">@s.Nombre</span>
+                    <span class="bono-servicio-cuenta num">@quedan</span>
+                    @if (!Model.Ofrecidos.Contains(s.ServicioId))
+                    {
+                        <span class="muted small" title="Reactívalo en el catálogo para descontarlo">Archivado</span>
+                    }
+                    else if (!Model.SeGastaAhora(dado, s.ServicioId))
+                    {
+                        <span class="muted small" title="Se gasta antes el bono más antiguo">Después</span>
+                    }
+                    else if (Model.VisitaId is { } visitaId)
+                    {
+                        <button class="btn btn-sm btn-bono" asp-action="DescontarBono" asp-route-id="@visitaId" asp-route-servicioId="@s.ServicioId"
+                                aria-label="Descontar «@s.Nombre» del bono">Descontar</button>
+                    }
+                    else
+                    {
+                        <label class="btn btn-sm btn-bono bono-descontar">
+                            <input type="checkbox" name="ConBono" value="@s.ServicioId" checked="@Model.Marcados.Contains(s.ServicioId)"
+                                   data-quedan="@quedan" aria-label="Descontar «@s.Nombre» del bono" />
+                            <span>Descontar</span><span><icono nombre="check" tamano="14" /> Descontado</span>
+                        </label>
+                    }
+                </li>
+            }
+        </ul>
+    </article>
+}

@@ -634,6 +634,7 @@
 .producto-galeria { display: grid; gap: 12px; padding: 12px; }
 .producto-foto-grande { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 18px;
   background: color-mix(in oklab, var(--purple) 10%, var(--surface)); color: var(--purple); }
+.producto-foto-grande a { position: absolute; inset: 0; }
 .producto-foto-grande img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--surface); }
 .producto-miniaturas { display: flex; flex-wrap: wrap; gap: 8px; }
 .producto-miniatura-boton { display: block; width: 64px; height: 64px; overflow: hidden; border-radius: 12px; box-shadow: var(--card-edge); outline-offset: 2px; }
@@ -1207,6 +1208,22 @@ a.pill-bono:hover { background: color-mix(in oklab, var(--purple) 24%, transpare
 .bono-cliente-usos summary { color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
 .bono-cliente-usos ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
 .bono-cliente-usos li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Visita: los bonos activos del cliente, cada servicio con lo que queda y «Descontar» */
+.bonos-visita { display: grid; gap: 12px; }
+.form-ancho .bonos-visita > * { margin-top: 12px; }
+.detalle-grid .bonos-visita > :last-child { margin-bottom: 14px; }
+.bono-visita { gap: 10px; padding: 14px 16px; }
+.bono-visita .bono-cliente-servicios li { min-height: 36px; }
+.bono-visita .bono-servicio-cuenta { min-width: 0; }
+.bono-visita .btn-bono { margin-top: 0; }
+/* Los dos textos ocupan el mismo sitio: marcarlo no cambia el ancho */
+.bono-descontar { display: inline-grid; place-items: center; cursor: pointer; }
+.bono-descontar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.bono-descontar span { display: inline-flex; gap: 5px; align-items: center; grid-area: 1 / 1; }
+.bono-descontar input:not(:checked) ~ span + span, .bono-descontar input:checked + span { visibility: hidden; }
+.bono-descontar:has(input:checked) { background: var(--purple); color: var(--surface); }
+.bono-descontar:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Visita: pagar un servicio con bono (a 0,00 €) o volver a cobrarlo aparte */
 .btn-bono { justify-self: start; margin-top: 6px; background: color-mix(in oklab, var(--purple) 14%, transparent); color: var(--purple); }

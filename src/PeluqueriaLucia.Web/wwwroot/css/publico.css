@@ -1,5 +1,7 @@
 /* Composición del sitio público. Paleta, controles y apariencia se comparten con administración. */
-html { scroll-behavior:smooth; scroll-padding-top:120px; }
+/* Alto de la cabecera fija: app.js pone aquí el medido; estos valores son los de partida */
+:root { --alto-cabecera:81px; }
+html { scroll-behavior:smooth; scroll-padding-top:calc(var(--alto-cabecera) + 24px); }
 .sitio-publico { font-size:16px; line-height:1.65; }
 .sitio-publico h1, .sitio-publico h2 { font-family:var(--font-display); font-weight:400; line-height:1.06; letter-spacing:-.025em; }
 .sitio-publico h1 { font-size:clamp(3.4rem,6vw,6.1rem); }
@@ -9,13 +11,16 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 .sitio-publico .btn { min-height:50px; padding:12px 24px; font-size:14px; }
 .saltar { position:absolute; left:20px; top:-100px; z-index:100; padding:12px 20px; background:var(--surface); border-radius:var(--r-ctl); }
 .saltar:focus { top:10px; }
-.cabecera-publica { width:100%; min-height:112px; padding:20px var(--page-gutter); display:flex; align-items:center; justify-content:space-between; gap:28px; border-bottom:1px solid var(--separator); }
+/* Siempre arriba, en todas las pantallas de la web. El cristal va en ::before: un backdrop-filter en la propia cabecera
+   encerraría en ella el menú lateral y el panel de ajustes, que son fixed */
+.cabecera-publica { position:sticky; top:0; z-index:60; width:100%; min-height:81px; padding:10px var(--page-gutter); display:flex; align-items:center; justify-content:space-between; gap:24px; border-bottom:1px solid var(--separator); }
+.cabecera-publica::before { content:''; position:absolute; inset:0; z-index:-1; background:var(--glass); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); }
 .marca-publica { display:flex; align-items:center; gap:14px; }
-.marca-publica img { border-radius:16px; width:76px; height:76px; flex-shrink:0; object-fit:contain; box-shadow:0 0 0 5px var(--fill); }
-.marca-publica strong { font:36px/1 var(--font-display); }
-.marca-publica small { display:block; margin-top:7px; font-size:9px; letter-spacing:.16em; }
-.cabecera-publica nav { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 24px; font-size:14px; }
-.cabecera-publica nav a { padding:7px 0; }
+.marca-publica img { border-radius:14px; width:56px; height:56px; flex-shrink:0; object-fit:contain; box-shadow:0 0 0 4px var(--fill); }
+.marca-publica strong { font:30px/1 var(--font-display); }
+.marca-publica small { display:block; margin-top:5px; font-size:8.5px; letter-spacing:.16em; white-space:nowrap; }
+.cabecera-publica nav { display:flex; justify-content:center; gap:clamp(14px,1.7vw,26px); font-size:14px; }
+.cabecera-publica nav a { padding:7px 0; white-space:nowrap; }
 .cabecera-publica nav a[aria-current=page] { border-bottom:1px solid var(--olive); }
 .enlace-admin { color:var(--olive); font-weight:600; }
 .enlace-flecha { display:inline-block; font-size:14px; font-weight:500; border-bottom:1px solid var(--separator); padding:6px 0; }
@@ -31,6 +36,7 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 .hero-foto { position:relative; isolation:isolate; margin:0; min-width:0; }
 .hero-foto::before { content:''; position:absolute; inset:-12px 18px 28px -12px; background:var(--sand); border:1px solid var(--separator); border-radius:32px; transform:rotate(-3deg); z-index:-1; }
 .hero-foto-marco { margin:0; padding:10px; background:var(--surface); border:1px solid var(--separator); border-radius:30px; box-shadow:var(--glass-shadow); }
+.hero-ampliar { display:block; border-radius:21px; }
 .hero-imagen { display:block; width:100%; height:auto; aspect-ratio:1369/1306; border-radius:21px; }
 .hero-foto-pie { display:flex; align-items:center; gap:16px; padding:21px 12px 13px; }
 .hero-emblema { flex-shrink:0; width:48px; height:48px; object-fit:contain; border-radius:12px; }
@@ -88,10 +94,10 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 .portada-servicios h1 { font-size:clamp(3rem,5vw,5.2rem); margin-bottom:25px; }
 .portada-servicios .nota { margin-top:22px; }
 .catalogo-publico { display:grid; grid-template-columns:230px minmax(0,1fr); gap:9%; padding-top:10px; }
-.catalogo-publico aside { align-self:start; position:sticky; top:35px; }
+.catalogo-publico aside { align-self:start; position:sticky; top:calc(var(--alto-cabecera) + 28px); }
 .catalogo-publico aside nav { display:grid; margin-bottom:25px; }
 .catalogo-publico aside nav a { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--separator); font-size:14px; }
-.categoria-publica { margin-bottom:48px; scroll-margin-top:40px; }
+.categoria-publica { margin-bottom:48px; }
 .categoria-publica h2 { font-size:35px; margin-bottom:24px; }
 .servicio-publico { display:flex; gap:20px; justify-content:space-between; align-items:start; padding:19px 0; border-bottom:1px solid var(--separator); }
 .servicio-publico h3 { font-size:16px; margin-bottom:5px; }
@@ -99,7 +105,7 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 .servicio-publico small { font-size:11px; color:var(--label-2); }
 .servicio-publico strong { font-weight:500; white-space:nowrap; font-size:16px; }
 /* El acceso se centra como una sola tarjeta, a cualquier resolución. */
-.acceso-publico { display:grid; place-items:center; min-height:calc(100svh - 112px); padding:64px 24px; background:radial-gradient(ellipse at 20% 15%,var(--fill),transparent 45%),radial-gradient(ellipse at 85% 85%,var(--fill),transparent 45%); }
+.acceso-publico { display:grid; place-items:center; min-height:calc(100svh - var(--alto-cabecera)); padding:64px 24px; background:radial-gradient(ellipse at 20% 15%,var(--fill),transparent 45%),radial-gradient(ellipse at 85% 85%,var(--fill),transparent 45%); }
 .acceso-panel { width:100%; max-width:480px; padding:38px 42px 30px; background:var(--surface); border:1px solid var(--separator); border-radius:32px; box-shadow:var(--glass-shadow); }
 .acceso-intro { text-align:center; margin-bottom:30px; }
 .acceso-intro img { margin:0 auto 24px; border-radius:16px; box-shadow:0 0 0 7px var(--fill); }
@@ -135,9 +141,6 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
   .lista-servicios { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:48px; }
 }
 @media(max-width:900px) {
-  .cabecera-publica { gap:15px; padding:20px 4%; }
-  .cabecera-publica nav { gap:16px; }
-  .marca-publica small { font-size:8px; }
   .hero-publico { gap:5%; padding-top:42px; }
   .hero-foto-pie { gap:12px; padding-inline:4px; }
   .hero-foto-pie .hero-emblema { display:none; }
@@ -150,12 +153,8 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
   .catalogo-publico { grid-template-columns:180px minmax(0,1fr); gap:6%; }
 }
 @media(max-width:650px) {
-  .cabecera-publica { flex-wrap:wrap; min-height:unset; padding:15px 5%; gap:15px; }
-  .marca-publica img { width:56px; height:56px; }
-  .marca-publica strong { font-size:28px; }
   .marca-publica small { font-size:7px; }
   .cabecera-acciones>.btn { min-height:42px; font-size:12px; padding:8px 12px; gap:10px; }
-  .cabecera-publica nav { order:3; width:100%; justify-content:space-between; gap:10px; font-size:12px; border-top:1px solid var(--separator); padding-top:9px; }
   .hero-publico { grid-template-columns:1fr; padding:36px 6% 42px; gap:25px; }
   .hero-publico h1 { font-size:4rem; }
   .etiqueta { font-size:9px; margin-bottom:20px; }
@@ -223,10 +222,12 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 @media(max-width:800px) { .opiniones-portada,.opinion-escribir { grid-template-columns:1fr; gap:36px; } .valoracion-salon { justify-self:start; text-align:left; } }
 
 /* ── Menú hamburguesa (móvil y tablet vertical) ──────────────────────────────
-   En escritorio la navegación sigue en línea; hasta 900 px se convierte en un panel que entra por la derecha. */
+   Con sitio para una sola fila, la navegación va en línea; hasta 1080 px (data-menu-hasta en el botón) es un panel que
+   entra por la derecha. */
 .menu-publico-cerrar, .menu-publico-titulo, .menu-publico-pie, .boton-menu, .sitio-publico .menu-fondo { display:none; }
-@media(max-width:900px) {
-  .sitio-publico .cabecera-publica { flex-wrap:nowrap; min-height:unset; padding:14px var(--page-gutter); gap:12px; }
+@media(max-width:1080px) {
+  :root { --alto-cabecera:73px; }
+  .sitio-publico .cabecera-publica { min-height:73px; padding:10px var(--page-gutter); gap:12px; }
   .cabecera-acciones { margin-left:auto; gap:10px; }
   .boton-menu { display:grid; place-items:center; width:46px; height:46px; border-radius:14px; border:1px solid var(--separator); background:var(--surface); color:var(--label); }
   .boton-menu[aria-expanded="true"] { background:var(--fill); }
@@ -260,13 +261,14 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
     -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .3s;
   }
   .menu-publico:target ~ .menu-fondo, .menu-abierto .sitio-publico .menu-fondo { opacity:1; pointer-events:auto; }
-  .menu-abierto, .menu-abierto body { overflow:hidden; }
+  /* Solo en <html>: con overflow en <body>, la cabecera fija se soltaría al abrir el menú */
+  .menu-abierto { overflow:hidden; }
 }
 /* Teléfonos: el botón «Reservar» de la cabecera pasa al menú para dejar sitio al logo */
 @media(max-width:520px) {
   .cabecera-reservar { display:none; }
   .cabecera-publica .marca-publica img { width:48px; height:48px; }
-  .cabecera-publica .marca-publica strong { font-size:26px; }
+  .cabecera-publica .marca-publica strong { font-size:25px; }
 }
 @media(prefers-reduced-motion:reduce) { .menu-publico, .sitio-publico .menu-fondo { transition:none !important; } }
 /* Adornos que antes eran caracteres (✳ ↗ →) y ahora son SVG: tamaño y separación en su contexto */
@@ -276,7 +278,7 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 /* ── Sorteos: aviso flotante y página ─────────────────────────────────────── */
 /* El regalo va detrás de la palabra y mide lo mismo que la letra (1em), en la cabecera y en el menú del móvil */
 .menu-sorteos svg { flex: none; width: 1em; height: 1em; margin-left: .3em; vertical-align: -.125em; color: var(--accent); }
-@media(max-width:900px) { .cabecera-publica nav.menu-publico > a.menu-sorteos svg { margin-left: 0; } }
+@media(max-width:1080px) { .cabecera-publica nav.menu-publico > a.menu-sorteos svg { margin-left: 0; } }
 /* Aviso: sello a la izquierda y, a su lado, un resumen corto (etiqueta, título, premio principal y fecha) con las acciones debajo */
 .aviso-sorteo { position: fixed; z-index: 40; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px 14px; width: min(392px, calc(100vw - 32px));
@@ -332,9 +334,17 @@ html { scroll-behavior:smooth; scroll-padding-top:120px; }
 .sorteo-publico-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .sorteo-publico-acciones .btn { gap: 8px; }
 .sorteo-foto-portada, .sorteo-galeria-publica a { display: block; overflow: hidden; border-radius: 15px; background: var(--fill); }
-.sorteo-foto-portada img, .sorteo-galeria-publica img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
-.sorteo-galeria-publica { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.sorteo-galeria-publica li { max-width: 430px; }
+/* Tarjeta del sorteo: la portada y, debajo, las demás fotos en pequeño */
+.sorteo-fotos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.sorteo-foto-portada { grid-column: 1 / -1; }
+.sorteo-foto-mini { display: block; overflow: hidden; border-radius: 12px; background: var(--fill); }
+.sorteo-foto-mini img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .6s var(--ease); }
+.sorteo-foto-mini:hover img { transform: scale(1.06); }
+.sorteo-foto-portada img, .sorteo-galeria-publica img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .6s var(--ease); }
+.sorteo-foto-portada:hover img, .sorteo-galeria-publica a:hover img { transform: scale(1.04); }
+/* Juntas y a la misma altura, empezando por la izquierda: pocas fotos no se reparten por toda la fila */
+.sorteo-galeria-publica { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+@media (prefers-reduced-motion: reduce) { .sorteo-foto-portada img, .sorteo-foto-mini img, .sorteo-galeria-publica img { transition: none; } }
 .sorteo-tablero-publico { display: grid; gap: 24px; align-content: start; }
 .sorteo-tablero-cabecera { display: grid; justify-items: start; gap: 12px; }
 .sorteo-tablero-cabecera h1 { font-size: clamp(2.4rem, 5vw, 4.5rem); line-height: 1.07; overflow-wrap: anywhere; }

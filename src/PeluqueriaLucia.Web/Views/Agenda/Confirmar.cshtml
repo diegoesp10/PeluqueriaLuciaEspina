@@ -30,6 +30,10 @@
             {
                 <form method="post" action="@Url.Action("Cambiar", "Agenda", new { token = Model.Token })">@Html.AntiForgeryToken()<button class="btn btn-gray" type="submit">@T["Cambiar mis datos"]</button></form>
             }
+            else
+            {
+                <form method="post" action="@Url.Action("Declinar", "Agenda", new { token = Model.Token })">@Html.AntiForgeryToken()<button class="btn btn-gray" type="submit">@T["No puedo a esa hora"]</button></form>
+            }
         </div>
         <p class="nota">@(Model.RecienPedida
             ? T.F("Te guardamos esta hora hasta las {0}: si no la confirmas, quedará libre.", caduca.ToString("HH:mm"))

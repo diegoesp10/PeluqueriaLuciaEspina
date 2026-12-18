@@ -1,0 +1,62 @@
+/* Visor de fotos común (visor-fotos.js): una tarjeta sobre la página desenfocada, con los colores del tema. El tamaño de la
+   tarjeta es fijo para que no salte al pasar de una foto vertical a una horizontal; el hueco lo llena la propia foto, borrosa */
+.visor-fotos { width: min(1080px, calc(100vw - 32px)); max-width: none; height: min(840px, calc(100dvh - 48px)); max-height: none; margin: auto; padding: 0;
+  border: 0; border-radius: 30px; overflow: hidden; background: var(--surface); color: var(--label); overscroll-behavior: contain;
+  box-shadow: 0 0 0 1px var(--separator), 0 50px 120px -40px rgb(40 20 70 / .55);
+  opacity: 0; transform: translateY(14px) scale(.97);
+  transition: opacity .26s var(--ease), transform .32s var(--ease), overlay .32s allow-discrete, display .32s allow-discrete; }
+.visor-fotos[open] { opacity: 1; transform: none; }
+.visor-fotos::backdrop { background: color-mix(in oklab, var(--bg, #f7f5fb) 58%, transparent); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5);
+  opacity: 0; transition: opacity .3s var(--ease), overlay .32s allow-discrete, display .32s allow-discrete; }
+.visor-fotos[open]::backdrop { opacity: 1; }
+@starting-style {
+  .visor-fotos[open] { opacity: 0; transform: translateY(14px) scale(.97); }
+  .visor-fotos[open]::backdrop { opacity: 0; }
+}
+html:has(.visor-fotos:modal) { overflow: hidden; }
+
+.visor-fotos-tarjeta { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+.visor-fotos-lienzo { position: relative; isolation: isolate; overflow: hidden; padding: 22px; background: var(--fill); touch-action: pan-y pinch-zoom; }
+.visor-fotos-ambiente { position: absolute; inset: -12%; z-index: -1; width: 124%; height: 124%; max-width: none; object-fit: cover; filter: blur(44px) saturate(1.35); opacity: .5; }
+.visor-fotos-marco { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; }
+/* La foto entera, tan grande como quepa: --proporcion (ancho / alto) la pone visor-fotos.js */
+.visor-fotos-imagen { display: block; width: min(100cqw, 100cqh * var(--proporcion, 1)); height: auto; aspect-ratio: var(--proporcion, 1); max-width: none;
+  border-radius: 18px; background: var(--fill); box-shadow: 0 24px 60px -28px rgb(20 10 40 / .6); -webkit-user-drag: none; user-select: none; }
+
+.visor-fotos form { margin: 0; }
+.visor-fotos-boton { position: absolute; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--glass); color: var(--label);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 0 0 1px var(--separator), 0 8px 24px -12px rgb(20 10 40 / .5); cursor: pointer; transition: background .2s, color .2s; }
+.visor-fotos-boton:hover { background: var(--surface); color: var(--accent); }
+.visor-fotos-boton:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.visor-fotos-boton.is-anterior { left: 16px; top: calc(50% - 23px); }
+.visor-fotos-boton.is-siguiente { right: 16px; top: calc(50% - 23px); }
+.visor-fotos-boton.is-cerrar { top: 16px; right: 16px; width: 40px; height: 40px; }
+
+.visor-fotos-pie { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px 20px; min-height: 76px; padding: 12px 24px; }
+.visor-fotos-pie p { margin: 0; }
+.visor-fotos-titulo { overflow: hidden; font: 400 20px/1.25 var(--font-display); letter-spacing: -.015em; white-space: nowrap; text-overflow: ellipsis; }
+.visor-fotos-detalle { overflow: hidden; color: var(--label-2); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.visor-fotos-cuenta { min-width: 4ch; color: var(--label-2); font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
+.visor-fotos-tira { display: flex; gap: 8px; max-width: min(46vw, 440px); padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.visor-fotos-tira::-webkit-scrollbar { display: none; }
+.visor-fotos-tira button { flex: none; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--fill); opacity: .55; cursor: pointer; transition: opacity .2s, box-shadow .2s; }
+.visor-fotos-tira button:hover { opacity: .85; }
+.visor-fotos-tira button[aria-current] { opacity: 1; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.visor-fotos-tira button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.visor-fotos-tira img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.visor-fotos :is(.visor-fotos-tira, .visor-fotos-cuenta, .visor-fotos-detalle):empty { display: none; }
+
+/* Enlace que abre el visor: la foto se puede ampliar */
+a[data-foto] { cursor: zoom-in; }
+a[data-foto]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 650px) {
+  .visor-fotos { width: calc(100vw - 20px); height: calc(100dvh - 40px); border-radius: 26px; }
+  .visor-fotos-lienzo { padding: 12px; }
+  .visor-fotos-pie { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 18px 16px; }
+  .visor-fotos-tira { grid-row: 2; grid-column: 1 / -1; max-width: 100%; margin-inline: -4px; }
+  .visor-fotos-boton { width: 42px; height: 42px; }
+  .visor-fotos-boton.is-anterior { left: 10px; }
+  .visor-fotos-boton.is-siguiente { right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .visor-fotos, .visor-fotos::backdrop { transform: none; transition: none; } }

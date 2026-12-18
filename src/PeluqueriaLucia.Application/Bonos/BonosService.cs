@@ -1,4 +1,5 @@
 using PeluqueriaLucia.Application.Abstracciones;
+using PeluqueriaLucia.Application.Agenda;
 using PeluqueriaLucia.Application.Catalogo;
 using PeluqueriaLucia.Application.Comun;
 using PeluqueriaLucia.Domain.Bonos;
@@ -11,21 +12,6 @@ public sealed record ComponenteBono(int ServicioId, int Cantidad);
 
 /// <summary>Servicios: cuántos tiene el bono; null, los elegidos en Componentes.</summary>
 public sealed record DatosBono(string Nombre, Sexo Sexo, int? Servicios, IReadOnlyList<ComponenteBono> Componentes);
-
-public sealed record ResumenBono(BonoCliente Bono, IReadOnlyList<UsoBono> Usos)
-{
-    public int Usados => Usos.Count;
-
-    public int Quedan => Math.Max(0, Bono.Total - Usados);
-
-    public bool Agotado => Quedan == 0;
-
-    public bool Cobrado => Bono.Visita?.EstaCobrada == true;
-
-    public int UsadosDe(int servicioId) => Usos.Count(u => u.ServicioId == servicioId);
-
-    public int QuedanDe(int servicioId) => Math.Max(0, Bono.Incluidos(servicioId) - UsadosDe(servicioId));
-}
 
 /// <summary>Bono = servicio con <see cref="Servicio.EsBono"/>: se cobra una vez con una visita y se gasta pagando servicios con él.</summary>
 public sealed class BonosService(
@@ -87,15 +73,28 @@ public sealed class BonosService(
         return Resultado.Ok();
     }
 
-    public async Task<IReadOnlyList<ResumenBono>> DeClienteAsync(int clienteId, CancellationToken ct = default)
+    public Task<IReadOnlyList<ResumenBono>> DeClienteAsync(int clienteId, CancellationToken ct = default) => bonos.ResumirAsync(clienteId, ct);
+
+    /// <summary>
+    /// Para la web pública: lo que le queda a la única ficha con ese móvil y ese correo, sumando sus bonos activos.
+    /// En cualquier otro caso sale vacío, sin decir por qué.
+    /// </summary>
+    public async Task<IReadOnlyList<ServicioPorGastar>> PorGastarDeContactoAsync(string? telefono, string? correo, CancellationToken ct = default)
     {
-        var suyos = await bonos.DeClienteAsync(clienteId, ct);
-        if (suyos.Count == 0)
+        if (AgendaService.NormalizarTelefono(telefono) is not { } movil || AgendaService.NormalizarCorreo(correo) is not { } email)
             return [];
-        var usos = await bonos.UsosAsync(suyos.Select(b => b.Id).ToList(), ct);
-        return suyos
-            .Select(b => new ResumenBono(b, usos.Where(u => u.BonoClienteId == b.Id).ToList()))
-            .OrderBy(r => r.Agotado).ThenBy(r => r.Bono.FechaAlta).ThenBy(r => r.Bono.Id)
+        var fichas = (await clientes.BuscarPorContactoAsync(movil, email, ct))
+            .Where(c => AgendaService.NormalizarTelefono(c.Telefono) == movil && string.Equals(c.Email?.Trim(), email, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (fichas.Count != 1)
+            return [];
+
+        var quedan = (await bonos.ResumirAsync(fichas[0].Id, ct)).SelectMany(b => b.PorGastar).ToLookup(s => s.ServicioId);
+        if (quedan.Count == 0)
+            return [];
+        var catalogo = (await servicios.ObtenerVariosAsync(quedan.Select(g => g.Key).ToList(), ct)).ToDictionary(s => s.Id);
+        return quedan
+            .Select(g => new ServicioPorGastar(g.Key, g.First().Nombre, g.Sum(s => s.Quedan), catalogo.GetValueOrDefault(g.Key)?.NombreEn))
             .ToList();
     }
 

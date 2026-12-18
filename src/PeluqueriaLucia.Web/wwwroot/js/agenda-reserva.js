@@ -195,17 +195,11 @@
         const actual = campo(nombre);
         if (nuevo && actual) actual.value = nuevo.value;
       });
-      const diaNuevo = pagina.querySelector('#dia-agenda');
-      const diaActual = busqueda.querySelector('#dia-agenda');
-      if (diaNuevo && diaActual && diaActual.value !== diaNuevo.value) {
-        diaActual.value = diaNuevo.value;
-        // fechas.js rotula su botón con change; sin volver a pedir la disponibilidad
-        sincronizando = true;
-        try {
-          diaActual.dispatchEvent(new Event('change', { bubbles: true }));
-        } finally {
-          sincronizando = false;
-        }
+      const diaNuevo = pagina.querySelector('[data-reserva-dia]');
+      const diaActual = busqueda.querySelector('[data-reserva-dia]');
+      if (diaNuevo && diaActual && diaActual.dataset.reservaDia !== diaNuevo.dataset.reservaDia) {
+        diaNuevo.classList.add('is-nuevo');
+        diaActual.replaceWith(diaNuevo);
       }
       const enviar = reserva.querySelector('[data-reserva-enviar]');
       const enviarNuevo = pagina.querySelector('[data-reserva-enviar]');
@@ -263,9 +257,6 @@
     },
     true,
   );
-  busqueda.querySelector('#dia-agenda')?.addEventListener('change', () => {
-    if (!sincronizando) busqueda.requestSubmit();
-  });
   // Todo se actualiza solo: el botón «Ver disponibilidad» queda para quien navega sin JavaScript
   busqueda.querySelector('[data-reserva-ver]')?.setAttribute('hidden', '');
 

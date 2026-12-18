@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PeluqueriaLucia.Application.Bonos;
 using PeluqueriaLucia.Application.Comun;
 using PeluqueriaLucia.Application.Visitas;
 using PeluqueriaLucia.Domain.Agenda;
@@ -10,16 +11,9 @@ using PeluqueriaLucia.Web.Infraestructura;
 
 namespace PeluqueriaLucia.Web.Areas.Admin.Models;
 
-public enum Periodo
-{
-    Dia,
-    Mes,
-    Todo,
-    Anio,
-}
-
 public sealed record VisitasIndiceModelo(Periodo Periodo, DateOnly Fecha, DateOnly Hoy, Pagina<Apunte> Pagina, ResumenVisitas Resumen,
     IReadOnlyList<ReservaCita>? PorCobrar = null, PeluqueriaLucia.Application.Gastos.ResumenGastos? Pagos = null)
+    : PeriodoModelo(Periodo, Fecha, Hoy)
 {
     public IReadOnlyList<ReservaCita> CitasPorCobrar => PorCobrar ?? [];
 
@@ -28,51 +22,7 @@ public sealed record VisitasIndiceModelo(Periodo Periodo, DateOnly Fecha, DateOn
     public string TituloLista =>
         $"{Resumen.Visitas} {(Resumen.Visitas == 1 ? "visita" : "visitas")}" + (Gastos.Gastos > 0 ? $" · {Gastos.Gastos} {(Gastos.Gastos == 1 ? "gasto" : "gastos")}" : "");
 
-    public static FiltroVisitas Filtro(Periodo periodo, DateOnly fecha) => periodo switch
-    {
-        Periodo.Dia => FiltroVisitas.Dia(fecha),
-        Periodo.Mes => FiltroVisitas.Mes(fecha.Year, fecha.Month),
-        Periodo.Anio => FiltroVisitas.Anio(fecha.Year),
-        _ => FiltroVisitas.Todo,
-    };
-
-    public string Titulo => Periodo switch
-    {
-        Periodo.Dia => Formato.Dia(Fecha, Hoy),
-        Periodo.Mes => Formato.Mes(Fecha),
-        Periodo.Anio => $"Año {Fecha.Year}",
-        _ => "Todas las visitas",
-    };
-
-    public string? Subtitulo => Periodo == Periodo.Dia && Titulo != Formato.FechaLarga(Fecha) ? Formato.FechaLarga(Fecha) : null;
-
-    public DateOnly? Anterior => Periodo switch
-    {
-        Periodo.Dia when Fecha > DateOnly.MinValue => Fecha.AddDays(-1),
-        Periodo.Mes when Fecha.Year > 1 || Fecha.Month > 1 => new DateOnly(Fecha.Year, Fecha.Month, 1).AddMonths(-1),
-        Periodo.Anio when Fecha.Year > 1 => new DateOnly(Fecha.Year - 1, 1, 1),
-        _ => null,
-    };
-
-    public DateOnly? Siguiente => Periodo switch
-    {
-        Periodo.Dia when Fecha < DateOnly.MaxValue => Fecha.AddDays(1),
-        Periodo.Mes when Fecha.Year < 9999 || Fecha.Month < 12 => new DateOnly(Fecha.Year, Fecha.Month, 1).AddMonths(1),
-        Periodo.Anio when Fecha.Year < 9999 => new DateOnly(Fecha.Year + 1, 1, 1),
-        _ => null,
-    };
-
-    public bool MuestraHoy => Periodo switch
-    {
-        Periodo.Dia => Fecha == Hoy,
-        Periodo.Mes => Fecha.Year == Hoy.Year && Fecha.Month == Hoy.Month,
-        Periodo.Anio => Fecha.Year == Hoy.Year,
-        _ => true,
-    };
-
-    public bool AgruparPorDia => Periodo != Periodo.Dia;
-
-    public string TextoVacio => Periodo switch
+    public override string TextoVacio => Periodo switch
     {
         Periodo.Dia when Fecha == Hoy => "Todavía no hay visitas hoy",
         Periodo.Dia => "No hubo visitas este día",
@@ -80,6 +30,8 @@ public sealed record VisitasIndiceModelo(Periodo Periodo, DateOnly Fecha, DateOn
         Periodo.Anio => "No hay visitas este año",
         _ => "Aún no hay visitas registradas",
     };
+
+    protected override string TituloTodo => "Todas las visitas";
 }
 
 public sealed class NuevaVisitaFormulario
@@ -94,6 +46,9 @@ public sealed class NuevaVisitaFormulario
 
     public List<int> Servicios { get; set; } = [];
     public Dictionary<int,decimal> Precios { get; set; } = [];
+
+    /// <summary>De los servicios elegidos, los que se pagan con un bono del cliente.</summary>
+    public List<int> ConBono { get; set; } = [];
 
     public List<ProductoVisitaFormulario> Productos { get; set; } = [];
 
@@ -113,7 +68,16 @@ public sealed class ProductoVisitaFormulario
     public UsoProducto Uso { get; set; }
 }
 
-public sealed record NuevaVisitaModelo(NuevaVisitaFormulario Formulario, Cliente? Cliente, IReadOnlyList<Servicio> Servicios, IReadOnlyList<Producto> Productos);
+public sealed record NuevaVisitaModelo(NuevaVisitaFormulario Formulario, Cliente? Cliente, IReadOnlyList<Servicio> Servicios, IReadOnlyList<Producto> Productos,
+    BonosVisitaModelo Bonos);
+
+/// <summary>Con <paramref name="VisitaId"/>, «Descontar» gasta el bono en esa visita; sin él, lo marca para gastarlo al guardar la nueva.</summary>
+public sealed record BonosVisitaModelo(IReadOnlyList<ResumenBono> Bonos, IReadOnlySet<int> Ofrecidos, IReadOnlyCollection<int> Marcados, int? VisitaId = null)
+{
+    public IReadOnlyList<ResumenBono> Activos { get; } = Bonos.Where(b => b.Activo).ToList();
+
+    public bool SeGastaAhora(ResumenBono bono, int servicioId) => ReferenceEquals(Activos.ParaPagar(servicioId), bono);
+}
 
 /// <summary>Un único formulario: cualquier botón guarda antes los precios escritos, y cada acción valida solo sus campos.</summary>
 public sealed class VisitaFormulario
@@ -154,19 +118,20 @@ public sealed class VisitaFormulario
 
 public sealed record VisitaDetalleModelo(Visita Visita, VisitaFormulario Formulario, IReadOnlyList<Producto> ParaVenta, IReadOnlyList<Servicio> Servicios,
     ReservaCita? Cita = null, IReadOnlyList<MovimientoStock>? Usados = null, string? Abierto = null,
-    IReadOnlyList<Application.Bonos.ResumenBono>? Bonos = null)
+    IReadOnlyList<ResumenBono>? Bonos = null)
 {
-    private IReadOnlyList<Application.Bonos.ResumenBono> BonosCliente => Bonos ?? [];
+    private IReadOnlyList<ResumenBono> BonosCliente => Bonos ?? [];
 
     public int QuedanEnBonos => BonosCliente.Sum(b => b.Quedan);
 
-    public Application.Bonos.ResumenBono? BonoDe(LineaVisita linea) =>
+    public BonosVisitaModelo BonosActivos => new(BonosCliente, Servicios.Select(s => s.Id).ToHashSet(), [], Visita.Id);
+
+    public ResumenBono? BonoDe(LineaVisita linea) =>
         linea.BonoClienteId is { } id ? BonosCliente.FirstOrDefault(b => b.Bono.Id == id) : null;
 
-    public Application.Bonos.ResumenBono? BonoParaPagar(LineaVisita linea) =>
-        linea.ConBono ? null : BonosCliente.FirstOrDefault(b => b.QuedanDe(linea.ServicioId) > 0);
+    public ResumenBono? BonoParaPagar(LineaVisita linea) => linea.ConBono ? null : BonosCliente.ParaPagar(linea.ServicioId);
 
-    public Application.Bonos.ResumenBono? BonoVendido(LineaVisita linea) =>
+    public ResumenBono? BonoVendido(LineaVisita linea) =>
         BonosCliente.FirstOrDefault(b => b.Bono.VisitaId == Visita.Id && b.Bono.BonoId == linea.ServicioId);
 
     public int? Stock(int productoId) => ParaVenta.FirstOrDefault(p => p.Id == productoId)?.Stock;
@@ -201,4 +166,7 @@ public sealed record TicketModelo(Visita Visita, DatosNegocio Negocio, string? C
     public decimal Base => decimal.Round(Visita.Total / (1 + TipoImpuesto / 100m), 2, MidpointRounding.AwayFromZero);
 
     public decimal Cuota => Visita.Total - Base;
+
+    /// <summary>La lista de tickets desde la que se abrió, para volver a ella.</summary>
+    public string? Volver { get; init; }
 }

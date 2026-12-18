@@ -23,6 +23,8 @@ public static class Formato
 
     private static readonly TimeZoneInfo ZonaSalon = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
 
+    public static DateTime AhoraEnElSalon => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ZonaSalon);
+
     public static string MomentoSalon(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ZonaSalon).ToString("dd/MM/yyyy 'a las' HH:mm", Espanol);
 

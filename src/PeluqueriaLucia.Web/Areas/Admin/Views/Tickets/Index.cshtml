@@ -1,0 +1,96 @@
+@model TicketsIndiceModelo
+@{
+    ViewData["Title"] = $"Tickets · {Model.Titulo}";
+    ViewData["MostrarNumero"] = true;
+    var fecha = Model.Fecha.ToString("yyyy-MM-dd");
+    var aqui = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+    var r = Model.Resumen;
+}
+
+<div>
+    <header class="page-head">
+        <div>
+            <h1>@Model.Titulo</h1>
+            @if (Model.Subtitulo is not null)
+            {
+                <p class="subtitle">@Model.Subtitulo</p>
+            }
+        </div>
+        @if (r.Visitas > 0)
+        {
+            <div class="acciones acciones-ajustadas">
+                <a class="btn btn-primary" asp-action="Descargar" asp-route-periodo="@Model.Periodo" asp-route-fecha="@fecha" title="Todos los tickets de este periodo en un solo PDF" data-sin-cargando>
+                    <icono nombre="descargar" tamano="18" /> Descargar PDF
+                </a>
+            </div>
+        }
+    </header>
+
+    <partial name="_BarraPeriodo" model="Model" />
+
+    <section class="stats" aria-label="Resumen">
+        <div class="stat tint-blue">
+            <span class="stat-label"><icono nombre="ticket" tamano="16" /> Tickets</span>
+            <span class="stat-value">@r.Visitas</span>
+            <span class="stat-foot">Visitas cobradas</span>
+        </div>
+        <div class="stat tint-green">
+            <span class="stat-label"><icono nombre="check-circulo" tamano="16" /> Total</span>
+            <span class="stat-value">@Formato.Euros(r.Cobrado)</span>
+            <span class="stat-foot">@(r.Visitas == 0 ? "—" : $"Media {Formato.Euros(r.Cobrado / r.Visitas)}")</span>
+        </div>
+        <div class="stat tint-orange">
+            <span class="stat-label"><icono nombre="efectivo" tamano="16" /> Efectivo</span>
+            <span class="stat-value">@Formato.Euros(r.Efectivo)</span>
+            <span class="stat-foot">Cobrado en efectivo</span>
+        </div>
+        <div class="stat tint-purple">
+            <span class="stat-label"><icono nombre="tarjeta" tamano="16" /> Tarjeta</span>
+            <span class="stat-value">@Formato.Euros(r.Tarjeta)</span>
+            <span class="stat-foot">Cobrado con tarjeta</span>
+        </div>
+    </section>
+
+    @if (r.Visitas == 0)
+    {
+        <div class="section estado-vacio">
+            <span class="estado-icono tint-blue"><icono nombre="ticket" tamano="30" /></span>
+            <h2>@Model.TextoVacio</h2>
+            <p>Cada visita cobrada deja aquí su ticket, para verlo, imprimirlo o descargarlo en PDF.</p>
+        </div>
+    }
+    else
+    {
+        foreach (var grupo in Model.Pagina.Elementos.GroupBy(v => DateOnly.FromDateTime(v.Fecha)))
+        {
+            <section class="section">
+                <div class="section-head">
+                    @if (Model.AgruparPorDia)
+                    {
+                        <h2>@Formato.Dia(grupo.Key, Model.Hoy)</h2>
+                        <span class="num">@Formato.Euros(grupo.Sum(v => v.Total))</span>
+                    }
+                    else
+                    {
+                        <h2>@Model.TituloLista</h2>
+                    }
+                </div>
+                <div class="list list-avatars">
+                    @foreach (var visita in grupo)
+                    {
+                        <div class="row fila-visita">
+                            <a class="fila-visita-enlace" asp-controller="Visitas" asp-action="Ticket" asp-route-id="@visita.Id" asp-route-volver="@aqui" title="Ver el ticket">
+                                <partial name="_DatosVisita" model="visita" />
+                            </a>
+                            <a class="btn btn-gray btn-sm btn-icon" asp-action="Pdf" asp-route-id="@visita.Id" title="Descargar en PDF" aria-label="Descargar en PDF el ticket @visita.Id de @(visita.Cliente?.NombreCompleto ?? "una visita sin cliente")" data-sin-cargando>
+                                <icono nombre="descargar" tamano="16" />
+                            </a>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
+        <partial name="_Paginacion" model="@(new PaginacionModelo(Model.Pagina.Numero, Model.Pagina.TotalPaginas, Model.Pagina.TotalElementos, n => Url.Action("Index", new { periodo = Model.Periodo, fecha, pagina = n })!))" />
+    }
+</div>

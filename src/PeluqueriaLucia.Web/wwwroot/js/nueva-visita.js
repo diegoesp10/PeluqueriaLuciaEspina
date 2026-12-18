@@ -1,4 +1,5 @@
-// Nueva visita: buscador de clientes (combo-clientes.js), buscador y filtro de servicios, productos y total en vivo.
+// Nueva visita: buscador de clientes (combo-clientes.js), sus bonos (bonos-visita.js), buscador y filtro de servicios,
+// productos y total en vivo.
 'use strict';
 
 (() => {
@@ -28,12 +29,14 @@
       filtro.checked = true;
       filtrarServicios();
     }
+    bonos?.cargar(c.id);
   }
 
   const combo = window.ComboClientes?.montar(comboRaiz, { alElegir: elegir });
 
   form.querySelector('[data-cliente-cambiar]').addEventListener('click', () => {
     clienteId.value = '';
+    bonos?.vaciar();
     elegido.hidden = true;
     comboRaiz.hidden = false;
     combo?.limpiar();
@@ -75,7 +78,9 @@
 
   const recalcular = () => {
     const marcados = opciones.map((o) => o.querySelector('input[type=checkbox]')).filter((i) => i.checked);
-    const servicios = marcados.reduce((suma, i) => suma + importe(form.querySelector(`[data-importe-servicio="${i.value}"]`)), 0);
+    // El precio de lo pagado con bono está desactivado: no suma
+    const servicios = marcados.map((i) => form.querySelector(`[data-importe-servicio="${i.value}"]`))
+      .reduce((suma, precio) => suma + (precio.disabled ? 0 : importe(precio)), 0);
     let unidades = 0;
     const productos = lineasProducto().reduce((suma, fila) => {
       const cantidad = Math.max(0, Math.trunc(Number(fila.querySelector('[data-linea-cantidad]').value) || 0));
@@ -95,16 +100,54 @@
   buscadorServicios?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') e.preventDefault();
   });
+
+  // ── Pagar con bono ───────────────────────────────────────────────────────
+  const casillaDe = (opcion) => opcion.querySelector('input[type=checkbox]');
+  const opcionDe = (servicioId) => opciones.find((o) => casillaDe(o).value === String(servicioId));
+  // Los que marcó «Descontar»: al deshacerlo se quitan de la visita, para no cobrarlos sin querer
+  const marcadosPorBono = new Set();
+
+  const pintarImporte = (opcion) => {
+    const marcado = casillaDe(opcion).checked;
+    const conBono = marcado && Boolean(bonos?.pagado(casillaDe(opcion).value));
+    const seCobra = marcado && !conBono;
+    opcion.querySelector('[data-importe-servicio]').disabled = !seCobra;
+    opcion.querySelector('.importe-visita').hidden = !seCobra;
+    const base = opcion.querySelector('[data-importe-base]');
+    base.hidden = seCobra;
+    base.textContent = conBono ? euros.format(0) : base.dataset.importeBase;
+    opcion.classList.toggle('linea-con-bono', conBono);
+  };
+
+  const bonos = window.BonosVisita?.montar(form, {
+    fila: opcionDe,
+    alCambiar(servicioId, conBono, seCobra) {
+      const opcion = opcionDe(servicioId);
+      if (!opcion) return;
+      const check = casillaDe(opcion);
+      if (conBono && !check.checked) {
+        check.checked = true;
+        marcadosPorBono.add(servicioId);
+      } else if (!conBono) {
+        if (marcadosPorBono.delete(servicioId) && !seCobra) check.checked = false;
+      }
+      pintarImporte(opcion);
+      filtrarServicios();
+      recalcular();
+    },
+  });
+
   opciones.forEach((o) => {
-    const check = o.querySelector('input[type=checkbox]'), precio = o.querySelector('[data-importe-servicio]');
-    check.addEventListener('change',() => {
-      precio.disabled = !check.checked;
-      o.querySelector('.importe-visita').hidden = !check.checked;
-      o.querySelector('[data-importe-base]').hidden = check.checked;
+    const check = casillaDe(o);
+    check.addEventListener('change', () => {
+      if (!check.checked) bonos?.quitar(check.value);
+      pintarImporte(o);
       recalcular();
     });
-    precio.addEventListener('input',recalcular);
+    o.querySelector('[data-importe-servicio]').addEventListener('input', recalcular);
+    pintarImporte(o);
   });
+
   // ── Productos ────────────────────────────────────────────────────────────
   // El buscador (select-buscable.js, también con el lector de códigos) elige el producto; «Añadir» crea su fila, vendida
   // o usada en el servicio (entonces hay que decir si se ha terminado). Elegir uno que ya está igual suma unidades. Pedir

@@ -8,9 +8,16 @@
 
 <div class="ticket-pagina">
     <div class="ticket-barra no-print">
-        <a class="back-link" asp-action="Detalle" asp-route-id="@v.Id"><icono nombre="anterior" tamano="20" /> Visita</a>
+        @if (Model.Volver is { } volver)
+        {
+            <a class="back-link" href="@volver"><icono nombre="anterior" tamano="20" /> Tickets</a>
+        }
+        else
+        {
+            <a class="back-link" asp-action="Detalle" asp-route-id="@v.Id"><icono nombre="anterior" tamano="20" /> Visita</a>
+        }
         <div class="acciones">
-            <a class="btn btn-gray" asp-action="Index" asp-route-fecha="@v.Fecha.ToString("yyyy-MM-dd")">Hecho</a>
+            <a class="btn btn-gray" href="@(Model.Volver ?? Url.Action("Index", new { fecha = v.Fecha.ToString("yyyy-MM-dd") }))">Hecho</a>
             @if (Model.ConImpresoraTermica)
             {
                 <button type="button" class="btn btn-gray" data-imprimir title="Imprimir con el diálogo del navegador"><icono nombre="imprimir" tamano="18" /> Navegador</button>

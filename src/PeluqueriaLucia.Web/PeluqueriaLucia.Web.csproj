@@ -16,6 +16,8 @@
     <Content Remove="Publico\textos.en.json" />
     <!-- WithCulture=false: el «.en» del nombre no indica un ensamblado satélite de recursos -->
     <EmbeddedResource Include="Publico\textos.en.json" LogicalName="PeluqueriaLucia.Web.Publico.textos.en.json" WithCulture="false" />
+    <!-- Fuente libre de los tickets en PDF, recortada a los alfabetos latino, griego y cirílico (licencia en la misma carpeta) -->
+    <EmbeddedResource Include="Infraestructura\Impresion\Fuentes\*.ttf" LogicalName="%(Filename)%(Extension)" />
     <Content Update="contenido-publico.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\PeluqueriaLucia.Infrastructure\PeluqueriaLucia.Infrastructure.csproj" />
   </ItemGroup>

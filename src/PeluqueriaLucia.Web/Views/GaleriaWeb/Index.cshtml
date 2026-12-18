@@ -12,146 +12,127 @@
     {
         MomentoFoto.Antes => T["Antes"],
         MomentoFoto.Despues => T["Después"],
-        _ => string.Empty,
+        _ => T["Resultado"],
     };
     var ver = Model.SoloPasarela ? GaleriaPublicaModelo.VerPasarela : null;
 }
 <section class="seccion-publica galeria-portada">
-    <div>
-        <p class="etiqueta" data-anima="subir"><icono nombre="imagen" tamano="16" /> @T["GALERÍA · RESULTADOS REALES"]</p>
-        <h1 data-dividir>@T["Del antes"]<br /><em>@T["al después."]</em></h1>
-        <p class="intro" data-anima="subir">@T["Trabajos hechos en el salón, tal cual salen por la puerta. Desliza sobre la foto para comparar el antes y el después."]</p>
-    </div>
+    <p class="etiqueta" data-anima="subir"><icono nombre="imagen" tamano="16" /> @T["GALERÍA · RESULTADOS REALES"]</p>
+    <h1 data-dividir>@T["Del antes"] <em>@T["al después."]</em></h1>
+    <p class="intro" data-anima="subir">@T["Trabajos hechos en el salón, tal cual salen por la puerta. Baja despacio y pasa de uno a otro."]</p>
+    <p class="galeria-permiso" data-anima="subir">@T["Publicamos cada foto siempre con el permiso de quien aparece en ella."]</p>
 </section>
-<section class="seccion-publica galeria-publica" aria-labelledby="galeria-titulo">
-    <h2 class="sr-only" id="galeria-titulo">@(Model.SoloPasarela ? T["Antes y después"] : T["Todos los trabajos"])</h2>
-    <div class="galeria-barra" data-anima="subir">
-        <nav class="segmented galeria-filtro" aria-label="@T["Qué trabajos ver"]">
-            <a asp-action="Index" class="@(Model.SoloPasarela ? "" : "is-active")" aria-current="@(Model.SoloPasarela ? null : "page")">@T["Todos"]</a>
-            <a asp-action="Index" asp-route-ver="@GaleriaPublicaModelo.VerPasarela" class="@(Model.SoloPasarela ? "is-active" : "")" aria-current="@(Model.SoloPasarela ? "page" : null)">@T["Antes y después"]</a>
-        </nav>
-        @* Abre la hoja «Sobre las fotos» sin JavaScript (commandfor/command); galeria.js lo hace en los navegadores que no lo admiten *@
-        <button type="button" class="galeria-info-boton" commandfor="galeria-info" command="show-modal" aria-haspopup="dialog"
-                aria-label="@T["Sobre las fotos"]" title="@T["Sobre las fotos"]"><icono nombre="informacion" tamano="20" /></button>
-    </div>
 
-    @if (pagina.TotalElementos == 0)
-    {
-        <div class="galeria-vacia" data-anima="subir">
-            <span class="sorteo-sello" aria-hidden="true"><icono nombre="imagen" tamano="30" /></span>
-            <p>@(Model.SoloPasarela ? T["Pronto verás aquí el antes y el después de nuestros trabajos."] : T["Muy pronto verás aquí los resultados de nuestro trabajo."])</p>
-        </div>
-    }
-    else
-    {
-        <div class="galeria-rejilla" data-anima-grupo>
-            @foreach (var trabajo in pagina.Elementos)
+@* Pasarela: con JavaScript la escena se queda fija y, al bajar o subir, los trabajos avanzan o retroceden (pasarela.js).
+   Sin él, en pantallas muy bajas o con «reducir movimiento», es una rejilla de tarjetas *@
+<section class="galeria-publica" id="trabajos" aria-labelledby="galeria-titulo">
+    <h2 class="sr-only" id="galeria-titulo">@(Model.SoloPasarela ? T["Antes y después"] : T["Todos los trabajos"])</h2>
+    <div class="pasarela" data-pasarela>
+        <div class="pasarela-escena @(pagina.TotalElementos == 0 ? "is-vacia" : "")" data-pasarela-escena>
+            <div class="pasarela-barra">
+                <nav class="pestanas" aria-label="@T["Qué trabajos ver"]">
+                    <a asp-action="Index" asp-fragment="trabajos" aria-current="@(Model.SoloPasarela ? null : "page")">@T["Todos"]</a>
+                    <a asp-action="Index" asp-route-ver="@GaleriaPublicaModelo.VerPasarela" asp-fragment="trabajos" aria-current="@(Model.SoloPasarela ? "page" : null)">@T["Antes y después"]</a>
+                </nav>
+                @if (pagina.TotalElementos > 0)
+                {
+                    <p class="pasarela-cuenta" aria-hidden="true"><strong data-pasarela-actual>1</strong> / @pagina.Elementos.Count</p>
+                }
+            </div>
+
+            @if (pagina.TotalElementos == 0)
             {
-                var titulo = trabajo.TituloEnIdioma(ingles);
-                var portada = trabajo.Portada;
-                var indicePortada = Math.Max(0, trabajo.Fotos.ToList().IndexOf(portada));
-                var visor = trabajo.Fotos.Select(f => new FotoVisor(Foto(f.Id, TamanoFoto.Media), FotosGaleriaWeb.SrcSet(Context, f), Foto(f.Id, TamanoFoto.Grande),
-                    f.Ancho, f.Alto, Momento(f.Momento))).ToList();
-                <article class="galeria-trabajo">
-                    @if (trabajo.EsPasarela)
+                <div class="galeria-vacia" data-anima="subir">
+                    <span class="sorteo-sello" aria-hidden="true"><icono nombre="imagen" tamano="30" /></span>
+                    <p>@(Model.SoloPasarela ? T["Pronto verás aquí el antes y el después de nuestros trabajos."] : T["Muy pronto verás aquí los resultados de nuestro trabajo."])</p>
+                </div>
+            }
+            else
+            {
+                <div class="pasarela-trabajos">
+                    @for (var i = 0; i < pagina.Elementos.Count; i++)
                     {
-                        var antes = trabajo.Antes!;
-                        var despues = trabajo.Despues!;
-                        @* El después es la foto de fondo; el antes se recorta encima hasta la línea, que mueve el control deslizante *@
-                        <div class="comparador" data-comparador>
-                            <img class="comparador-foto" src="@Foto(despues.Id, TamanoFoto.Media)" srcset="@FotosGaleriaWeb.SrcSet(Context, despues)" sizes="@GaleriaPublicaModelo.Tamanos"
-                                 width="@despues.Ancho" height="@despues.Alto" alt="@T.F("{0}: después", titulo)" loading="lazy" decoding="async" />
-                            <img class="comparador-foto comparador-antes" src="@Foto(antes.Id, TamanoFoto.Media)" srcset="@FotosGaleriaWeb.SrcSet(Context, antes)" sizes="@GaleriaPublicaModelo.Tamanos"
-                                 width="@antes.Ancho" height="@antes.Alto" alt="@T.F("{0}: antes", titulo)" loading="lazy" decoding="async" />
-                            <span class="comparador-etiqueta is-antes" aria-hidden="true">@T["Antes"]</span>
-                            <span class="comparador-etiqueta is-despues" aria-hidden="true">@T["Después"]</span>
-                            <span class="comparador-linea" aria-hidden="true"><span class="comparador-asa"><icono nombre="anterior" tamano="14" /><icono nombre="siguiente" tamano="14" /></span></span>
-                            <input class="comparador-control" type="range" min="0" max="100" step="1" value="50"
-                                   aria-label="@T.F("Comparar el antes y el después de {0}", titulo)" data-comparador-control />
-                        </div>
+                        var trabajo = pagina.Elementos[i];
+                        var titulo = trabajo.TituloEnIdioma(ingles);
+                        var portada = trabajo.Portada;
+                        var carga = i == 0 ? "eager" : "lazy";
+                        <article class="pasarela-trabajo" id="trabajo-@(i + 1)" data-pasarela-trabajo data-fotos="@titulo">
+                            <div class="pasarela-ambiente" aria-hidden="true" data-pasarela-ambiente><img src="@Foto(portada.Id, TamanoFoto.Mini)" alt="" loading="lazy" decoding="async" /></div>
+                            <div class="pasarela-foto" data-pasarela-foto>
+                                @if (trabajo.EsPasarela)
+                                {
+                                    var antes = trabajo.Antes!;
+                                    var despues = trabajo.Despues!;
+                                    @* El después es la foto de fondo; el antes se recorta encima hasta la línea, que mueven el scroll, el dedo o el control *@
+                                    <div class="comparador" data-comparador>
+                                        <img class="comparador-foto" src="@Foto(despues.Id, TamanoFoto.Media)" srcset="@FotosGaleriaWeb.SrcSet(Context, despues)" sizes="@GaleriaPublicaModelo.Tamanos"
+                                             width="@despues.Ancho" height="@despues.Alto" alt="@T.F("{0}: después", titulo)" loading="@carga" decoding="async" />
+                                        <img class="comparador-foto comparador-antes" src="@Foto(antes.Id, TamanoFoto.Media)" srcset="@FotosGaleriaWeb.SrcSet(Context, antes)" sizes="@GaleriaPublicaModelo.Tamanos"
+                                             width="@antes.Ancho" height="@antes.Alto" alt="@T.F("{0}: antes", titulo)" loading="@carga" decoding="async" />
+                                        <span class="comparador-etiqueta is-antes" aria-hidden="true">@T["Antes"]</span>
+                                        <span class="comparador-etiqueta is-despues" aria-hidden="true">@T["Después"]</span>
+                                        <span class="comparador-linea" aria-hidden="true"><span class="comparador-asa"><icono nombre="anterior" tamano="14" /><icono nombre="siguiente" tamano="14" /></span></span>
+                                        <input class="comparador-control" type="range" min="0" max="100" step="1" value="50"
+                                               aria-label="@T.F("Comparar el antes y el después de {0}", titulo)" data-comparador-control />
+                                    </div>
+                                }
+                                else
+                                {
+                                    <a class="pasarela-ampliar" href="@Foto(portada.Id, TamanoFoto.Grande)" data-foto>
+                                        <img src="@Foto(portada.Id, TamanoFoto.Media)" srcset="@FotosGaleriaWeb.SrcSet(Context, portada)" sizes="@GaleriaPublicaModelo.Tamanos"
+                                             width="@portada.Ancho" height="@portada.Alto" alt="@titulo" loading="@carga" decoding="async" />
+                                    </a>
+                                }
+                            </div>
+                            <div class="pasarela-texto" data-pasarela-texto>
+                                <p class="etiqueta">@trabajo.Fecha.ToString(T["MMMM 'de' yyyy"], cultura).ToUpper(cultura)</p>
+                                <h3>@titulo</h3>
+                                @if (trabajo.ServicioEnIdioma(ingles) is { } servicio)
+                                {
+                                    <p class="pasarela-servicio"><icono nombre="tijeras" tamano="14" /> @servicio</p>
+                                }
+                                @if (trabajo.DescripcionEnIdioma(ingles) is { } descripcion)
+                                {
+                                    <p class="pasarela-descripcion">@descripcion</p>
+                                }
+                                @if (trabajo.Fotos.Count > 1)
+                                {
+                                    <ul class="pasarela-minis" role="list" aria-label="@T.F("Fotos de {0}", titulo)">
+                                        @foreach (var foto in trabajo.Fotos)
+                                        {
+                                            <li><a href="@Foto(foto.Id, TamanoFoto.Grande)" data-foto data-foto-serie><img src="@Foto(foto.Id, TamanoFoto.Mini)" alt="@Momento(foto.Momento)" loading="lazy" decoding="async" /></a></li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        </article>
                     }
-                    else
-                    {
-                        <a class="galeria-trabajo-foto" href="@Foto(portada.Id, TamanoFoto.Grande)" data-visor-abrir="@indicePortada"
-                           aria-label="@T.F("Ver las fotos de {0}", titulo)">
-                            <img src="@Foto(portada.Id, TamanoFoto.Media)" srcset="@FotosGaleriaWeb.SrcSet(Context, portada)" sizes="@GaleriaPublicaModelo.Tamanos"
-                                 width="@portada.Ancho" height="@portada.Alto" alt="@titulo" loading="lazy" decoding="async" />
-                            @if (trabajo.Fotos.Count > 1)
-                            {
-                                <span class="galeria-contador"><icono nombre="cuadricula" tamano="14" /> @trabajo.Fotos.Count</span>
-                            }
-                        </a>
-                    }
-                    <div class="galeria-trabajo-texto">
-                        <p class="etiqueta">@trabajo.Fecha.ToString(T["MMMM 'de' yyyy"], cultura).ToUpper(cultura)</p>
-                        <h3>@titulo</h3>
-                        @if (trabajo.ServicioEnIdioma(ingles) is { } servicio)
+                </div>
+                @if (pagina.Elementos.Count > 1)
+                {
+                    <nav class="pasarela-tira" aria-label="@T["Trabajos"]" data-pasarela-tira>
+                        @for (var i = 0; i < pagina.Elementos.Count; i++)
                         {
-                            <p class="galeria-trabajo-servicio"><icono nombre="tijeras" tamano="14" /> @servicio</p>
+                            var titulo = pagina.Elementos[i].TituloEnIdioma(ingles);
+                            <a href="#trabajo-@(i + 1)" title="@titulo" aria-label="@titulo" aria-current="@(i == 0 ? "true" : null)"><img src="@Foto(pagina.Elementos[i].Portada.Id, TamanoFoto.Mini)" alt="" loading="lazy" decoding="async" /></a>
                         }
-                        @if (trabajo.DescripcionEnIdioma(ingles) is { } descripcion)
-                        {
-                            <p class="galeria-trabajo-descripcion">@descripcion</p>
-                        }
-                        @if (trabajo.EsPasarela || trabajo.Fotos.Count > 1)
-                        {
-                            <a class="enlace-flecha galeria-ver" href="@Foto(portada.Id, TamanoFoto.Grande)" data-visor-abrir="0">
-                                @(trabajo.Fotos.Count == 1 ? T["Ver la foto"] : T.F("Ver las {0} fotos", trabajo.Fotos.Count)) <icono nombre="flecha" tamano="14" />
-                            </a>
-                        }
-                    </div>
-                    <script type="application/json" data-visor-fotos>@Json.Serialize(new { titulo, fotos = visor })</script>
-                </article>
+                    </nav>
+                }
             }
         </div>
-        @if (pagina.TotalPaginas > 1)
-        {
-            <nav class="pager" aria-label="@T["Páginas de la galería"]">
-                @if (pagina.HayAnterior)
-                {
-                    <a class="btn btn-gray" href="@Url.Action("Index", new { ver, pagina = pagina.Numero > 2 ? pagina.Numero - 1 : (int?)null })">@T["Anterior"]</a>
-                }
-                <span>@pagina.Numero / @pagina.TotalPaginas</span>
-                @if (pagina.HaySiguiente)
-                {
-                    <a class="btn btn-gray" href="@Url.Action("Index", new { ver, pagina = pagina.Numero + 1 })">@T["Siguiente"]</a>
-                }
-            </nav>
-        }
-    }
-    <div class="botones" data-anima="subir">
-        <a class="btn btn-primary" asp-controller="Agenda" asp-action="Index" data-magnetico>@T["Reserva tu próxima cita"] <icono nombre="flecha-salir" tamano="14" /></a>
-        <a class="enlace-flecha" asp-controller="Inicio" asp-action="Servicios">@T["Nuestros servicios"] <icono nombre="flecha" tamano="14" /></a>
     </div>
+    @if (pagina.TotalPaginas > 1)
+    {
+        <nav class="pestanas galeria-paginas" aria-label="@T["Páginas de la galería"]">
+            @for (var n = 1; n <= pagina.TotalPaginas; n++)
+            {
+                <a asp-action="Index" asp-route-ver="@ver" asp-route-pagina="@(n > 1 ? n : null)" asp-fragment="trabajos" aria-current="@(n == pagina.Numero ? "page" : null)">@n</a>
+            }
+        </nav>
+    }
 </section>
 
-@* Hoja «Sobre las fotos»: centrada; en el móvil sube desde abajo. Se cierra con Escape, con la ✕ o tocando fuera *@
-<dialog class="galeria-info" id="galeria-info" aria-labelledby="galeria-info-titulo" aria-describedby="galeria-info-texto" data-galeria-info data-lenis-prevent>
-    <div class="galeria-info-contenido">
-        <header class="galeria-info-cabecera">
-            <span class="galeria-info-sello" aria-hidden="true"><icono nombre="informacion" tamano="20" /></span>
-            <h2 id="galeria-info-titulo">@T["Sobre las fotos"]</h2>
-            <form method="dialog" asp-antiforgery="false"><button class="galeria-info-cerrar" aria-label="@T["Cerrar"]"><icono nombre="cerrar" tamano="16" /></button></form>
-        </header>
-        <p id="galeria-info-texto">@T["Publicamos cada foto siempre con el permiso de quien aparece en ella."]</p>
-    </div>
-</dialog>
-
-@* Visor de fotos: lo abre galeria.js. Sin JavaScript, los enlaces abren la foto grande directamente *@
-<dialog class="galeria-visor" data-visor data-lenis-prevent aria-labelledby="galeria-visor-titulo">
-    <div class="galeria-visor-cabecera">
-        <p class="galeria-visor-titulo" id="galeria-visor-titulo" data-visor-titulo></p>
-        <p class="galeria-visor-cuenta" data-visor-cuenta aria-live="polite"></p>
-        <form method="dialog" asp-antiforgery="false"><button class="galeria-visor-boton" aria-label="@T["Cerrar"]"><icono nombre="cerrar" tamano="20" /></button></form>
-    </div>
-    <figure class="galeria-visor-figura">
-        <img data-visor-imagen alt="" sizes="100vw" />
-        <figcaption data-visor-texto></figcaption>
-    </figure>
-    <button type="button" class="galeria-visor-boton galeria-visor-anterior" data-visor-anterior aria-label="@T["Foto anterior"]"><icono nombre="anterior" tamano="22" /></button>
-    <button type="button" class="galeria-visor-boton galeria-visor-siguiente" data-visor-siguiente aria-label="@T["Foto siguiente"]"><icono nombre="siguiente" tamano="22" /></button>
-</dialog>
-
 @section Scripts {
-    <script src="~/js/galeria.js" asp-append-version="true" defer></script>
+    <script src="~/js/comparador.js" asp-append-version="true"></script>
+    <script src="~/js/pasarela.js" asp-append-version="true"></script>
 }

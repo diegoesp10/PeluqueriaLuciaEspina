@@ -59,9 +59,11 @@ public sealed class Visita
 
     public bool EstaCobrada => Estado == EstadoVisita.Cobrada;
 
+    /// <summary><paramref name="precios"/> y <paramref name="conBono"/>, por servicio; lo pagado con bono no necesita precio.</summary>
     public static Visita Registrar(
         Cliente cliente, DateTime fecha, FormaPago formaPago, IReadOnlyCollection<Servicio> servicios,
-        IReadOnlyDictionary<int, decimal>? precios = null, IReadOnlyCollection<ProductoPedido>? productos = null)
+        IReadOnlyDictionary<int, decimal>? precios = null, IReadOnlyCollection<ProductoPedido>? productos = null,
+        IReadOnlyDictionary<int, PagoConBono>? conBono = null)
     {
         ArgumentNullException.ThrowIfNull(cliente);
         productos ??= [];
@@ -81,7 +83,13 @@ public sealed class Visita
             FormaPago = formaPago,
             Estado = EstadoVisita.Pendiente,
         };
-        visita._lineas.AddRange(servicios.Select(s => LineaVisita.Desde(s, precios is not null && precios.TryGetValue(s.Id, out var precio) ? precio : null)));
+        foreach (var servicio in servicios)
+        {
+            if (conBono?.GetValueOrDefault(servicio.Id) is { } pago)
+                visita.AgregarConBono(servicio, pago);
+            else
+                visita._lineas.Add(LineaVisita.Desde(servicio, precios is not null && precios.TryGetValue(servicio.Id, out var precio) ? precio : null));
+        }
         foreach (var pedido in productos)
             visita.AgregarProducto(pedido.Producto, pedido.Cantidad, pedido.PrecioUnitario, pedido.Uso);
         return visita;
@@ -122,14 +130,18 @@ public sealed class Visita
 
     public LineaVisita AgregarServicio(Servicio servicio, decimal? precio = null)
     {
-        ArgumentNullException.ThrowIfNull(servicio);
-        ComprobarPendiente("añadir servicios", "Servicios");
-        if (!servicio.Activo)
-            throw new ReglaDeNegocioException($"«{servicio.Nombre}» está archivado y ya no se ofrece.", "Servicios");
-        if (servicio.EsBono)
-            throw new ReglaDeNegocioException(SoloDesdeLaFicha(servicio), "Servicios");
-
+        ComprobarQueSeAnade(servicio);
         var linea = LineaVisita.Desde(servicio, precio);
+        _lineas.Add(linea);
+        return linea;
+    }
+
+    /// <summary>Añade el servicio ya pagado con el bono, a 0,00 €.</summary>
+    public LineaVisita AgregarConBono(Servicio servicio, PagoConBono pago)
+    {
+        ComprobarQueSeAnade(servicio);
+        ComprobarBono(servicio.Id, servicio.Nombre, pago);
+        var linea = LineaVisita.Pagada(servicio, pago.Bono);
         _lineas.Add(linea);
         return linea;
     }
@@ -143,19 +155,15 @@ public sealed class Visita
         return linea;
     }
 
-    /// <summary><paramref name="usados"/>: servicios iguales ya gastados de ese bono, en esta y en otras visitas.</summary>
-    public void PagarConBono(int lineaId, BonoCliente bono, int usados)
+    public void PagarConBono(int lineaId, PagoConBono pago)
     {
-        ArgumentNullException.ThrowIfNull(bono);
         ComprobarPendiente("pagar con un bono", "Servicios");
         var linea = _lineas.FirstOrDefault(l => l.Id == lineaId)
             ?? throw new ReglaDeNegocioException("Ese servicio ya no está en la visita.", "Servicios");
         if (linea.ConBono)
             throw new ReglaDeNegocioException($"«{linea.Nombre}» ya se paga con un bono.", "Servicios");
-        if (bono.ClienteId != ClienteId)
-            throw new ReglaDeNegocioException("Ese bono es de otro cliente.", "Servicios");
-        bono.ComprobarDisponible(linea.ServicioId, linea.Nombre, usados);
-        linea.PagarConBono(bono.Id);
+        ComprobarBono(linea.ServicioId, linea.Nombre, pago);
+        linea.PagarConBono(pago.Bono.Id);
     }
 
     public void QuitarBono(int lineaId, decimal precio)
@@ -308,6 +316,24 @@ public sealed class Visita
     {
         if (EstaCobrada)
             throw new ReglaDeNegocioException("No se puede eliminar una visita que ya está cobrada.");
+    }
+
+    private void ComprobarQueSeAnade(Servicio servicio)
+    {
+        ArgumentNullException.ThrowIfNull(servicio);
+        ComprobarPendiente("añadir servicios", "Servicios");
+        if (!servicio.Activo)
+            throw new ReglaDeNegocioException($"«{servicio.Nombre}» está archivado y ya no se ofrece.", "Servicios");
+        if (servicio.EsBono)
+            throw new ReglaDeNegocioException(SoloDesdeLaFicha(servicio), "Servicios");
+    }
+
+    private void ComprobarBono(int servicioId, string nombre, PagoConBono pago)
+    {
+        ArgumentNullException.ThrowIfNull(pago);
+        if (pago.Bono.ClienteId != ClienteId)
+            throw new ReglaDeNegocioException("Ese bono es de otro cliente.", "Servicios");
+        pago.Bono.ComprobarDisponible(servicioId, nombre, pago.Usados);
     }
 
     private void ComprobarPendiente(string accion, string campo = "Productos")

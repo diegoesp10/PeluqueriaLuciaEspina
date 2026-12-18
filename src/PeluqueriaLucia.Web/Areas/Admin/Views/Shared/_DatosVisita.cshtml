@@ -1,0 +1,26 @@
+@* Lo que se lee de una visita en una lista: quién, cuándo, qué y cuánto. Con ViewData["MostrarNumero"], el número de su ticket. *@
+@model Visita
+@{
+    var cliente = Model.Cliente;
+    var momento = ViewData["MostrarFecha"] is true ? $"{Formato.FechaCorta(Model.Fecha)} · {Formato.Hora(Model.Fecha)}" : Formato.Hora(Model.Fecha);
+}
+<span class="avatar @(cliente is null ? "tint-gray" : Formato.Tinte(cliente.Sexo))">@(cliente?.Iniciales ?? "?")</span>
+<span class="row-main">
+    <span class="row-title">@(cliente?.NombreCompleto ?? "Sin cliente")</span>
+    <span class="row-sub">
+        <span class="num">@(ViewData["MostrarNumero"] is true ? $"Nº {Model.Id} · " : "")@momento</span>
+        · @string.Join(", ", Model.Lineas.Select(l => l.Nombre).Concat(Model.Productos.Select(p => p.Cantidad == 1 ? p.Nombre : $"{p.Cantidad} × {p.Nombre}")))
+    </span>
+</span>
+<span class="row-end">
+    @if (Model.EstaCobrada)
+    {
+        <span class="pill tint-green"><icono nombre="@Formato.Icono(Model.FormaPago)" tamano="13" /> @Formato.Texto(Model.FormaPago)</span>
+    }
+    else
+    {
+        <span class="pill tint-orange">Pendiente</span>
+    }
+    <span class="row-amount">@Formato.Euros(Model.Total)</span>
+    <span class="row-chevron"><icono nombre="siguiente" tamano="16" /></span>
+</span>
