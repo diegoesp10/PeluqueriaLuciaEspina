@@ -10,7 +10,7 @@ public sealed class AgendaTests
 {
     private sealed class Reloj : TimeProvider { public DateTimeOffset Ahora=new(2026,10,10,8,0,0,TimeSpan.Zero); public override DateTimeOffset GetUtcNow()=>Ahora; }
     private static AgendaService Crear(PeluqueriaDbContext db, TimeProvider reloj) => new(new RepositorioAgenda(db),
-        new PeluqueriaLucia.Infrastructure.Seguridad.ProtectorSecretos(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()), reloj);
+        new PeluqueriaLucia.Infrastructure.Seguridad.ProtectorSecretos(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()), reloj, db.Retirada());
     private static readonly DateOnly Dia=new(2026,10,12);
     private static SolicitarCita Datos(TimeOnly hora,string telefono="612345678", Guid? solicitud=null) => new(solicitud??Guid.NewGuid(),Dia,hora,telefono,"Ana prueba",null,"ip-prueba","ana@example.test","Prueba",PeluqueriaLucia.Domain.Comun.Sexo.Otro);
 
@@ -310,18 +310,23 @@ public sealed class AgendaTests
     }
 
     [Fact]
-    public async Task Eliminar_solo_quita_citas_cerradas_y_se_lleva_sus_avisos()
+    public async Task Eliminar_quita_cualquier_cita_sin_cobrar_y_se_lleva_sus_avisos()
     {
         await using var bd=await BaseDeDatosPrueba.CrearAsync(); await using var db=bd.Contexto(); var reloj=new Reloj(); var agenda=Crear(db,reloj);
         var admin=PeluqueriaLucia.Domain.Seguridad.Administrador.Crear("agenda","hash",reloj.Ahora.UtcDateTime); db.Add(admin); await db.SaveChangesAsync();
         var solicitud=await agenda.SolicitarAsync(Datos(new(10,0)),default); Assert.True(solicitud.Exito,solicitud.Error?.Mensaje);
-        Assert.False((await agenda.EliminarCitaAsync(solicitud.Valor!.Id,default)).Exito,"una solicitud abierta no se elimina");
         var r=await db.ReservasCitas.AsNoTracking().SingleAsync(x=>x.Id==solicitud.Valor!.Id);
         Assert.True((await agenda.GestionarAsync(new(r.Id,Convert.ToBase64String(r.Version),EstadoCita.Rechazada,30,true,null,admin.Id),default)).Exito);
         Assert.Single(await db.MensajesCitas.AsNoTracking().Where(x=>x.ReservaId==r.Id).ToListAsync());
         Assert.True((await agenda.EliminarCitaAsync(r.Id,default)).Exito);
         Assert.Empty(await db.ReservasCitas.AsNoTracking().ToListAsync()); Assert.Empty(await db.MensajesCitas.AsNoTracking().ToListAsync());
         Assert.False((await agenda.EliminarCitaAsync(r.Id,default)).Exito,"ya no existe");
+
+        // Sin cancelarla antes, y su hora vuelve a estar libre sin decirle nada al cliente
+        var abierta=await agenda.SolicitarAsync(Datos(new(10,0)),default); Assert.True(abierta.Exito,abierta.Error?.Mensaje);
+        Assert.True((await agenda.EliminarCitaAsync(abierta.Valor!.Id,default)).Exito);
+        Assert.Empty(await db.MensajesCitas.AsNoTracking().ToListAsync());
+        Assert.True((await agenda.SolicitarAsync(Datos(new(10,0)),default)).Exito);
     }
 
     /// <summary>Publicado en la web: con él, el cliente confirma la cita en el momento.</summary>

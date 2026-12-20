@@ -30,7 +30,16 @@ Mientras su visita esté pendiente:
 
 ## Gastarlo
 
-En cada visita pendiente, cada servicio que incluye un bono del cliente lleva el botón **«Pagar con bono · quedan N»**:
+Un bono está **activo** mientras le quede algún servicio (`ResumenBono.Activo`, la única definición): no caduca y vale desde que se da.
+
+Los bonos activos del cliente salen solos, con los servicios que quedan y cuántos, en dos sitios:
+
+- **Nueva visita**: bajo el cliente, al elegirlo (o si ya viene elegido desde su ficha). **Descontar** marca el servicio en la lista a 0,00 €. Pulsarlo otra vez lo deshace. Se gasta al guardar la visita.
+- **Visita pendiente**, también la de una cita: encima de los servicios. **Descontar** paga con el bono ese servicio si está en la visita sin pagar; si no está, lo añade ya pagado.
+
+Si el mismo servicio está en dos bonos, solo se descuenta del más antiguo: en el otro sale «Después». Un servicio archivado en el catálogo no se puede descontar y sale «Archivado».
+
+Además, en la lista de servicios, cada uno que incluye un bono del cliente lleva el botón **«Pagar con bono · quedan N»**:
 
 - **Pagar con bono**: el servicio pasa a 0,00 € y cuenta como gastado. Si tiene varios bonos con ese servicio, se usa el más antiguo.
 - **Cobrarlo aparte**: hasta cobrar la visita, el servicio vuelve a su precio del catálogo y el bono lo recupera.
@@ -48,7 +57,9 @@ Lo gastado no se guarda en un contador aparte: se cuenta en las líneas de las v
   - la lista de lo gastado, con enlace a cada visita.
 - **Lista de clientes**: aro morado en el avatar y «Bono · quedan N». El filtro **Con bono** deja solo los que tienen servicios por gastar.
 - **Agenda**: la tarjeta de la cita lleva «Bono · quedan N».
+- **Nueva visita y visita pendiente**: los bonos activos, con «Descontar» (ver «Gastarlo»).
 - **Visita**: «Con bono · quedan N» junto al nombre del cliente.
+- **Reserva web** (`/citas` y `/en/citas`): con el móvil **y** el correo de la misma ficha, «Tienes un bono activo», cuántos servicios quedan y cuáles, sumando todos sus bonos. No dice el nombre del bono ni nada más de la ficha. Ver «Datos personales en la reserva pública» en [AGENDA.md](AGENDA.md).
 
 ## Base de datos
 

@@ -84,12 +84,12 @@
     {
         <section id="fotos-sorteo" class="sorteo-tablero-panel" aria-labelledby="galeria-sorteo">
             <h2 id="galeria-sorteo">@T["Fotos de los premios"]</h2>
-            <ul class="sorteo-galeria-publica" role="list">
+            <ul class="sorteo-galeria-publica" role="list" data-fotos="@titulo">
                 @for (var i = 0; i < Model.Fotos.Count; i++)
                 {
                     var foto = Model.Fotos[i];
                     var ruta = Url.Action("Foto", new { anuncioId = Model.AnuncioId, fotoId = foto });
-                    <li><a href="@ruta"><img src="@ruta" alt="@T.F("Foto {0} de los premios", i + 1)" loading="lazy" decoding="async" /></a></li>
+                    <li><a href="@ruta" data-foto><img src="@ruta" alt="@T.F("Foto {0} de los premios", i + 1)" loading="lazy" decoding="async" /></a></li>
                 }
             </ul>
         </section>

@@ -85,6 +85,17 @@ public sealed class ComunicacionesCitas(IRepositorioAgenda datos, IProtectorSecr
     }, ct);
     }
 
+    public Task<Resultado> DeclinarAsync(string token, CancellationToken ct) => datos.ExclusivoAsync<Resultado>(async () =>
+    {
+        var r = await PropuestaAsync(token, ct);
+        if (r is null) return new Error("El enlace ha caducado, ya se ha utilizado o la propuesta ha cambiado. Contacta con el equipo.");
+        r.Estado = EstadoCita.Cancelada; r.ConfirmacionHash = null; r.ActualizadaUtc = Utc;
+        r.NotaInterna = $"El cliente respondió en la web que no puede a esa hora. {r.NotaInterna}".Trim();
+        if (r.NotaInterna.Length > AgendaService.LongitudNota) r.NotaInterna = r.NotaInterna[..AgendaService.LongitudNota];
+        foreach (var m in await datos.ListarAsync<MensajeCita>(x => x.ReservaId == r.Id && x.Estado == EstadoNotificacion.Pendiente, ct)) m.Estado = EstadoNotificacion.Obsoleto;
+        return Resultado.Ok();
+    }, ct);
+
     private async Task<(bool Valido, string? Enlace)> EnlaceAsync(MensajeCita m, CancellationToken ct)
     {
         if (m.TokenProtegido is null) return (true, null);

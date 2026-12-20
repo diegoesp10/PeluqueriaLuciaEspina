@@ -1,3 +1,4 @@
+using PeluqueriaLucia.Domain.Bonos;
 using PeluqueriaLucia.Domain.Catalogo;
 
 namespace PeluqueriaLucia.Domain.Visitas;
@@ -25,6 +26,9 @@ public sealed class LineaVisita
 
     internal static LineaVisita Desde(Servicio servicio, decimal? precio = null) =>
         new() { ServicioId = servicio.Id, Nombre = servicio.Nombre, Precio = PrecioValido(precio ?? servicio.Precio, servicio.Nombre) };
+
+    internal static LineaVisita Pagada(Servicio servicio, BonoCliente bono) =>
+        new() { ServicioId = servicio.Id, Nombre = servicio.Nombre, BonoClienteId = bono.Id };
 
     internal void CambiarPrecio(decimal precio) => Precio = PrecioValido(precio, Nombre);
 

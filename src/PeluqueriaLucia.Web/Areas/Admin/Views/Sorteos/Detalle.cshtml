@@ -62,12 +62,12 @@
                 <div class="card card-pad sorteo-fotos-panel">
                     @if (Model.Fotos.Count > 0)
                     {
-                        <ul class="sorteo-fotos-admin">
+                        <ul class="sorteo-fotos-admin" data-fotos="@s.Titulo">
                             @for (var i = 0; i < Model.Fotos.Count; i++)
                             {
                                 var foto = Model.Fotos[i];
                                 <li>
-                                    <a asp-action="Foto" asp-route-id="@s.Id" asp-route-fotoId="@foto">
+                                    <a asp-action="Foto" asp-route-id="@s.Id" asp-route-fotoId="@foto" data-foto>
                                         <img src="@Url.Action("Foto", new { id = s.Id, fotoId = foto })" alt="Foto @(i + 1) del sorteo" loading="lazy" decoding="async" />
                                     </a>
                                     <div class="sorteo-fotos-pie">

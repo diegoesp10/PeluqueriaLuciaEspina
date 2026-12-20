@@ -117,6 +117,15 @@ public sealed class AgendaWebTests
         Assert.Equal(2,await bd.EscalarAsync<int>("SELECT COUNT(*) FROM ReservasCitas"));
     }
     [Fact]
+    public void Los_meses_solo_cambian_hacia_donde_hay_dias_con_hueco()
+    {
+        DateOnly[] huecos=[new(2026,12,21),new(2026,12,28),new(2027,2,3),new(2027,2,1)];
+        PeluqueriaLucia.Web.Models.ReservaPagina En(DateOnly dia)=>new(new(),[],new(dia,30,[]),new(2026,12,18),huecos.ToHashSet());
+
+        Assert.Equal((null,new DateOnly(2027,2,1)),(En(new(2026,12,21)).MesAnterior,En(new(2026,12,21)).MesSiguiente));
+        Assert.Equal((new DateOnly(2026,12,21),null),(En(new(2027,2,3)).MesAnterior,En(new(2027,2,3)).MesSiguiente));
+    }
+    [Fact]
     public async Task Calendario_solo_deja_pulsar_los_dias_con_hueco()
     {
         await using var bd=await BaseDeDatosPrueba.CrearAsync();await using var fabrica=new FabricaWeb(bd.Cadena);using var navegador=fabrica.Cliente();
@@ -126,7 +135,7 @@ public sealed class AgendaWebTests
         Assert.Contains($"href=\"/citas?dia={dia:yyyy-MM-dd}&amp;servicioId=\"",html);
         // El día cerrado se ve atenuado y no se puede pulsar; tampoco los días ya pasados
         Assert.DoesNotContain($"dia={cerrado:yyyy-MM-dd}&amp;",html); Assert.Contains("agenda-dia deshabilitado",html);
-        Assert.DoesNotContain($"dia={dia.AddDays(-3):yyyy-MM-dd}&amp;",html);
+        Assert.DoesNotContain($"dia={DateTime.Today.AddDays(-1):yyyy-MM-dd}&amp;",html);
         // Sin día elegido, la página abre el primero con hueco
         Assert.Matches("class=\"agenda-dia seleccionado\" href=",await navegador.GetStringAsync("/citas"));
     }
@@ -147,7 +156,11 @@ public sealed class AgendaWebTests
         }
     }
     [Fact]
-    public async Task Enlace_publico_exige_post_antifalsificacion_y_no_expone_contacto()
+    public Task Enlace_publico_exige_post_antifalsificacion_y_no_expone_contacto() => ResponderPropuestaAsync("", "Estado=1 AND AceptadaUtc IS NOT NULL", "Cita confirmada");
+    [Fact]
+    public Task Decir_que_no_puede_exige_post_antifalsificacion_cancela_la_cita_y_ofrece_otra_hora() => ResponderPropuestaAsync("/declinar", "Estado=3 AND ConfirmacionHash IS NULL", "Elegir otra hora");
+
+    private static async Task ResponderPropuestaAsync(string respuestaCliente, string queda, string texto)
     {
         await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var fabrica = new FabricaWeb(bd.Cadena, reloj: new Reloj());
         using var cliente = fabrica.Cliente();
@@ -169,12 +182,14 @@ public sealed class AgendaWebTests
         Assert.Equal("no-referrer",respuesta.Headers.GetValues("Referrer-Policy").Single());
         Assert.Contains("no-store",respuesta.Headers.CacheControl!.ToString());
         var html = await respuesta.Content.ReadAsStringAsync();
-        Assert.Contains("Confirmar cita",html); Assert.DoesNotContain("ana@example.test",html); Assert.DoesNotContain("612345678",html); Assert.DoesNotContain("612 345 678",html);
+        Assert.Contains("Confirmar cita",html); Assert.Contains($"action=\"{enlace}/declinar\"",html); Assert.DoesNotContain("ana@example.test",html); Assert.DoesNotContain("612345678",html); Assert.DoesNotContain("612 345 678",html);
         Assert.Equal(1,await bd.EscalarAsync<int>("SELECT COUNT(*) FROM ReservasCitas WHERE Estado=5"));
-        Assert.Equal(HttpStatusCode.BadRequest,(await cliente.PostAsync(enlace,new FormUrlEncodedContent(new Dictionary<string,string>()))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await cliente.PostAsync(enlace+respuestaCliente,new FormUrlEncodedContent(new Dictionary<string,string>()))).StatusCode);
         var token = WebUtility.HtmlDecode(Regex.Match(html,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value);
-        Assert.Equal(HttpStatusCode.Redirect,(await cliente.PostAsync(enlace,new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=token}))).StatusCode);
-        Assert.Equal(1,await bd.EscalarAsync<int>("SELECT COUNT(*) FROM ReservasCitas WHERE Estado=1 AND AceptadaUtc IS NOT NULL"));
+        var respondida=await cliente.PostAsync(enlace+respuestaCliente,new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=token}));
+        Assert.Equal(HttpStatusCode.Redirect,respondida.StatusCode);
+        Assert.Contains(texto,WebUtility.HtmlDecode(await cliente.GetStringAsync(respondida.Headers.Location)));
+        Assert.Equal(1,await bd.EscalarAsync<int>($"SELECT COUNT(*) FROM ReservasCitas WHERE {queda}"));
         Assert.Equal(HttpStatusCode.Gone,(await cliente.GetAsync(enlace)).StatusCode);
     }
     [Fact]

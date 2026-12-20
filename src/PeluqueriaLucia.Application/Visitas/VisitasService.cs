@@ -1,6 +1,9 @@
 using PeluqueriaLucia.Application.Abstracciones;
+using PeluqueriaLucia.Application.Bonos;
 using PeluqueriaLucia.Application.Comun;
 using PeluqueriaLucia.Domain.Agenda;
+using PeluqueriaLucia.Domain.Bonos;
+using PeluqueriaLucia.Domain.Catalogo;
 using PeluqueriaLucia.Domain.Comun;
 using PeluqueriaLucia.Domain.Productos;
 using PeluqueriaLucia.Domain.Visitas;
@@ -16,8 +19,10 @@ public sealed class VisitasService(
     IUnidadDeTrabajo unidadDeTrabajo,
     TimeProvider reloj,
     Gastos.IGastoRepositorio? gastos = null,
-    Bonos.IBonoClienteRepositorio? bonos = null)
+    IBonoClienteRepositorio? bonos = null)
 {
+    private readonly RetiradaVisitas _retirada = new(visitas, bonos);
+
     public const int TamanoPagina = 30;
 
     public Task<Pagina<Visita>> ListarAsync(FiltroVisitas filtro, int pagina, CancellationToken ct = default) =>
@@ -60,7 +65,8 @@ public sealed class VisitasService(
             // Se respeta el orden en que se marcaron para que el ticket salga igual que en pantalla
             var ordenados = ids.Select(id => elegidos.First(s => s.Id == id)).ToList();
             var pedidosVisita = pedidos.Select(p => new ProductoPedido(existencias.First(e => e.Id == p.ProductoId), p.Cantidad, p.PrecioUnitario, p.Uso)).ToList();
-            var visita = Visita.Registrar(cliente, datos.Fecha, datos.FormaPago, ordenados, datos.Precios, pedidosVisita);
+            var conBono = await PagosConBonoAsync(cliente.Id, ordenados.Where(s => datos.ConBono?.Contains(s.Id) == true).ToList(), ct);
+            var visita = Visita.Registrar(cliente, datos.Fecha, datos.FormaPago, ordenados, datos.Precios, pedidosVisita, conBono);
             visitas.Agregar(visita);
             await unidadDeTrabajo.GuardarCambiosAsync(ct);
             return Resultado.Ok(visita.Id);
@@ -136,7 +142,21 @@ public sealed class VisitasService(
             if (bono is null || linea is null)
                 throw new ReglaDeNegocioException("Ese bono o ese servicio ya no están. Vuelve a cargar la página.", "Servicios");
             var usados = (await bonos!.UsosAsync([bono.Id], ct)).Count(u => u.ServicioId == linea.ServicioId && u.LineaId != lineaId);
-            visita.PagarConBono(lineaId, bono, usados);
+            visita.PagarConBono(lineaId, new(bono, usados));
+        }, ct);
+
+    /// <summary>Paga con un bono del cliente ese servicio de la visita; si no está sin pagar en ella, lo añade ya pagado.</summary>
+    public Task<Resultado> DescontarBonoAsync(int id, int servicioId, PreciosVisita? precios = null, CancellationToken ct = default) =>
+        EditarAsync(id, precios, async visita =>
+        {
+            var servicio = await servicios.ObtenerAsync(servicioId, ct);
+            if (servicio is null || visita.ClienteId is not { } clienteId)
+                throw new ReglaDeNegocioException("Ese servicio ya no está. Vuelve a cargar la página.", "Servicios");
+            var pago = (await PagosConBonoAsync(clienteId, [servicio], ct))[servicioId];
+            if (visita.Lineas.FirstOrDefault(l => l.ServicioId == servicioId && !l.ConBono) is { } linea)
+                visita.PagarConBono(linea.Id, pago);
+            else
+                visita.AgregarConBono(servicio, pago);
         }, ct);
 
     /// <summary>El servicio vuelve a su precio del catálogo y el bono lo recupera.</summary>
@@ -204,19 +224,9 @@ public sealed class VisitasService(
         if (visita is null)
             return Error.NoEncontrado("La visita");
 
-        // Los bonos que se vendían con ella se van con la visita, salvo si ya se han gastado en otra
-        var vendidos = bonos is null ? [] : await bonos.VendidosEnVisitaAsync(id, ct);
-        var gastados = vendidos.Count == 0 ? [] : (await bonos!.UsosAsync(vendidos.Select(b => b.Id).ToList(), ct)).Where(u => u.VisitaId != id).ToList();
-
         return await Resultado.ProtegerAsync(async () =>
         {
-            visita.ComprobarQueSePuedeEliminar();
-            if (gastados.Count > 0)
-                throw new ReglaDeNegocioException(
-                    $"«{vendidos.First(b => b.Id == gastados[0].BonoClienteId).Nombre}» se vende en esta visita y ya se ha gastado en otras: no se puede eliminar.");
-            foreach (var bono in vendidos)
-                bonos!.Eliminar(bono);
-            visitas.Eliminar(visita);
+            await _retirada.QuitarAsync(visita, ct);
             await unidadDeTrabajo.GuardarCambiosAsync(ct);
         });
     }
@@ -229,6 +239,14 @@ public sealed class VisitasService(
             return new Error($"No hay visitas ni gastos que exportar ({filtro.Descripcion}).");
 
         return Resultado.Ok(exportador.Exportar(seleccion, pagos, filtro.Descripcion));
+    }
+
+    private async Task<IReadOnlyDictionary<int, PagoConBono>> PagosConBonoAsync(int clienteId, IReadOnlyCollection<Servicio> elegidos, CancellationToken ct)
+    {
+        var suyos = elegidos.Count == 0 || bonos is null ? [] : await bonos.ResumirAsync(clienteId, ct);
+        return elegidos.ToDictionary(s => s.Id, s => suyos.ParaPagar(s.Id) is { } bono
+            ? new PagoConBono(bono.Bono, bono.UsadosDe(s.Id))
+            : throw new ReglaDeNegocioException($"A este cliente ya no le queda «{s.Nombre}» en ningún bono.", "Servicios"));
     }
 
     /// <summary>Aplica antes los precios de pantalla para no perderlos con el cambio; guarda todo o nada.</summary>

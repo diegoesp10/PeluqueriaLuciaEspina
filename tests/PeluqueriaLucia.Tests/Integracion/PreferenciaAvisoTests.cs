@@ -35,7 +35,7 @@ public sealed class PreferenciaAvisoTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _bd.DisposeAsync();
 
-    private AgendaService Agenda(PeluqueriaDbContext db) => new(new RepositorioAgenda(db), _protector, _reloj);
+    private AgendaService Agenda(PeluqueriaDbContext db) => new(new RepositorioAgenda(db), _protector, _reloj, db.Retirada());
 
     private async Task<(Cliente Cliente, int Admin)> FichaAsync(PeluqueriaDbContext db, string? telefono, string? email, CanalConfirmacion? preferencia)
     {
@@ -125,7 +125,8 @@ public sealed class PreferenciaAvisoTests : IAsyncLifetime
         foreach (var id in new[] { avisada, callada })
         {
             var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == id);
-            Assert.True((await agenda.GestionarAsync(new(r.Id, Convert.ToBase64String(r.Version), EstadoCita.Cancelada, 30, true, null, admin), default)).Exito);
+            var cancelada = await agenda.CancelarAsync(new(r.Id, Convert.ToBase64String(r.Version), admin), default);
+            Assert.Equal(new CitaCancelada(ConAviso: id == avisada, ConVisita: false), cancelada.Valor);
         }
 
         var avisos = await db.MensajesCitas.AsNoTracking().OrderBy(m => m.CreadoUtc).ToListAsync();
@@ -134,6 +135,22 @@ public sealed class PreferenciaAvisoTests : IAsyncLifetime
         var cancelacion = avisos.Single(m => m.Estado == EstadoNotificacion.Pendiente);
         Assert.Equal(CanalConfirmacion.WhatsApp, cancelacion.Canal);
         Assert.Contains("se ha cancelado", cancelacion.Texto);
+    }
+
+    [Fact]
+    public async Task Cancelar_una_cita_que_ya_ha_pasado_no_avisa_al_cliente()
+    {
+        await using var db = _bd.Contexto();
+        var (cliente, admin) = await FichaAsync(db, "612345678", null, null);
+        var agenda = Agenda(db);
+        var id = (await agenda.CrearCitaAsync(new(Dia, new(10, 0), 30, cliente.Id, null, null, null, null, false, admin, CanalConfirmacion.WhatsApp), default)).Valor;
+        _reloj.Ahora = _reloj.Ahora.AddMonths(1);
+
+        var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == id);
+        var cancelada = await agenda.CancelarAsync(new(r.Id, Convert.ToBase64String(r.Version), admin), default);
+
+        Assert.Equal(new CitaCancelada(ConAviso: false, ConVisita: false), cancelada.Valor);
+        Assert.Equal(EstadoNotificacion.Obsoleto, (await db.MensajesCitas.AsNoTracking().SingleAsync()).Estado);
     }
 
     [Fact]

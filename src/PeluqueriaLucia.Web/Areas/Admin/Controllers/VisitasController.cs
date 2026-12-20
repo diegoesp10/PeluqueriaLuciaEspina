@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PeluqueriaLucia.Application.Bonos;
 using PeluqueriaLucia.Application.Catalogo;
 using PeluqueriaLucia.Application.Clientes;
 using PeluqueriaLucia.Application.Comun;
 using PeluqueriaLucia.Application.Productos;
 using PeluqueriaLucia.Application.Visitas;
+using PeluqueriaLucia.Domain.Catalogo;
 using PeluqueriaLucia.Domain.Visitas;
 using PeluqueriaLucia.Web.Infraestructura;
 using PeluqueriaLucia.Web.Infraestructura.Impresion;
@@ -24,7 +26,7 @@ public sealed class VisitasController(
     IOptions<DatosNegocio> negocio,
     IOptions<ImpresoraTickets> impresora,
     IWebHostEnvironment entorno,
-    PeluqueriaLucia.Application.Bonos.BonosService bonos) : AdminController
+    BonosService bonos) : AdminController
 {
     private const string PreciosServicios = nameof(VisitaFormulario.PreciosServicios) + "[";
     private const string PreciosProductos = nameof(VisitaFormulario.PreciosProductos) + "[";
@@ -37,7 +39,7 @@ public sealed class VisitasController(
     public async Task<IActionResult> Index(Periodo periodo = Periodo.Dia, DateOnly? fecha = null, int pagina = 1, CancellationToken ct = default)
     {
         var dia = fecha ?? Hoy;
-        var filtro = VisitasIndiceModelo.Filtro(periodo, dia);
+        var filtro = PeriodoModelo.Filtro(periodo, dia);
 
         // Secuencial a propósito: el contexto de base de datos no admite consultas simultáneas
         var listado = await visitas.ListarApuntesAsync(filtro, pagina, ct);
@@ -51,7 +53,7 @@ public sealed class VisitasController(
     public async Task<IActionResult> Exportar(Periodo periodo = Periodo.Dia, DateOnly? fecha = null, CancellationToken ct = default)
     {
         var dia = fecha ?? Hoy;
-        var resultado = await visitas.ExportarAsync(VisitasIndiceModelo.Filtro(periodo, dia), ct);
+        var resultado = await visitas.ExportarAsync(PeriodoModelo.Filtro(periodo, dia), ct);
         if (!resultado.Exito)
         {
             this.AvisarError(resultado.Error!.Mensaje);
@@ -88,7 +90,7 @@ public sealed class VisitasController(
         if (ModelState.IsValid)
         {
             var datos = new NuevaVisita(formulario.ClienteId!.Value, formulario.Fecha!.Value, formulario.FormaPago, formulario.Servicios, formulario.Precios,
-                [.. formulario.Productos.Select(p => new ProductoNuevaVisita(p.ProductoId, p.Cantidad, p.Precio, p.Uso))]);
+                [.. formulario.Productos.Select(p => new ProductoNuevaVisita(p.ProductoId, p.Cantidad, p.Precio, p.Uso))], formulario.ConBono);
             var resultado = await visitas.RegistrarAsync(datos, ct);
             if (resultado.Exito)
             {
@@ -104,6 +106,11 @@ public sealed class VisitasController(
 
         return View(await ModeloNuevaAsync(formulario, ct));
     }
+
+    /// <summary>Los bonos activos del cliente que se acaba de elegir en la visita nueva (bonos-visita.js).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Bonos(int clienteId, CancellationToken ct) =>
+        PartialView("_BonosActivos", await ModeloBonosAsync(clienteId, await catalogo.ListarAsync(null, incluirArchivados: false, ct), [], ct));
 
     /// <summary>Si la cita ya tiene visita, o su cliente tiene otra ese día registrada aparte, abre esa: nunca se cobra dos veces.</summary>
     [HttpPost]
@@ -158,6 +165,11 @@ public sealed class VisitasController(
     [HttpPost]
     public Task<IActionResult> PagarConBono(int id, int lineaId, int bonoId, VisitaFormulario formulario, CancellationToken ct) =>
         EditarAsync(id, formulario, precios => visitas.PagarConBonoAsync(id, lineaId, bonoId, precios, ct), "Pagado con el bono: no se cobra.", null, ct);
+
+    // FromQuery: el formulario ya lleva otro ServicioId, el del desplegable «Añadir un servicio»
+    [HttpPost]
+    public Task<IActionResult> DescontarBono(int id, [FromQuery] int servicioId, VisitaFormulario formulario, CancellationToken ct) =>
+        EditarAsync(id, formulario, precios => visitas.DescontarBonoAsync(id, servicioId, precios, ct), "Descontado del bono: no se cobra.", null, ct);
 
     [HttpPost]
     public Task<IActionResult> QuitarBono(int id, int lineaId, VisitaFormulario formulario, CancellationToken ct) =>
@@ -218,7 +230,7 @@ public sealed class VisitasController(
     }
 
     [HttpPost]
-    public async Task<IActionResult> Eliminar(int id, CancellationToken ct)
+    public async Task<IActionResult> Eliminar(int id, string? volver, CancellationToken ct)
     {
         var fecha = (await visitas.ObtenerAsync(id, ct))?.Fecha;
         var resultado = await visitas.EliminarAsync(id, ct);
@@ -229,14 +241,17 @@ public sealed class VisitasController(
         }
 
         this.AvisarExito("Visita eliminada.");
-        return RedirectToAction(nameof(Index), new { fecha = fecha?.ToString("yyyy-MM-dd") });
+        return Url.IsLocalUrl(volver) ? LocalRedirect(volver) : RedirectToAction(nameof(Index), new { fecha = fecha?.ToString("yyyy-MM-dd") });
     }
 
     [HttpGet]
-    public async Task<IActionResult> Ticket(int id, CancellationToken ct)
+    public async Task<IActionResult> Ticket(int id, string? volver, CancellationToken ct)
     {
         var visita = await visitas.ObtenerAsync(id, ct);
-        return visita is null ? NotFound() : View(new TicketModelo(visita, negocio.Value, await resenas.CodigoTicketAsync(id, ct), impresora.Value));
+        return visita is null ? NotFound() : View(new TicketModelo(visita, negocio.Value, await resenas.CodigoTicketAsync(id, ct), impresora.Value)
+        {
+            Volver = Url.IsLocalUrl(volver) ? volver : null,
+        });
     }
 
     /// <summary>ESC/POS que el navegador manda a la térmica por WebUSB (ticket.js): así imprime igual con la web publicada en Azure.</summary>
@@ -311,8 +326,12 @@ public sealed class VisitasController(
     {
         var cliente = formulario.ClienteId is { } id ? await clientes.ObtenerAsync(id, ct) : null;
         var servicios = await catalogo.ListarAsync(null, incluirArchivados: false, ct);
-        return new NuevaVisitaModelo(formulario, cliente, servicios, await productos.ParaVentaAsync(ct));
+        return new NuevaVisitaModelo(formulario, cliente, servicios, await productos.ParaVentaAsync(ct),
+            await ModeloBonosAsync(cliente?.Id, servicios, formulario.ConBono, ct));
     }
+
+    private async Task<BonosVisitaModelo> ModeloBonosAsync(int? clienteId, IReadOnlyList<Servicio> ofrecidos, IReadOnlyCollection<int> marcados, CancellationToken ct) =>
+        new(clienteId is { } id ? await bonos.DeClienteAsync(id, ct) : [], ofrecidos.Select(s => s.Id).ToHashSet(), marcados);
 
     private async Task<VisitaDetalleModelo> ModeloDetalleAsync(Visita visita, VisitaFormulario formulario, CancellationToken ct, string? abierto = null)
     {

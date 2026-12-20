@@ -4,7 +4,6 @@
     var seleccion=Model.Disponibilidad.Dia;
     var inicio=new DateOnly(seleccion.Year,seleccion.Month,1);
     var desplazamiento=((int)inicio.DayOfWeek+6)%7;
-    var anterior=inicio.AddMonths(-1); var siguiente=inicio.AddMonths(1);
     var citas=Url.Action("Index","Agenda");
     var servicio=Model.Formulario.ServicioId;
     var otro=Model.Formulario.ServicioOtro;
@@ -29,7 +28,12 @@
 <section class="seccion-publica agenda-publica">
     <div class="agenda-calendario card" data-anima="subir">
         <form method="get" action="@citas" class="agenda-servicio" data-lista-flotante>
-            <label for="dia-agenda">@T["Día de tu cita"]</label><input id="dia-agenda" type="date" name="dia" value="@seleccion.ToString("yyyy-MM-dd")" min="@Model.Hoy.ToString("yyyy-MM-dd")" max="@Model.Hoy.AddDays(90).ToString("yyyy-MM-dd")" />
+            @* Solo lectura: el día se elige en el calendario *@
+            <div class="agenda-elegido" data-reserva-dia="@seleccion.ToString("yyyy-MM-dd")">
+                <input type="hidden" name="dia" value="@seleccion.ToString("yyyy-MM-dd")" />
+                <span class="agenda-elegido-hoja" aria-hidden="true"><span>@seleccion.ToString("MMM").TrimEnd('.')</span><strong>@seleccion.Day</strong></span>
+                <p><span class="agenda-elegido-titulo">@T["Día de tu cita"]</span><strong>@seleccion.ToString("dddd")</strong><span>@seleccion.ToString(Textos.EnIngles ? "d MMMM yyyy" : "d 'de' MMMM 'de' yyyy")</span></p>
+            </div>
             @* Con JavaScript (agenda-publica.js): filtro por público, búsqueda al escribir y texto libre si el servicio no está en la lista *@
             @* «¿Para quién es la cita?» es el sexo de la reserva (campo oculto del formulario de al lado) y filtra los cuidados *@
             <fieldset class="agenda-para" data-para hidden><legend>@T["¿Para quién es la cita?"]</legend><div class="segmented segmented-block">@foreach(var valor in new[]{"Hombre","Mujer","Otro"}){<label><input type="radio" name="para" value="@valor" checked="@(para==valor)" /> @T[valor]</label>}</div><p class="agenda-para-aviso" role="alert" data-para-aviso hidden>@T["Indica para quién es la cita: hombre, mujer u otro."]</p>@Html.ValidationMessage("Formulario.Sexo")</fieldset>
@@ -41,8 +45,14 @@
         @* Con JavaScript (agenda-reserva.js), los días y los meses se cambian sin recargar la página: se trae la página nueva y se
            cambian solo este bloque, la fecha y las horas, sin tocar lo que se ha escrito *@
         <div class="agenda-calendario-dias" data-reserva-calendario>
-        @* Las flechas llevan al primer día con hueco de ese mes *@
-        <div class="agenda-mes"><a class="btn btn-gray" href="@Enlace(Model.DiaDelMes(anterior))" aria-label="@T["Mes anterior"]"><icono nombre="anterior" tamano="18" /></a><h2>@inicio.ToString("MMMM yyyy")</h2><a class="btn btn-gray" href="@Enlace(Model.DiaDelMes(siguiente))" aria-label="@T["Mes siguiente"]"><icono nombre="siguiente" tamano="18" /></a></div>
+        @* Cada flecha lleva al primer día con hueco; sin huecos hacia ese lado, no se puede pulsar *@
+        <div class="agenda-mes">
+            @if(Model.MesAnterior is { } anterior){<a class="btn btn-gray" href="@Enlace(anterior)" aria-label="@T["Mes anterior"]"><icono nombre="anterior" tamano="18" /></a>}
+            else{<span class="btn btn-gray agenda-mes-tope" aria-hidden="true"><icono nombre="anterior" tamano="18" /></span>}
+            <h2>@inicio.ToString("MMMM yyyy")</h2>
+            @if(Model.MesSiguiente is { } siguiente){<a class="btn btn-gray" href="@Enlace(siguiente)" aria-label="@T["Mes siguiente"]"><icono nombre="siguiente" tamano="18" /></a>}
+            else{<span class="btn btn-gray agenda-mes-tope" aria-hidden="true"><icono nombre="siguiente" tamano="18" /></span>}
+        </div>
         @* Solo se pueden pulsar los días con alguna hora libre para el cuidado elegido; los cerrados, completos o fuera de plazo se atenúan *@
         <div class="agenda-dias" aria-label="@T["Calendario de citas"]">
             @foreach(var nombre in Textos.EnIngles ? new[]{"M","T","W","T","F","S","S"} : new[]{"L","M","X","J","V","S","D"}){<span class="agenda-semana" aria-hidden="true">@nombre</span>}
@@ -56,7 +66,7 @@
         </div>
         <p class="nota">@T["Los días atenuados no tienen horas libres para el cuidado elegido. Horario del salón · Oviedo."]</p>
     </div>
-    <form method="post" action="@citas" class="card agenda-formulario" data-anima="subir" data-url-reconocer="@Url.Action("Reconocer","Agenda")">
+    <form method="post" action="@citas" class="card agenda-formulario" data-anima="subir" data-url-reconocer="@Url.Action("Reconocer","Agenda")" data-url-bono="@Url.Action("Bono","Agenda")">
         @Html.AntiForgeryToken()
         <h2 data-reserva-fecha>@seleccion.ToString(Textos.EnIngles ? "dddd, d MMMM" : "dddd, d 'de' MMMM")</h2>
         <p>@T["Tu cuidado empieza aquí."]</p>
@@ -83,10 +93,16 @@
         <div class="form-field"><label asp-for="Formulario.Telefono">@T["Móvil de contacto"]</label><input asp-for="Formulario.Telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="612 345 678" required /><small>@T["Móvil español, con o sin +34. Si no nos dejas correo, te avisaremos por WhatsApp."]</small></div>
         <div class="form-field"><label asp-for="Formulario.Correo">@T["Correo electrónico (opcional)"]</label><input asp-for="Formulario.Correo" type="email" autocomplete="email" maxlength="254" placeholder="@T["tu@correo.es"]" /><small>@T["Te enviaremos ahí la confirmación de tu cita."]</small></div>
         <p class="agenda-ficha" role="status" aria-live="polite" data-ficha-estado hidden></p>
+        @* Solo con el móvil y el correo de la misma ficha (reconocer-cliente.js) *@
+        <div class="agenda-bono" role="status" aria-live="polite" data-bono-estado data-texto-uno="@T["Te queda 1 servicio:"]" data-texto-varios="@T["Te quedan {0} servicios:"]" hidden>
+            <icono nombre="bono" tamano="20" />
+            <div><strong>@T["Tienes un bono activo"]</strong> <span data-bono-quedan></span>
+            <ul data-bono-servicios></ul>
+            <small>@T["Podrás usarlo al pagar en el salón."]</small></div>
+        </div>
         <input type="hidden" name="Formulario.Sexo" value="@para" data-sexo-cita />
-        <label class="agenda-consentimiento"><input asp-for="Formulario.Consentimiento" required /> <span>@T["Acepto que el salón use mis datos de contacto para gestionar esta cita y avisarme por correo o WhatsApp."] <a asp-controller="Legal" asp-action="Privacidad" target="_blank">@T["Política de privacidad"]</a> · <a asp-controller="Legal" asp-action="Terminos" target="_blank">@T["Términos y condiciones"]</a></span></label>
+        <label class="agenda-consentimiento"><input asp-for="Formulario.Consentimiento" required /> <span>@T["Acepto la"] <a asp-controller="Legal" asp-action="Privacidad" target="_blank">@T["política de privacidad"]</a> @T["y los"] <a asp-controller="Legal" asp-action="Terminos" target="_blank">@T["términos y condiciones"]</a>@T[", y que el salón use mis datos de contacto para gestionar esta cita y avisarme por correo o WhatsApp. Nunca se muestran al público."]</span></label>
         <button class="btn btn-primary btn-block" type="submit" disabled="@(disp.Horas.Count==0)" data-reserva-enviar>@T["Solicitar mi cita"] <icono nombre="flecha" tamano="14" /></button>
-        <p class="nota">@T["En el paso siguiente revisas la cita y la confirmas. Si pides una consulta o una hora que acaba después del cierre, el salón la revisará antes y te enviará una propuesta. Tus datos nunca se muestran al público."]</p>
     </form>
 </section>
 </div>

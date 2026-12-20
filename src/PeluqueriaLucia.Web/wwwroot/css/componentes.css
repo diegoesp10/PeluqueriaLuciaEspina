@@ -257,9 +257,15 @@
 }
 
 a.row:hover,
-label.row:hover {
+label.row:hover,
+.fila-visita:has(.fila-visita-enlace:hover) {
   background: var(--surface-hover);
 }
+
+/* Fila con una acción al final: el enlace llega hasta los bordes de la fila y el botón queda fuera de él */
+.fila-visita { padding-block: 0; }
+.fila-visita-enlace { display: flex; flex: 1; align-items: center; min-width: 0; min-height: 60px; gap: inherit; padding-block: 10px; color: inherit; }
+.fila-visita > form { flex: none; margin: 0; }
 
 .row-main {
   display: grid;
@@ -789,7 +795,7 @@ input[type='datetime-local'].input {
 @media print { .fondo-identidad::before { display:none; } }
 .fecha-control { position:relative; min-width:0; }
 .fecha-original { position:absolute; width:1px !important; height:1px; opacity:0; pointer-events:none; padding:0; border:0; }
-.fecha-boton { text-align:left; cursor:pointer; min-width:200px; text-transform:capitalize; }
+.fecha-boton { text-align:left; cursor:pointer; min-width:min(200px,100%); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fecha-calendario { position:fixed; max-height:calc(100dvh - 40px); overflow-y:auto; overscroll-behavior:contain; z-index:60; width:min(330px,calc(100vw - 40px)); padding:20px; border:1px solid var(--separator); border-radius:24px; background:var(--surface); box-shadow:var(--glass-shadow); display:grid; gap:18px; }
 .fecha-cabecera,.fecha-pie { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .fecha-cabecera strong { text-transform:capitalize; font-size:15px; }
@@ -822,7 +828,8 @@ input[type='datetime-local'].input {
 .resena-estrellas { font-size:22px; color:var(--olive); letter-spacing:3px; }
 .resena-verificada { font-size:12px; color:var(--olive); }
 .resena-comentario { white-space:pre-wrap; overflow-wrap:anywhere; }
-.resena-foto { width:100%; max-height:420px; object-fit:cover; border-radius:18px; }
+.resena-foto { display:block; overflow:hidden; border-radius:18px; background:var(--fill); }
+.resena-foto img { display:block; width:100%; max-height:420px; object-fit:cover; }
 .resena-respuesta { padding:16px; background:var(--fill); border-radius:16px; }
 
 /* ── Indicador de carga (cargando.js): barra fina arriba y, si la espera sigue, tarjeta con la hoja del salón ── */

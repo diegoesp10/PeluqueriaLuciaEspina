@@ -1,27 +1,19 @@
 @model Visita
 @{
     var cliente = Model.Cliente;
-    var mostrarFecha = ViewData["MostrarFecha"] is true;
+    var volver = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
 }
-<a class="row" asp-controller="Visitas" asp-action="Detalle" asp-route-id="@Model.Id">
-    <span class="avatar @(cliente is null ? "tint-gray" : Formato.Tinte(cliente.Sexo))">@(cliente?.Iniciales ?? "?")</span>
-    <span class="row-main">
-        <span class="row-title">@(cliente?.NombreCompleto ?? "Sin cliente")</span>
-        <span class="row-sub">
-            <span class="num">@(mostrarFecha ? Formato.FechaCorta(Model.Fecha) + " · " : "")@Formato.Hora(Model.Fecha)</span>
-            · @string.Join(", ", Model.Lineas.Select(l => l.Nombre).Concat(Model.Productos.Select(p => p.Cantidad == 1 ? p.Nombre : $"{p.Cantidad} × {p.Nombre}")))
-        </span>
-    </span>
-    <span class="row-end">
-        @if (Model.EstaCobrada)
-        {
-            <span class="pill tint-green"><icono nombre="@Formato.Icono(Model.FormaPago)" tamano="13" /> @Formato.Texto(Model.FormaPago)</span>
-        }
-        else
-        {
-            <span class="pill tint-orange">Pendiente</span>
-        }
-        <span class="row-amount">@Formato.Euros(Model.Total)</span>
-        <span class="row-chevron"><icono nombre="siguiente" tamano="16" /></span>
-    </span>
+@* Sin cobrar, se borra desde la propia lista: el enlace ocupa la fila y la papelera queda al final *@
+<div class="row fila-visita @(Model.EstaCobrada ? "" : "is-pendiente")">
+<a class="fila-visita-enlace" asp-controller="Visitas" asp-action="Detalle" asp-route-id="@Model.Id">
+    <partial name="_DatosVisita" model="Model" view-data="ViewData" />
 </a>
+@if (!Model.EstaCobrada)
+{
+    <form method="post" asp-controller="Visitas" asp-action="Eliminar" asp-route-id="@Model.Id" data-confirmar-titulo="¿Eliminar la visita?" data-confirmar-accion="Eliminar" data-confirmar-volver="Volver"
+          data-confirmar="La visita de @(cliente?.NombreCompleto ?? "este cliente") está sin cobrar (@Formato.Euros(Model.Total)) y se borrará@(Model.ReservaId is null ? "" : "; su cita seguirá en la agenda, por cobrar"). No se puede deshacer.">
+        <input type="hidden" name="volver" value="@volver" />
+        <button class="btn btn-gray btn-sm btn-icon btn-destructive" title="Eliminar la visita" aria-label="Eliminar la visita de @(cliente?.NombreCompleto ?? "este cliente")"><icono nombre="papelera" tamano="15" /></button>
+    </form>
+}
+</div>

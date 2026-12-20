@@ -29,7 +29,7 @@ public sealed class ComunicacionesCitasTests
         public Reloj Reloj { get; } = new();
         public Correo Correo { get; } = new();
         public ProtectorSecretos Protector { get; } = new(new EphemeralDataProtectionProvider());
-        public AgendaService Agenda => new(new RepositorioAgenda(db), Protector, Reloj);
+        public AgendaService Agenda => new(new RepositorioAgenda(db), Protector, Reloj, db.Retirada());
         public Ajustes Ajustes { get; } = new();
         public ComunicacionesCitas Comunicaciones => new(new RepositorioAgenda(db), Protector, Correo, new WhatsAppManual(), new Url(), Reloj, Ajustes);
         public async Task<(Guid Id, string Token)> ProponerAsync(CanalConfirmacion canal, string? apellido=null, PeluqueriaLucia.Domain.Comun.Sexo? sexo=null)
@@ -63,6 +63,22 @@ public sealed class ComunicacionesCitasTests
         Assert.Equal(EstadoCita.Confirmada, r.Estado); Assert.NotNull(r.AceptadaUtc); Assert.Null(r.ConfirmacionHash);
         var cliente = Assert.Single(await db.Clientes.ToListAsync());
         Assert.Equal(cliente.Id, r.ClienteId); Assert.Equal("Ana", cliente.Apodo); Assert.True(cliente.PendienteCompletar);
+    }
+    [Fact]
+    public async Task Decir_que_no_a_la_propuesta_la_cancela_libera_la_hora_y_el_enlace_deja_de_servir()
+    {
+        await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
+        var (id, token) = await c.ProponerAsync(CanalConfirmacion.Correo);
+
+        Assert.True((await c.Comunicaciones.DeclinarAsync(token, default)).Exito);
+        Assert.False((await c.Comunicaciones.DeclinarAsync(token, default)).Exito);
+        Assert.False((await c.Comunicaciones.AceptarAsync(token, default)).Exito);
+
+        var r = await db.ReservasCitas.AsNoTracking().SingleAsync(x => x.Id == id);
+        Assert.Equal(EstadoCita.Cancelada, r.Estado); Assert.Null(r.ConfirmacionHash); Assert.Contains("no puede a esa hora", r.NotaInterna);
+        Assert.All(await db.MensajesCitas.AsNoTracking().ToListAsync(), m => Assert.Equal(EstadoNotificacion.Obsoleto, m.Estado));
+        Assert.True((await c.Agenda.SolicitarAsync(new(Guid.NewGuid(), new(2026,10,12), new(10,0), "698765432", "Eva", null, "ip-2", "eva@example.test", "Prueba",
+            PeluqueriaLucia.Domain.Comun.Sexo.Mujer), default)).Exito);
     }
     [Fact]
     public async Task Reutiliza_solo_coincidencia_de_ambos_contactos_sin_sobrescribir_ficha()
@@ -150,7 +166,7 @@ public sealed class ComunicacionesCitasTests
         var r = await db.ReservasCitas.AsNoTracking().SingleAsync();
         Assert.Equal(EstadoCita.Confirmada, r.Estado); Assert.Null(r.ClienteId); Assert.True(r.PendienteVinculacion); Assert.Single(await db.Clientes.ToListAsync());
         Assert.Equal(!confirmarDirecto, r.AceptadaUtc.HasValue);
-        var servicio = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj);
+        var servicio = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj, db.Retirada());
         Assert.False((await servicio.ResolverAsync(id,Convert.ToBase64String(r.Version),clienteId,false,admin.Id,default)).Exito);
         Assert.True((await servicio.ResolverAsync(id,Convert.ToBase64String(r.Version),clienteId,true,admin.Id,default)).Exito);
         var vinculada = await db.ReservasCitas.AsNoTracking().SingleAsync();
@@ -163,7 +179,7 @@ public sealed class ComunicacionesCitasTests
     {
         await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
         var (id, token) = await c.ProponerAsync(CanalConfirmacion.Correo); Assert.True((await c.Comunicaciones.AceptarAsync(token,default)).Exito);
-        var servicio = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj);
+        var servicio = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj, db.Retirada());
         var adminId = (await db.Administradores.AsNoTracking().SingleAsync()).Id;
         var r = await db.ReservasCitas.AsNoTracking().SingleAsync(); var version=Convert.ToBase64String(r.Version);
         Assert.False((await servicio.RegistrarFaltaAsync(id,version,null,adminId,default)).Exito);
@@ -338,7 +354,7 @@ public sealed class ComunicacionesCitasTests
         await using var bd = await BaseDeDatosPrueba.CrearAsync(); await using var db = bd.Contexto(); var c = new Contexto(db);
         db.Add(PeluqueriaLucia.Domain.Clientes.Cliente.Crear("Ana", "García López", "ana@example.test", "612345678", PeluqueriaLucia.Domain.Comun.Sexo.Mujer, DateTime.UtcNow));
         await db.SaveChangesAsync();
-        var clientes = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj);
+        var clientes = new ClientesAgendaService(new RepositorioAgenda(db), c.Reloj, db.Retirada());
         Assert.True(await clientes.ReconocerAsync("+34 612 345 678", null, "garcia  lópez", default));
         Assert.True(await clientes.ReconocerAsync("612345678", "ANA@example.test", null, default));
         Assert.False(await clientes.ReconocerAsync("612345678", null, null, default));

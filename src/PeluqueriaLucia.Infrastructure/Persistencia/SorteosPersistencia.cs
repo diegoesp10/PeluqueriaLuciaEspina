@@ -193,7 +193,7 @@ internal sealed class SorteoRepositorio(PeluqueriaDbContext db) : ISorteoReposit
                 a.Sorteo.Premios.OrderBy(p => p.Id)
                     .Select(p => new PremioPublico(p.Tipo, p.Nombre, p.NombreEn, p.Descripcion, p.DescripcionEn, p.Cantidad)).ToList(),
                 a.Sorteo.FechaSorteo, a.Sorteo.Estado == EstadoSorteo.Realizado, a.Texto, a.TextoEn, a.Hasta,
-                a.Sorteo.Fotos.OrderBy(f => f.Orden).Select(f => (Guid?)f.Id).FirstOrDefault()))
+                a.Sorteo.Fotos.OrderBy(f => f.Orden).Select(f => f.Id).ToList()))
             .AsSplitQuery()
             .ToListAsync(ct);
 

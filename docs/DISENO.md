@@ -46,6 +46,10 @@ Las tarjetas tienen esquinas de 24 px, campos de 14 px y botones de forma ovalad
 
 Los colores están en `tokens.css` (`--toast-*`) y todos contrastan al menos 5,5:1 con su texto. Un `.toast` sin tipo sale gris (`--toast-neutro`), nunca verde, para que un error no parezca un éxito.
 
+**Fotos.** Ninguna foto se abre sola sobre un fondo negro: cualquier enlace con `data-foto` la abre en el visor común (`_VisorFotos.cshtml`, `visor-fotos.css`, `visor-fotos.js`), una tarjeta dentro de la página, en la web y en el panel. Un contenedor con `data-fotos="Título"` agrupa las suyas: flechas, teclado, gesto de deslizar y miniaturas. Sin JavaScript, el enlace lleva a la foto.
+
+**Cabecera de la web.** Se queda fija arriba en todas las páginas y anchos; la del panel, no.
+
 **Números rojos del menú.** Agenda (solicitudes de cita por revisar) y Comunicaciones (avisos a clientes por enviar: pendientes, rechazados o sin confirmar) llevan un globo rojo con el número sobre la esquina del icono; en la barra inferior, la pestaña Menú lleva el de Comunicaciones. `agenda-avisos.js` los pone al día cada 15 s desde `/admin/agenda/avisos`; a cero, no se ven. Los estilos están en `layout.css`.
 
 Los errores se muestran junto al formulario, con mensajes en español. El foco de teclado permanece visible. Se respeta la preferencia de movimiento reducido. El selector Automática/Día/Noche y el script inicial son compartidos y mantienen la misma elección al pasar de la web al panel.
@@ -61,7 +65,7 @@ En pantallas grandes, la foto de portada se limita a 560 px dentro de una compos
 - **Panel:** bienvenida con la misma foto, cifras claras y accesos de gestión agrupados. Navegación lateral de tonos suaves desde 1181 px. Por debajo (móvil, tableta y portátil pequeño), arriba queda solo la marca y abajo hay una **barra de pestañas** como la de Instagram o Facebook: Panel, Agenda, Nueva visita, Clientes y Menú.
   - Cada pestaña lleva su icono de Font Awesome Free (`<icono-fa>`, de contorno; relleno y de color de acento en la activa) y siempre su nombre debajo: no hay barra de solo iconos.
   - En Agenda sale el globo de solicitudes pendientes.
-  - **Menú** abre la navegación completa en el cajón lateral. Lleva `data-menu-hasta="1180px"`, que lee `app.js`; la web pública cambia a 900 px, con su hamburguesa. Se marca cuando la pantalla es de una sección que solo está en el menú (Visitas, Galería…).
+  - **Menú** abre la navegación completa en el cajón lateral. Lleva `data-menu-hasta="1180px"`, que lee `app.js`; la web pública cambia a 1080 px, con su hamburguesa. Se marca cuando la pantalla es de una sección que solo está en el menú (Visitas, Galería…).
   - En el teléfono, al anotar una visita, la barra se aparta para dejar sitio a la del total y Guardar (como el paso de publicar de las redes sociales). En la tableta se queda debajo.
   - En la tableta las pestañas van juntas en el centro.
   - El contenido deja abajo el alto de la barra (`--tabbar-h`) y la zona segura del iPhone.
@@ -69,6 +73,14 @@ En pantallas grandes, la foto de portada se limita a 560 px dentro de una compos
 - **Clientes, visitas y catálogo:** misma tipografía, botones, tarjetas y paleta; dar prioridad a búsqueda, datos y acciones.
 - **Seguridad:** formularios y listas con los mismos componentes; las sesiones y los errores deben poder leerse en móvil.
 - **Ticket impreso:** papel blanco y tinta negra para que la impresora produzca un recibo legible. Su formato responde al soporte de impresión.
+
+### Tickets en PDF
+
+La pestaña **Tickets** (`/admin/Tickets`) comparte con «Visitas» la barra de periodo (`_BarraPeriodo`) y las filas (`_DatosVisita`). Solo salen visitas cobradas (`TicketsService`). «Descargar PDF» baja los del periodo que se ve, del más antiguo al más reciente, y el botón de cada fila, el suyo.
+
+- `DibujoTicket` pinta un ticket de 80 mm de ancho con los mismos datos que el de papel y `TicketPdf` lo coloca: uno suelto ocupa una página a su medida; varios van en hojas A4, en tres columnas que se llenan de arriba abajo, con el periodo, el número de tickets y el total en la cabecera. Un ticket nunca se parte; si es más largo que la hoja, se reduce.
+- Lo genera SkiaSharp, que ya se usaba para las fotos. La fuente va dentro de la aplicación (`Infraestructura/Impresion/Fuentes`) porque el Linux de Azure no tiene ninguna: es DejaVu Sans Mono, libre, recortada con `fontTools` a los alfabetos latino, griego y cirílico para que cada PDF pese poco (unos 80 KB uno suelto; mil juntos, menos de 1 MB).
+- Las pruebas leen el texto del PDF con `LectorPdf`.
 
 Antes de dar por terminada una pantalla, revisar escritorio y móvil, ambos temas, los estados vacíos y los errores de formulario. No introducir recursos externos de fuentes o scripts para aplicar el diseño.
 
@@ -102,6 +114,6 @@ Los enlaza el partial `Views/Shared/_Iconos.cshtml` en la web pública y en el p
 **Sin saltos al navegar.** `base.css` reserva siempre el hueco de la barra de desplazamiento (`scrollbar-gutter: stable`): en Windows esa barra ocupa unos 15 px y, sin el hueco, pasar de una pantalla corta a una larga, o filtrar una lista, movía de lado todo lo centrado o alineado a la derecha. Los elementos fijos se centran con `%`, no con `100vw`, que incluye la barra. En el panel, `layout.css` activa la transición entre páginas del navegador (`@view-transition`): el contenido se funde en 0,18 s y la barra lateral se queda quieta (`view-transition-name: barra-lateral`). Con movimiento reducido se desactiva, y los navegadores sin soporte cambian de página como siempre. No cambiar el grosor de letra de un elemento al pulsarlo si eso altera su ancho.
 
 - Las llamadas periódicas (`sesion.js`, `agenda-avisos.js`) pasan `{ silencioso: true }` a `fetch` y no lo activan.
-- Un enlace que descarga sin cambiar de página lleva `data-sin-cargando` (la exportación a Excel); por seguridad el indicador se retira solo a los 20 s.
+- Un enlace que descarga sin cambiar de página lleva `data-sin-cargando` (la exportación a Excel y los tickets en PDF); por seguridad el indicador se retira solo a los 20 s.
 - En el panel, mientras `sesion.js` comprueba la sesión al abrir cada pantalla, se ve este indicador en lugar del texto «Comprobando tu sesión…», que queda para cuando la comprobación falla.
 - Procesos propios: `window.Cargando.iniciar()` y `window.Cargando.terminar()`.

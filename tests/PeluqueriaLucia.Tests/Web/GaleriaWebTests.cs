@@ -247,21 +247,20 @@ public sealed class GaleriaWebTests(SeguridadWebFixture fixture) : IClassFixture
     }
 
     [Fact]
-    public async Task El_permiso_de_las_fotos_se_explica_en_una_hoja_que_abre_el_boton_de_informacion()
+    public async Task El_permiso_de_las_fotos_se_lee_en_la_pagina_sin_botones()
     {
         using var publico = fixture.Fabrica.Cliente();
-        foreach (var (ruta, titulo, texto) in new[]
+        foreach (var (ruta, texto) in new[]
         {
-            ("/galeria", "Sobre las fotos", "Publicamos cada foto siempre con el permiso de quien aparece en ella."),
-            ("/en/galeria", "About the photos", "We always publish each photo with the permission of the person in it."),
+            ("/galeria", "Publicamos cada foto siempre con el permiso de quien aparece en ella."),
+            ("/en/galeria", "We always publish each photo with the permission of the person in it."),
         })
         {
             var html = WebUtility.HtmlDecode(await publico.GetStringAsync(ruta));
-            // La nota ya no está en la página: solo el botón, que abre la hoja sin JavaScript
-            Assert.DoesNotContain("galeria-nota", html);
-            Assert.Matches($"<button type=\"button\" class=\"galeria-info-boton\" commandfor=\"galeria-info\" command=\"show-modal\"[^>]*aria-label=\"{titulo}\"", html);
-            Assert.Matches("<dialog class=\"galeria-info\" id=\"galeria-info\"", html);
-            Assert.Contains($"<p id=\"galeria-info-texto\">{texto}</p>", html);
+            Assert.Matches($"<p class=\"galeria-permiso\"[^>]*>{Regex.Escape(texto)}</p>", html);
+            Assert.DoesNotContain("galeria-info", html);
+            // Las fotos se abren en el visor común, dentro de la web
+            Assert.Single(Regex.Matches(html, "<dialog[^>]* data-visor[ >]"));
             Assert.DoesNotContain("nunca su nombre", html);
             Assert.DoesNotContain("never their name", html);
         }

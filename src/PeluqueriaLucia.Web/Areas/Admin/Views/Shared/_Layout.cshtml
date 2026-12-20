@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="~/css/ticket.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/agenda.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/galeria.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/visor-fotos.css" asp-append-version="true" />
 </head>
 <body class="sitio-admin" data-sesion-id="@User.FindFirst(Autenticacion.ClaimSesion)?.Value" data-sesion-estado="@Url.Content(Autenticacion.RutaEstado)" data-sesion-acceso="@Url.Content("/admin/acceso")">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -58,7 +59,7 @@
                 <a class="nav-item @Activo("Agenda")" href="/admin/agenda" title="Agenda y solicitudes de cita"><span class="nav-tile"><icono nombre="calendario" tamano="17" /></span> Agenda <span class="nav-globo" data-agenda-contador></span></a>
                 <a class="nav-item @Activo("Comunicaciones")" asp-controller="Comunicaciones" asp-action="Index" title="Avisos a clientes por correo y WhatsApp"><span class="nav-tile"><icono nombre="email" tamano="17" /></span> Comunicaciones <span class="nav-globo" data-comunicaciones-contador></span></a>
                 <a class="nav-item @Activo("Panel")" asp-controller="Panel" asp-action="Index" title="Panel"><span class="nav-tile"><icono nombre="casa" tamano="17" /></span> Panel</a>
-                <a class="nav-item tint-blue @Activo("Visitas")" asp-controller="Visitas" asp-action="Index" title="Visitas">
+                <a class="nav-item tint-blue @(En("Visitas") || En("Tickets") ? "is-active" : "")" asp-controller="Visitas" asp-action="Index" title="Visitas">
                     <span class="nav-tile"><icono nombre="ticket" tamano="17" /></span> Visitas
                 </a>
                 <a class="nav-item tint-green @Activo("Clientes")" asp-controller="Clientes" asp-action="Index" title="Clientes">
@@ -162,9 +163,11 @@
         </form>
     </dialog>
 
+    <partial name="_VisorFotos" />
     <partial name="_ControlSesion" />
     <script src="~/js/cargando.js" asp-append-version="true"></script>
     <script src="~/js/app.js" asp-append-version="true"></script>
+    <script src="~/js/visor-fotos.js" asp-append-version="true"></script>
     <script src="~/js/select-buscable.js" asp-append-version="true"></script>
     <script src="~/js/fechas.js" asp-append-version="true"></script>
     <script src="~/js/agenda-avisos.js" asp-append-version="true"></script>

@@ -22,6 +22,9 @@ public sealed record SolicitarCita(Guid SolicitudId, DateOnly Dia, TimeOnly Hora
 public sealed record SolicitudRegistrada(Guid Id, string? Token);
 /// <summary>ConfirmarDirecto: acordada por teléfono, se confirma sin esperar al enlace de aceptación.</summary>
 public sealed record GestionarCita(Guid Id, string Version, EstadoCita Estado, int Minutos, bool TelefonoValidado, string? Nota, int AdministradorId, bool ConfirmarDirecto = false);
+public sealed record CancelarCita(Guid Id, string Version, int AdministradorId);
+/// <summary>ConAviso: el del cliente espera en Comunicaciones; ConVisita: tenía la visita abierta y se ha quitado.</summary>
+public sealed record CitaCancelada(bool ConAviso, bool ConVisita);
 /// <summary>Nace confirmada. Aviso: canal si la ficha no tiene preferencia (null, sin aviso); si la tiene, se usa la suya.</summary>
 public sealed record CitaManual(DateOnly Dia, TimeOnly Hora, int? Minutos, int? ClienteId, string? Nombre, string? Telefono, int? ServicioId, string? Nota, bool Bloqueo, int AdministradorId,
     CanalConfirmacion? Aviso = null);
@@ -39,10 +42,12 @@ public interface IAgendaService
     /// <summary>La cita web aún sin confirmar se cancela y libera su hora; solo si el salón no la ha tocado.</summary>
     Task<Resultado> DescartarSinConfirmarAsync(string token, CancellationToken ct);
     Task<Resultado> GestionarAsync(GestionarCita datos, CancellationToken ct);
+    /// <summary>Cancela (o rechaza, si es una solicitud por revisar) cualquier cita sin cobrar, con su visita abierta si la tiene.</summary>
+    Task<Resultado<CitaCancelada>> CancelarAsync(CancelarCita datos, CancellationToken ct);
     Task<IReadOnlyList<ServicioAgenda>> ServiciosPanelAsync(CancellationToken ct);
     Task<Resultado<Guid>> CrearCitaAsync(CitaManual datos, CancellationToken ct);
     Task<IReadOnlyList<ReservaCita>> ListarAsync(DateOnly desde, DateOnly hasta, CancellationToken ct);
-    /// <summary>Solo citas ya cerradas; las activas se cancelan antes.</summary>
+    /// <summary>Cualquier cita sin cobrar, con su visita abierta y sus avisos; al cliente no se le dice nada.</summary>
     Task<Resultado> EliminarCitaAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<MensajeCita>> MensajesAsync(CancellationToken ct);
     Task<AvisoAgenda> AvisosAsync(CancellationToken ct);

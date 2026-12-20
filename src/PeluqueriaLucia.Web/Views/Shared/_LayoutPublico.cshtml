@@ -22,8 +22,8 @@
         ["fichaNueva"] = T["No te encontramos con estos datos: si es tu primera cita, crearemos tu ficha al confirmarla."],
         ["sinConexion"] = T["No hay conexión con el salón. Revisa tu conexión a internet y vuelve a intentarlo."],
     };
-    // Calendario (fechas.js): la clave es el texto en español
-    foreach (var clave in new[] { "Abrir menú", "Cerrar menú", "Elegir fecha", "Año", "Mes", "Periodo anterior", "Periodo siguiente", "Este año", "Este mes", "Hoy", "Seleccionar periodo actual", "Listo", "Cerrar calendario" })
+    // app.js: la clave es el texto en español
+    foreach (var clave in new[] { "Abrir menú", "Cerrar menú" })
         textosJs[clave] = T[clave];
 }
 <!DOCTYPE html>
@@ -64,6 +64,7 @@
     <link rel="stylesheet" href="~/css/componentes.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/publico.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/agenda.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/visor-fotos.css" asp-append-version="true" />
     @if (controlador == "GaleriaWeb")
     {
         <link rel="stylesheet" href="~/css/galeria.css" asp-append-version="true" />
@@ -130,7 +131,7 @@
                 </div>
             </details>
             <a class="btn btn-primary cabecera-reservar" asp-area="" asp-controller="Agenda" asp-action="Index" data-magnetico>@T["Reservar cita"] <icono nombre="flecha-salir" tamano="14" /></a>
-            <a class="boton-menu" href="#menu-publico" aria-controls="menu-publico" aria-expanded="false" data-menu-abrir>
+            <a class="boton-menu" href="#menu-publico" aria-controls="menu-publico" aria-expanded="false" data-menu-abrir data-menu-hasta="1080px">
                 <icono nombre="menu" tamano="22" /><span class="sr-only">@T["Abrir menú"]</span>
             </a>
         </div>
@@ -152,10 +153,11 @@
             <p>© @DateTime.Now.Year @n.Nombre. @T["Hecho para cuidar de ti."]</p>
         </div>
     </footer>
+    <partial name="_VisorFotos" />
     <script type="application/json" id="textos-js">@Json.Serialize(textosJs)</script>
     <script src="~/js/cargando.js" asp-append-version="true"></script>
     <script src="~/js/app.js" asp-append-version="true"></script>
-    <script src="~/js/fechas.js" asp-append-version="true"></script>
+    <script src="~/js/visor-fotos.js" asp-append-version="true"></script>
     <script src="~/lib/gsap/gsap.min.js" asp-append-version="true" defer></script>
     <script src="~/lib/gsap/ScrollTrigger.min.js" asp-append-version="true" defer></script>
     <script src="~/lib/gsap/SplitText.min.js" asp-append-version="true" defer></script>

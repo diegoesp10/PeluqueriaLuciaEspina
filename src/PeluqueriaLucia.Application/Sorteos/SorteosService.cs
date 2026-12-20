@@ -59,7 +59,7 @@ public sealed record PremioPublico(TipoPremio Tipo, string Nombre, string? Nombr
 /// <summary>Sin datos de los participantes ni del ganador: es lo que ve la web.</summary>
 public sealed record AnuncioPublico(int AnuncioId, int SorteoId, string Titulo, string? TituloEn, string? Descripcion, string? DescripcionEn,
     string? ComoParticipar, string? ComoParticiparEn, IReadOnlyList<PremioPublico> Premios, DateTime FechaSorteo, bool Realizado, string Texto,
-    string? TextoEn, DateOnly Hasta, Guid? FotoPortada = null)
+    string? TextoEn, DateOnly Hasta, IReadOnlyList<Guid>? Fotos = null)
 {
     public string TituloEnIdioma(bool ingles) => ingles && TituloEn is { Length: > 0 } ? TituloEn : Titulo;
 

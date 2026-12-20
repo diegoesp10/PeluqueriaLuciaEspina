@@ -15,6 +15,7 @@ public static class LimitesDePeticiones
     /// <summary>Cupo propio y más amplio: una página de la galería carga muchas fotos a la vez.</summary>
     public const string FotosGaleria = "fotos-galeria";
     public const string ReconocerCliente = "reconocer-cliente";
+    public const string ConsultarBono = "consultar-bono";
 
     public static IServiceCollection AddLimitesDePeticiones(this IServiceCollection services)
     {
@@ -31,6 +32,7 @@ public static class LimitesDePeticiones
             o.AddPolicy(Panel, c => PorIp(c, Panel, limites.PanelPorMinuto, TimeSpan.FromMinutes(1)));
             o.AddPolicy(Resenas, c => PorIp(c, Resenas, 6, TimeSpan.FromHours(1)));
             o.AddPolicy(ReconocerCliente, c => PorIp(c, ReconocerCliente, 20, TimeSpan.FromMinutes(15)));
+            o.AddPolicy(ConsultarBono, c => PorIp(c, ConsultarBono, 20, TimeSpan.FromMinutes(15)));
             o.AddPolicy(Reservas, c => PorIp(c, Reservas, 5, TimeSpan.FromHours(1)));
             o.AddPolicy(FotosGaleria, c => PorIp(c, FotosGaleria, limites.PublicoPorMinuto * 4, TimeSpan.FromMinutes(1)));
             o.AddPolicy(Acceso, c => HttpMethods.IsPost(c.Request.Method)

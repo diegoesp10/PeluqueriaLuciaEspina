@@ -31,12 +31,18 @@
   if (Lenis) {
     // allowNestedScroll: la rueda sobre algo con su propio scroll (la lista de un desplegable abierto, el calendario de
     // fechas…) lo desplaza a él y no a la página
-    lenis = new Lenis({ autoRaf: false, lerp: 0.1, anchors: { offset: -24 }, allowNestedScroll: true });
+    // anchors: las anclas respetan el scroll-padding de <html>, que deja sitio a la cabecera fija
+    lenis = new Lenis({ autoRaf: false, lerp: 0.1, anchors: true, allowNestedScroll: true });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((tiempo) => lenis.raf(tiempo * 1000));
     gsap.ticker.lagSmoothing(0);
     // Con el menú hamburguesa abierto la página de detrás no se desplaza (ver app.js)
     document.addEventListener('menu-cambio', ({ detail }) => (detail.abierto ? lenis.stop() : lenis.start()));
+    // Quien quiera llevar la página a una altura lo pide con «desplazar-a», para no pelear con el scroll suave
+    document.addEventListener('desplazar-a', (evento) => {
+      evento.preventDefault();
+      lenis.scrollTo(evento.detail, { duration: 1.1 });
+    });
   }
 
   // ── Estado inicial: GSAP toma el control de lo que estaba oculto por la clase .anima ──

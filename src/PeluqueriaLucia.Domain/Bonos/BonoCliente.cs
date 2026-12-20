@@ -77,6 +77,9 @@ public sealed class BonoCliente
     }
 }
 
+/// <summary><paramref name="Usados"/>: servicios iguales ya gastados de ese bono, en esta y en otras visitas.</summary>
+public sealed record PagoConBono(BonoCliente Bono, int Usados);
+
 public sealed class ServicioBonoCliente
 {
     private ServicioBonoCliente()

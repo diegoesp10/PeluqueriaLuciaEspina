@@ -132,6 +132,16 @@ test('con tarjeta no sale; en mixto cuenta solo la parte en efectivo', () => {
   assert.equal(p.desglose.textContent, '10 €');
 });
 
+test('sin nada que cobrar (todo con bono) no sale, y vuelve si se cobra algo', () => {
+  const p = pantalla({ total: '0' });
+  assert.equal(p.cambio.hidden, true);
+  assert.equal(p.entrega.disabled, true);
+  p.form.dataset.total = '18';
+  p.form.dispatchEvent(new Event('visita:total'));
+  assert.equal(p.cambio.hidden, false);
+  assert.match(p.cobrar(), /^18,00\s€$/);
+});
+
 test('lo que te da se envía al cobrar, salvo con tarjeta', () => {
   const p = pantalla({ total: '27.5' });
   assert.equal(p.entrega.disabled, false);

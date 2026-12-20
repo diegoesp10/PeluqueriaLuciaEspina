@@ -33,7 +33,7 @@ public sealed class AvisosSalonTests
         public Reloj Reloj { get; } = new();
         public Correo Correo { get; } = new();
         public ProtectorSecretos Protector { get; } = new(new EphemeralDataProtectionProvider());
-        public AgendaService Agenda => new(new RepositorioAgenda(db), Protector, Reloj);
+        public AgendaService Agenda => new(new RepositorioAgenda(db), Protector, Reloj, db.Retirada());
         public ComunicacionesCitas Comunicaciones => new(new RepositorioAgenda(db), Protector, Correo, new WhatsAppManual(), new Url(), Reloj, new Ajustes());
         public AvisosSalonService Avisos => new(new RepositorioAgenda(db), Correo, Reloj, new Url(), ajustes: new Ajustes());
 

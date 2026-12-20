@@ -90,7 +90,7 @@ public sealed class BonosTests
         Numerar(visita);
         var lineaCorte = visita.Lineas[0];
 
-        visita.PagarConBono(lineaCorte.Id, dado, usados: 1);
+        visita.PagarConBono(lineaCorte.Id, new(dado, 1));
         Assert.True(lineaCorte.ConBono);
         Assert.Equal((9, 0m), (lineaCorte.BonoClienteId!.Value, lineaCorte.Precio));
         Assert.Equal(35m, visita.Total);
@@ -98,15 +98,42 @@ public sealed class BonosTests
         visita.CambiarPrecios(new Dictionary<int, decimal> { [lineaCorte.Id] = 20m }, null);
         Assert.Equal(0m, lineaCorte.Precio);
 
-        Assert.Contains("ya se paga con un bono", Assert.Throws<ReglaDeNegocioException>(() => visita.PagarConBono(lineaCorte.Id, dado, 1)).Message);
-        Assert.Contains("no incluye «Tinte»", Assert.Throws<ReglaDeNegocioException>(() => visita.PagarConBono(visita.Lineas[1].Id, dado, 0)).Message);
+        Assert.Contains("ya se paga con un bono", Assert.Throws<ReglaDeNegocioException>(() => visita.PagarConBono(lineaCorte.Id, new(dado, 1))).Message);
+        Assert.Contains("no incluye «Tinte»", Assert.Throws<ReglaDeNegocioException>(() => visita.PagarConBono(visita.Lineas[1].Id, new(dado, 0))).Message);
         visita.QuitarBono(lineaCorte.Id, 18m);
         Assert.Equal((false, 18m), (lineaCorte.ConBono, lineaCorte.Precio));
-        Assert.Contains("Ya se han gastado los 2 «Corte»", Assert.Throws<ReglaDeNegocioException>(() => visita.PagarConBono(lineaCorte.Id, dado, 2)).Message);
+        Assert.Contains("Ya se han gastado los 2 «Corte»", Assert.Throws<ReglaDeNegocioException>(() => visita.PagarConBono(lineaCorte.Id, new(dado, 2))).Message);
 
         var otra = Visita.Registrar(Cliente(6), Ahora, FormaPago.Efectivo, [corte]);
         Numerar(otra);
-        Assert.Contains("de otro cliente", Assert.Throws<ReglaDeNegocioException>(() => otra.PagarConBono(otra.Lineas[0].Id, dado, 0)).Message);
+        Assert.Contains("de otro cliente", Assert.Throws<ReglaDeNegocioException>(() => otra.PagarConBono(otra.Lineas[0].Id, new(dado, 0))).Message);
+    }
+
+    [Fact]
+    public void Un_servicio_se_anade_ya_pagado_con_el_bono_al_abrir_la_visita_o_despues()
+    {
+        var corte = Servicio(1, "Corte", 18m);
+        var tinte = Servicio(2, "Tinte", 35m);
+        var consulta = Servicio(3, "Color a medida", 0m);
+        var bono = Domain.Catalogo.Servicio.CrearBono("Bono mixto", Sexo.Mujer, null, [(corte, 2), (consulta, 1)], Ahora);
+        var cliente = Cliente(5);
+        var dado = BonoCliente.Dar(cliente, bono, 30m, Ahora);
+        typeof(BonoCliente).GetProperty(nameof(BonoCliente.Id))!.SetValue(dado, 9);
+
+        // Sin precio en el catálogo también vale: con bono no se cobra
+        var visita = Visita.Registrar(cliente, Ahora, FormaPago.Efectivo, [corte, tinte, consulta],
+            conBono: new Dictionary<int, PagoConBono> { [1] = new(dado, 0), [3] = new(dado, 0) });
+        Assert.Equal([(1, 9, 0m), (2, (int?)null, 35m), (3, 9, 0m)], visita.Lineas.Select(l => (l.ServicioId, l.BonoClienteId, l.Precio)));
+        Assert.Equal(35m, visita.Total);
+
+        visita.AgregarConBono(corte, new(dado, 1));
+        Assert.Equal((4, 35m), (visita.Lineas.Count, visita.Total));
+        Assert.Contains("Ya se han gastado", Assert.Throws<ReglaDeNegocioException>(() => visita.AgregarConBono(corte, new(dado, 2))).Message);
+        Assert.Contains("no incluye «Tinte»", Assert.Throws<ReglaDeNegocioException>(() => visita.AgregarConBono(tinte, new(dado, 0))).Message);
+        Assert.Contains("de otro cliente", Assert.Throws<ReglaDeNegocioException>(() =>
+            Visita.Registrar(Cliente(6), Ahora, FormaPago.Efectivo, [corte], conBono: new Dictionary<int, PagoConBono> { [1] = new(dado, 0) })).Message);
+        visita.Cobrar(FormaPago.Efectivo, null, null);
+        Assert.Throws<ReglaDeNegocioException>(() => visita.AgregarConBono(corte, new(dado, 0)));
     }
 
     private static Servicio Servicio(int id, string nombre, decimal precio) =>

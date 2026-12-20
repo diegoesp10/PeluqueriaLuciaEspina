@@ -36,7 +36,7 @@ Están en la tabla `TelefonosContacto` (migración `TelefonosDeContacto`, solo c
 
 ## Opiniones con ticket
 
-Al abrir un ticket cobrado se genera un código aleatorio de 128 bits, válido durante seis meses desde la emisión del código. Las reimpresiones conservan el mismo código, incluso simultáneas. SQL conserva un hash para verificarlo y una copia cifrada para reimprimirlo. Un ticket admite una sola opinión y no vuelve a habilitarse si esta se rechaza. Los tickets pendientes no habilitan opiniones.
+Al abrir un ticket cobrado se genera un código aleatorio de 128 bits, válido durante seis meses desde la emisión del código. Las reimpresiones conservan el mismo código, incluso simultáneas. SQL conserva un hash para verificarlo y una copia cifrada para reimprimirlo. Un ticket admite una sola opinión y no vuelve a habilitarse si esta se rechaza. Los tickets pendientes no habilitan opiniones. El ticket en PDF no lleva el código ni lo genera: se descarga para archivarlo o mandarlo a la gestoría, y el código es solo para el cliente.
 
 En `/opiniones` se introducen código, nombre público, estrellas, comentario y foto opcional del peinado, con consentimiento de publicación. La comprobación del código no muestra datos de la visita. Las opiniones se guardan pendientes en **Reseñas**, que las separa en cuatro pestañas con su contador (el de pendientes, en naranja): *Pendientes*, *Publicadas*, *Ocultas* (estuvieron en la web y se quitaron) y *Rechazadas*.
 

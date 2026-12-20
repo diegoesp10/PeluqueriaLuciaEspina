@@ -31,7 +31,7 @@ La tienda del salón (champús, mascarillas, aceites…) se gestiona en **Produc
   - *No, sigue en uso*: el envase sigue abierto en el salón y el stock no cambia.
 - En el **detalle** de una visita pendiente se añaden o quitan servicios y productos (venta o usados) y se cambian los precios; ver «La visita hasta cobrarla» en [AGENDA.md](AGENDA.md). Si no hay bastante stock, se avisa de que quedará en negativo; se puede cobrar igualmente.
 - **Al cobrar** se descuenta el stock: un movimiento *Venta* por producto vendido y uno de uso por producto usado y terminado, enlazados a la visita. Mientras la visita está pendiente el stock no cambia.
-- El **ticket** (HTML y térmico) lista los productos con sus unidades; lo usado en el servicio sale a 0,00 marcado como incluido. El **Excel** de visitas añade la columna *Productos* (lo usado, con «(incluido)») y una hoja *Productos* con una fila por producto y su uso.
+- El **ticket** (HTML, térmico y PDF) lista los productos con sus unidades; lo usado en el servicio sale a 0,00 marcado como incluido. El **Excel** de visitas añade la columna *Productos* (lo usado, con «(incluido)») y una hoja *Productos* con una fila por producto y su uso.
 - Los totales de **Visitas** y del **Panel** (facturado, cobrado, pendiente) incluyen los productos, y cuentan las unidades vendidas (lo usado en el servicio no se cuenta como vendido).
 - Las visitas cobradas antes de este cambio, cuando los productos usados se indicaban al cobrar («¿Qué productos has utilizado?»), los siguen mostrando en *Productos utilizados*, sacados de los movimientos de stock.
 

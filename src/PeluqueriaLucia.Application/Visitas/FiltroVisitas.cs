@@ -4,7 +4,7 @@ using PeluqueriaLucia.Domain.Visitas;
 namespace PeluqueriaLucia.Application.Visitas;
 
 /// <summary>Desde y Hasta, días incluidos.</summary>
-public sealed record FiltroVisitas(DateOnly? Desde, DateOnly? Hasta, int? ClienteId = null)
+public sealed record FiltroVisitas(DateOnly? Desde, DateOnly? Hasta, int? ClienteId = null, bool SoloCobradas = false)
 {
     private static readonly CultureInfo Espanol = CultureInfo.GetCultureInfo("es-ES");
 
@@ -73,7 +73,9 @@ public sealed record Apunte
     public static Apunte De(Domain.Gastos.Gasto gasto) => new(null, gasto ?? throw new ArgumentNullException(nameof(gasto)));
 }
 
-public sealed record NuevaVisita(int ClienteId, DateTime Fecha, Domain.Visitas.FormaPago FormaPago, IReadOnlyCollection<int> ServicioIds, IReadOnlyDictionary<int,decimal>? Precios = null, IReadOnlyList<ProductoNuevaVisita>? Productos = null);
+/// <summary><paramref name="ConBono"/>: los servicios elegidos que se pagan con un bono del cliente.</summary>
+public sealed record NuevaVisita(int ClienteId, DateTime Fecha, Domain.Visitas.FormaPago FormaPago, IReadOnlyCollection<int> ServicioIds, IReadOnlyDictionary<int,decimal>? Precios = null, IReadOnlyList<ProductoNuevaVisita>? Productos = null,
+    IReadOnlyCollection<int>? ConBono = null);
 
 /// <summary>Sin precio, el de venta de la ficha; las usadas en el servicio van incluidas, a 0,00 €.</summary>
 public sealed record ProductoNuevaVisita(int ProductoId, int Cantidad, decimal? PrecioUnitario = null, Domain.Visitas.UsoProducto Uso = Domain.Visitas.UsoProducto.Venta);

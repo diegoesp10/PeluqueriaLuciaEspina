@@ -77,7 +77,7 @@
             <p class="resena-comentario">@r.Comentario</p>
             @if (r.Foto is not null)
             {
-                <img class="resena-foto" src="@Url.Action("Foto", new { id = r.Id })" alt="Foto propuesta por @r.Alias" loading="lazy" />
+                <a class="resena-foto" href="@Url.Action("Foto", new { id = r.Id })" data-foto><img src="@Url.Action("Foto", new { id = r.Id })" alt="Foto propuesta por @r.Alias" loading="lazy" /></a>
             }
             <form method="post" asp-action="Moderar" asp-route-id="@r.Id">
                 <input type="hidden" name="Desde" value="@estado" />

@@ -11,7 +11,8 @@
     enlace.addEventListener('click', (evento) => {
       if (!grande || evento.metaKey || evento.ctrlKey || evento.shiftKey) return;
       evento.preventDefault();
-      grande.src = enlace.href;
+      grande.href = enlace.href;
+      grande.querySelector('img')?.setAttribute('src', enlace.href);
       galeria.querySelectorAll('[data-galeria-miniatura]').forEach((otro) => otro.removeAttribute('aria-current'));
       enlace.setAttribute('aria-current', 'true');
     });

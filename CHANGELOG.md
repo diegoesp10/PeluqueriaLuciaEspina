@@ -23,6 +23,33 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
 - Página de mantenimiento con el estilo del salón mientras la web no responde (por ejemplo, durante una publicación),
   en lugar del «502» de Cloudflare. Se recarga sola cuando la web vuelve y ofrece llamar al salón. La sirve un Worker
   gratuito de Cloudflare que no depende de esta versión: ver `infra/cloudflare/README.md`.
+- Bonos al generar la visita: al elegir el cliente en «Nueva visita», o al abrir una visita pendiente (también la de una
+  cita), salen sus bonos activos con los servicios que le quedan y «Descontar», que lo deja a 0,00 €. Sin migración.
+- Bonos en la reserva web, en español e inglés: con el móvil **y** el correo de su ficha, el cliente ve que tiene un bono
+  activo, cuántos servicios le quedan y cuáles. Con uno solo de los dos datos no sale nada. La política de privacidad lo
+  explica. Sin migración.
+- Propuesta de cita del salón: el cliente puede responder «No puedo a esa hora» desde su enlace; la hora queda libre y la
+  cita, en «Canceladas» con una nota que lo explica. En español e inglés. Sin migración.
+- Pestaña «Tickets» en «Visitas»: los tickets de las visitas cobradas del día, mes, año o de siempre, con «Descargar PDF»
+  para llevárselos todos en un archivo (hojas A4, a tres por fila) y un botón en cada línea para descargar uno solo. No
+  llevan el código de opinión del cliente. Sin migración.
+
+### Cambiado
+
+- Cancelar es más fácil: cualquier cita sin cobrar se cancela con un botón a la vista en la agenda, en «Citas por cobrar»
+  y en su visita, también si ya tenía la visita abierta, que se quita en el mismo paso (antes había que eliminarla primero).
+  La pregunta dice de quién es, qué se quita y si se avisará al cliente; si la cita ya ha pasado, no se le avisa. Sin migración.
+- Borrar también: una cita sin cobrar se puede eliminar de la agenda sin cancelarla antes, y una visita sin cobrar, con la
+  papelera de su fila en «Visitas» y en la ficha del cliente. Sin migración.
+- Galería: los trabajos se recorren con el scroll, uno a uno, hacia delante y hacia atrás, con el antes y el después
+  pasando a la vez; pestañas «Todos» y «Antes y después», y una tira de miniaturas para ir a cualquiera. Sin migración.
+- Las fotos de la galería, los sorteos, las opiniones y el panel se abren en una ventana dentro de la web, con flechas y
+  miniaturas, en lugar de solas sobre un fondo negro. Sin migración.
+- Reserva de cita: «Día de tu cita» dice el día de la semana y solo se cambia en el calendario; las flechas de mes solo
+  salen si hay días con hueco en esa dirección, y la aceptación de la privacidad reúne todo lo que se leía bajo el botón.
+  Sin migración.
+- La cabecera de la web se queda siempre arriba al bajar, en todas las páginas y tamaños de pantalla. Sin migración.
+- Cobro: si no hay nada que cobrar en efectivo (todo se paga con un bono), ya no sale la calculadora del cambio. Sin migración.
 
 ### Corregido
 
@@ -33,6 +60,7 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
   campo la muestra escrita y la lista la marca, como cualquier otro servicio (se sigue enviando sin servicio); desde
   1400 px de ancho la columna del buscador es algo más ancha para que se lea entera y, si un nombre no cabe, acaba en
   «…». Sin migración.
+- Agenda del panel: los días del calendario se montaban unos sobre otros en pantallas medianas. Sin migración.
 
 <!--
 ### Añadido

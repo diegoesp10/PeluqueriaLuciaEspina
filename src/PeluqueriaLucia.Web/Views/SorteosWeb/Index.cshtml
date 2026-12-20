@@ -33,12 +33,17 @@
             {
                 var fecha = a.FechaSorteo.ToString(T["d 'de' MMMM 'a las' HH:mm"], cultura);
                 <article class="sorteo-publico @(a.Realizado ? "is-realizado" : "")" id="sorteo-@a.SorteoId">
-                    @if (a.FotoPortada is { } foto)
+                    @if (a.Fotos is { Count: > 0 } fotos)
                     {
-                        <a class="sorteo-foto-portada" asp-action="Tablero" asp-route-anuncioId="@a.AnuncioId" asp-fragment="fotos-sorteo"
-                           aria-label="@T.F("Ver fotos de {0}", a.TituloEnIdioma(ingles))">
-                            <img src="@Url.Action("Foto", new { anuncioId = a.AnuncioId, fotoId = foto })" alt="@T["Foto de los premios"]" loading="lazy" decoding="async" />
-                        </a>
+                        <div class="sorteo-fotos" data-fotos="@a.TituloEnIdioma(ingles)">
+                            @for (var i = 0; i < fotos.Count; i++)
+                            {
+                                var ruta = Url.Action("Foto", new { anuncioId = a.AnuncioId, fotoId = fotos[i] });
+                                <a class="@(i == 0 ? "sorteo-foto-portada" : "sorteo-foto-mini")" href="@ruta" data-foto>
+                                    <img src="@ruta" alt="@T.F("Foto {0} de los premios", i + 1)" loading="lazy" decoding="async" />
+                                </a>
+                            }
+                        </div>
                     }
                     else
                     {
