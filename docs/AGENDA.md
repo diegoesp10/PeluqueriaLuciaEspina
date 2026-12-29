@@ -194,9 +194,18 @@ La migración `VisitasDeCitasYProductosDelServicio` añade a `ServiciosClientes`
 
 La migración `PreferenciaDeAviso` añade a `Clientes` la columna `CanalPreferido` (`int` que admite nulos: 0 correo, 1 WhatsApp; la restricción `CK_Clientes_CanalPreferido` no admite otros valores). Todas las fichas empiezan sin preferencia.
 
+**En el móvil** (hasta 800 px, `agenda.css`, «Reserva en el móvil») el calendario es una vista propia, con el mismo HTML:
+
+- Días redondos: con fondo los que se pueden pulsar, solo el número los que no, con un aro hoy y rellenos los elegidos.
+- Las semanas ya pasadas no ocupan sitio (`ReservaPagina.EsDeSemanaPasada`) y la última se completa con los primeros días del mes siguiente (`DiasQueCompletanElMes`), que también se pueden pulsar.
+- Se cambia de mes con las flechas o deslizando el dedo sobre los días (`calendario-deslizar.js`, `[data-deslizar-mes]` y `[data-mes]`, el mismo en el panel). Un gesto que empieza en el borde de la pantalla se deja al navegador (volver atrás).
+- Al pulsar un día, si sus horas quedan fuera de la vista, la página baja hasta ellas. Las horas van en columnas iguales, separadas en mañana y tarde (desde las 14:00).
+
 ## Calendario del panel y Comunicaciones
 
 `/admin/agenda` es un calendario mensual: cada día muestra cuántas citas tiene (abiertas, completadas, canceladas y bloqueos) y los días de cierre. Al pulsar un día se ven sus citas a la derecha, con el filtro **Abiertas · Canceladas · Completadas · Todas** (`?dia=AAAA-MM-DD&estado=…`), cada uno con el número de citas de ese día que enseña (`AgendaCalendario.Coincide` decide las dos cosas: un bloqueo vigente va con las abiertas y uno quitado, con las canceladas). Las solicitudes pendientes de otros días se listan debajo.
+
+En el móvil los días van sin recuadro y en filas iguales: bajo el número, cuántas citas hay del primer estado que tenga (abiertas, completadas, canceladas o bloqueos, por ese orden) y un punto de color por cada uno de los demás (igual en un portátil pequeño, con el calendario estrecho al lado de las citas). Se cambia de mes con las flechas o deslizando el dedo; cambiar de día o de filtro conserva la posición de la página. Un día de cierre lo dice junto a su fecha, con el motivo.
 
 Cada cita es una tarjeta compacta: la hora a la izquierda (arriba, en una línea, cuando la columna es estrecha: junto al calendario o en el móvil); arriba, quién, el servicio con su duración y la acción principal, **Completar y cobrar**; debajo, el teléfono, el correo y el canal de una cita de la web y el enlace a la ficha con sus faltas; después, etiquetas del estado y de lo que conviene saber (dada en el salón, dualidad, pasa del cierre, ficha incompleta…). Una franja a la izquierda lleva el color del estado (`AgendaCalendario.Tinte`): naranja la solicitud, azul la propuesta, verde la confirmada, morado la completada, rojo la cancelada y gris el bloqueo o la caducada. Lo que se usa menos (duración, nota, confirmar, falta de asistencia, eliminar) va plegado en **Gestionar**; una solicitud de la web por revisar sale ya abierta. Los botones son pequeños, a la medida del texto.
 

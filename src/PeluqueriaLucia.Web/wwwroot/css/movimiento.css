@@ -24,6 +24,8 @@ html.lenis { scroll-behavior: auto; }
     content: ''; position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: .05;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
+/* En móvil y tableta empieza bajo la cabecera: por encima solo puede quedar ella (ver .cabecera-publica) */
+@media (max-width: 1080px), (hover: none) and (pointer: coarse) { .sitio-publico::after { top: var(--alto-cabecera); } }
 @media print { .fondo-vivo, .sitio-publico::after { display: none; } }
 
 /* ── Cabecera: idioma ── */

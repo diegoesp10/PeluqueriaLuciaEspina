@@ -44,23 +44,28 @@
         </form>
         @* Con JavaScript (agenda-reserva.js), los días y los meses se cambian sin recargar la página: se trae la página nueva y se
            cambian solo este bloque, la fecha y las horas, sin tocar lo que se ha escrito *@
-        <div class="agenda-calendario-dias" data-reserva-calendario>
+        <div class="agenda-calendario-dias" data-reserva-calendario data-deslizar-mes>
         @* Cada flecha lleva al primer día con hueco; sin huecos hacia ese lado, no se puede pulsar *@
         <div class="agenda-mes">
-            @if(Model.MesAnterior is { } anterior){<a class="btn btn-gray" href="@Enlace(anterior)" aria-label="@T["Mes anterior"]"><icono nombre="anterior" tamano="18" /></a>}
+            @if(Model.MesAnterior is { } anterior){<a class="btn btn-gray" href="@Enlace(anterior)" data-mes="anterior" aria-label="@T["Mes anterior"]"><icono nombre="anterior" tamano="18" /></a>}
             else{<span class="btn btn-gray agenda-mes-tope" aria-hidden="true"><icono nombre="anterior" tamano="18" /></span>}
             <h2>@inicio.ToString("MMMM yyyy")</h2>
-            @if(Model.MesSiguiente is { } siguiente){<a class="btn btn-gray" href="@Enlace(siguiente)" aria-label="@T["Mes siguiente"]"><icono nombre="siguiente" tamano="18" /></a>}
+            @if(Model.MesSiguiente is { } siguiente){<a class="btn btn-gray" href="@Enlace(siguiente)" data-mes="siguiente" aria-label="@T["Mes siguiente"]"><icono nombre="siguiente" tamano="18" /></a>}
             else{<span class="btn btn-gray agenda-mes-tope" aria-hidden="true"><icono nombre="siguiente" tamano="18" /></span>}
         </div>
-        @* Solo se pueden pulsar los días con alguna hora libre para el cuidado elegido; los cerrados, completos o fuera de plazo se atenúan *@
+        @* Solo se pueden pulsar los días con alguna hora libre para el cuidado elegido; los cerrados, completos o fuera de plazo se atenúan.
+           En el móvil (agenda.css) no se ven las semanas ya pasadas y la última se completa con los primeros días del mes siguiente *@
         <div class="agenda-dias" aria-label="@T["Calendario de citas"]">
             @foreach(var nombre in Textos.EnIngles ? new[]{"M","T","W","T","F","S","S"} : new[]{"L","M","X","J","V","S","D"}){<span class="agenda-semana" aria-hidden="true">@nombre</span>}
-            @for(var i=0;i<desplazamiento;i++){<span></span>}
+            @for(var i=0;i<desplazamiento;i++){<span class="@(Model.EsDeSemanaPasada(inicio)?"semana-pasada":null)"></span>}
             @for(var i=1;i<=DateTime.DaysInMonth(inicio.Year,inicio.Month);i++){
-                var d=inicio.AddDays(i-1); var elegido=d==seleccion;
-                if(Model.DiasConHueco.Contains(d)){<a class="agenda-dia @(elegido?"seleccionado":"")" href="@Enlace(d)" aria-current="@(elegido?"date":null)" aria-label="@d.ToString("dddd d MMMM yyyy")">@i</a>}
-                else{<span class="agenda-dia deshabilitado @(elegido?"seleccionado":"")" aria-current="@(elegido?"date":null)" aria-label="@d.ToString("dddd d MMMM yyyy"), @T["sin horas libres"]">@i</span>}
+                var d=inicio.AddDays(i-1); var elegido=d==seleccion; var hoy=d==Model.Hoy?" hoy":""; var pasada=Model.EsDeSemanaPasada(d)?" semana-pasada":"";
+                if(Model.DiasConHueco.Contains(d)){<a class="agenda-dia @(elegido?"seleccionado":"")@hoy" href="@Enlace(d)" aria-current="@(elegido?"date":null)" aria-label="@d.ToString("dddd d MMMM yyyy")">@i</a>}
+                else{<span class="agenda-dia deshabilitado @(elegido?"seleccionado":"")@hoy@pasada" aria-current="@(elegido?"date":null)" aria-label="@d.ToString("dddd d MMMM yyyy"), @T["sin horas libres"]">@i</span>}
+            }
+            @foreach(var d in Model.DiasQueCompletanElMes){
+                if(Model.DiasConHueco.Contains(d)){<a class="agenda-dia agenda-dia-siguiente" href="@Enlace(d)" aria-label="@d.ToString("dddd d MMMM yyyy")">@d.Day</a>}
+                else{<span class="agenda-dia agenda-dia-siguiente deshabilitado" aria-label="@d.ToString("dddd d MMMM yyyy"), @T["sin horas libres"]">@d.Day</span>}
             }
         </div>
         </div>
@@ -76,7 +81,8 @@
         @* Horas del día para el cuidado elegido. Las marcadas (agenda-hora-alargada) son de un cuidado más largo que el tramo
            del horario: acaban pasado el cierre y el salón decide si ese día puede alargar *@
         <div class="agenda-huecos" data-reserva-huecos data-con-servicio="@(servicio is null ? "false" : "true")" data-texto="@textoFin" data-texto-alargue="@textoAlargue" data-texto-perdida="@T["La hora que habías elegido ya no está libre. Elige otra."]">
-        <fieldset class="agenda-horas"><legend>@T["Elige una hora"]</legend>@foreach(var h in disp.Horas.Concat(disp.Ocupadas ?? []).Distinct().Order()){
+        <fieldset class="agenda-horas"><legend>@T["Elige una hora"]</legend>@{bool? tarde=null;}@foreach(var h in disp.Horas.Concat(disp.Ocupadas ?? []).Distinct().Order()){
+            if(tarde!=ReservaPagina.EsDeTarde(h)){tarde=ReservaPagina.EsDeTarde(h);<span class="agenda-horas-parte">@T[tarde.Value ? "Tarde" : "Mañana"]</span>}
             if(disp.Horas.Contains(h)){
                 var cierre=disp.Cierre(h);
                 <label class="@(cierre is null ? null : "agenda-hora-alargada")"><input type="radio" name="Formulario.Hora" value="@h.ToString("HH:mm")" checked="@(elegida==h)" required data-fin="@disp.Fin(h).ToString("HH:mm")" data-cierre="@cierre?.ToString("HH:mm")" /><span>@h.ToString("HH:mm")@if(cierre is not null){<span class="sr-only">, @T["acaba después del cierre"]</span>}</span></label>}
@@ -109,6 +115,7 @@
 
 @section Scripts {
     <script src="~/js/agenda-navegacion.js" asp-append-version="true"></script>
+    <script src="~/js/calendario-deslizar.js" asp-append-version="true"></script>
     <script src="~/js/select-buscable.js" asp-append-version="true"></script>
     <script src="~/js/agenda-publica.js" asp-append-version="true"></script>
     <script src="~/js/agenda-reserva.js" asp-append-version="true"></script>

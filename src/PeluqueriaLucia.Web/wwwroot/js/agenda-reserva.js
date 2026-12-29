@@ -159,12 +159,21 @@
     reserva.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' });
   };
 
+  // En el móvil las horas van debajo del calendario: al pulsar un día, si no llegan a verse, la página baja hasta ellas
+  const bajarAHoras = () => {
+    const bloque = huecos();
+    if (!bloque || !matchMedia('(max-width: 800px)').matches || bloque.getBoundingClientRect().top < innerHeight * 0.7) return;
+    const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reserva.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' });
+  };
+
   // ── Cambiar de día, mes o cuidado sin recargar ──
   let peticion = null;
 
   // silencioso: la puesta al día de cada minuto (sin atenuar nada y, si falla, sin navegar). busqueda: traer también lo
   // elegido arriba (al volver a /citas). recuperar: { dia, hora } guardados, la hora se vuelve a elegir si sigue libre.
-  async function actualizar(url, { silencioso = false, busqueda: conBusqueda = false, recuperar = null } = {}) {
+  // mes: hacia qué lado se cambia de mes («anterior» o «siguiente»). bajar: enseñar las horas si han quedado fuera de la vista
+  async function actualizar(url, { silencioso = false, busqueda: conBusqueda = false, recuperar = null, mes = null, bajar = false } = {}) {
     peticion?.abort();
     const control = new AbortController();
     peticion = control;
@@ -185,6 +194,7 @@
 
       // El foco sigue en el mismo día o la misma flecha del mes
       const enfocado = calendario().contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
+      if (mes) nuevoCalendario.dataset.entra = mes;
       calendario().replaceWith(nuevoCalendario);
       huecos().replaceWith(nuevasHoras);
       const fecha = pagina.querySelector('[data-reserva-fecha]');
@@ -211,6 +221,7 @@
       else if (recuperar?.hora && recuperar.dia === valor('Formulario.Dia') && !horaElegida()) elegirHora(recuperar.hora);
       history.replaceState(history.state, '', destino.pathname + destino.search);
       if (!silencioso) mostrarHoras();
+      if (bajar) bajarAHoras();
       simular();
       guardar();
       document.dispatchEvent(new CustomEvent('agenda-actualizada'));
@@ -239,7 +250,7 @@
       const enlace = evento.target.closest?.('[data-reserva-calendario] a[href]');
       if (!enlace || evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
       evento.preventDefault();
-      actualizar(enlace.href);
+      actualizar(enlace.href, { mes: enlace.dataset.mes, bajar: enlace.matches('.agenda-dia') });
     },
     true,
   );

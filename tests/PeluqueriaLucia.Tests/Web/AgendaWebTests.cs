@@ -126,6 +126,47 @@ public sealed class AgendaWebTests
         Assert.Equal((new DateOnly(2026,12,21),null),(En(new(2027,2,3)).MesAnterior,En(new(2027,2,3)).MesSiguiente));
     }
     [Fact]
+    public void En_el_movil_sobran_las_semanas_pasadas_y_la_ultima_se_completa_con_el_mes_siguiente()
+    {
+        PeluqueriaLucia.Web.Models.ReservaPagina En(DateOnly dia,DateOnly hoy)=>new(new(),[],new(dia,30,[]),hoy,new HashSet<DateOnly>());
+
+        // Un domingo sigue siendo de su semana, que empieza el lunes
+        foreach(var hoy in new DateOnly[]{new(2026,12,21),new(2026,12,27)})
+        {
+            Assert.True(En(hoy,hoy).EsDeSemanaPasada(new(2026,12,20)));
+            Assert.False(En(hoy,hoy).EsDeSemanaPasada(new(2026,12,21)));
+        }
+        // Diciembre de 2026 acaba en jueves; enero de 2027, en domingo; febrero de 2027, también en domingo
+        Assert.Equal([new(2027,1,1),new(2027,1,2),new(2027,1,3)],En(new(2026,12,28),new(2026,12,28)).DiasQueCompletanElMes);
+        Assert.Empty(En(new(2027,1,4),new(2026,12,28)).DiasQueCompletanElMes);
+        Assert.Empty(En(new(2027,2,4),new(2026,12,28)).DiasQueCompletanElMes);
+        Assert.Equal(6,En(new(2027,5,4),new(2026,12,28)).DiasQueCompletanElMes.Count());
+    }
+    [Fact]
+    public async Task Las_horas_se_separan_en_manana_y_tarde_y_el_mes_se_cambia_deslizando()
+    {
+        await using var bd=await BaseDeDatosPrueba.CrearAsync();await using var fabrica=new FabricaWeb(bd.Cadena);using var navegador=fabrica.Cliente();
+        var dia=DiaLibre();
+        foreach(var (ruta,manana,tarde) in new[]{("/citas","Mañana","Tarde"),("/en/citas","Morning","Afternoon")})
+        {
+            var html=WebUtility.HtmlDecode(await navegador.GetStringAsync($"{ruta}?dia={dia:yyyy-MM-dd}"));
+            var horas=Regex.Matches(html,"name=\"Formulario.Hora\" value=\"([^\"]+)\"").Select(h=>TimeOnly.Parse(h.Groups[1].Value)).ToList();
+            Assert.Equal(horas.Any(h=>h.Hour<14)?1:0,Regex.Count(html,$"<span class=\"agenda-horas-parte\">{manana}</span>"));
+            Assert.Equal(horas.Any(h=>h.Hour>=14)?1:0,Regex.Count(html,$"<span class=\"agenda-horas-parte\">{tarde}</span>"));
+            Assert.Contains("data-deslizar-mes",html); Assert.Contains("/js/calendario-deslizar.js",html);
+        }
+    }
+    [Fact]
+    public async Task La_cabecera_tapa_en_el_movil_lo_que_queda_por_encima_de_ella()
+    {
+        await using var bd=await BaseDeDatosPrueba.CrearAsync();await using var fabrica=new FabricaWeb(bd.Cadena);using var navegador=fabrica.Cliente();
+        // Safari colorea la barra de estado del iPhone con el fondo del propio elemento fijo: no puede quedar transparente
+        var publico=await navegador.GetStringAsync("/css/publico.css");
+        Assert.Contains(".cabecera-publica { background-color:var(--bg); }",publico);
+        Assert.Contains(".cabecera-publica::before { top:-120px; background:var(--bg);",publico);
+        Assert.Matches(new Regex(@"\.topbar::before \{[^}]*inset: -120px 0 0;[^}]*background: var\(--bg\);"),await navegador.GetStringAsync("/css/layout.css"));
+    }
+    [Fact]
     public async Task Calendario_solo_deja_pulsar_los_dias_con_hueco()
     {
         await using var bd=await BaseDeDatosPrueba.CrearAsync();await using var fabrica=new FabricaWeb(bd.Cadena);using var navegador=fabrica.Cliente();
@@ -137,7 +178,7 @@ public sealed class AgendaWebTests
         Assert.DoesNotContain($"dia={cerrado:yyyy-MM-dd}&amp;",html); Assert.Contains("agenda-dia deshabilitado",html);
         Assert.DoesNotContain($"dia={DateTime.Today.AddDays(-1):yyyy-MM-dd}&amp;",html);
         // Sin día elegido, la página abre el primero con hueco
-        Assert.Matches("class=\"agenda-dia seleccionado\" href=",await navegador.GetStringAsync("/citas"));
+        Assert.Matches("class=\"agenda-dia seleccionado( hoy)?\" href=",await navegador.GetStringAsync("/citas"));
     }
     [Fact]
     public async Task Hora_ocupada_se_ve_tachada_sin_texto_y_no_se_puede_elegir()

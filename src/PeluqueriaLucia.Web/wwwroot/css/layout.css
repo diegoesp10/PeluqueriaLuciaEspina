@@ -279,14 +279,17 @@
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.3s;
+    transition: opacity 0.3s, visibility 0s linear 0.3s;
   }
 
   .sidebar:target ~ .menu-fondo,
   .menu-abierto .menu-fondo {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
+    transition: opacity 0.3s;
   }
 
   .menu-abierto,
@@ -303,6 +306,19 @@
     height: calc(var(--topbar-h) + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
     border-bottom: 0.5px solid var(--separator);
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Sólida y prolongada hacia arriba: en el iPhone la página también se pinta detrás de la hora y la batería, y el
+     contenido asomaba por encima de la barra */
+  .topbar::before {
+    content: '';
+    position: absolute;
+    inset: -120px 0 0;
+    z-index: -1;
+    background: var(--bg);
   }
 
   .topbar .brand { gap: 10px; padding: 0; min-width: 0; }
