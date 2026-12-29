@@ -15,6 +15,12 @@ html { scroll-behavior:smooth; scroll-padding-top:calc(var(--alto-cabecera) + 24
    encerraría en ella el menú lateral y el panel de ajustes, que son fixed */
 .cabecera-publica { position:sticky; top:0; z-index:60; width:100%; min-height:81px; padding:10px var(--page-gutter); display:flex; align-items:center; justify-content:space-between; gap:24px; border-bottom:1px solid var(--separator); }
 .cabecera-publica::before { content:''; position:absolute; inset:0; z-index:-1; background:var(--glass); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); }
+/* En el iPhone la página también se pinta detrás de la hora y la batería, por encima de la cabecera. Safari tapa esa franja
+   con el color de fondo del propio elemento fijo, así que aquí la cabecera es sólida y, además, sigue hacia arriba */
+@media(max-width:1080px),(hover:none) and (pointer:coarse) {
+  .cabecera-publica { background-color:var(--bg); }
+  .cabecera-publica::before { top:-120px; background:var(--bg); -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
 .marca-publica { display:flex; align-items:center; gap:14px; }
 .marca-publica img { border-radius:14px; width:56px; height:56px; flex-shrink:0; object-fit:contain; box-shadow:0 0 0 4px var(--fill); }
 .marca-publica strong { font:30px/1 var(--font-display); }
@@ -258,9 +264,9 @@ html { scroll-behavior:smooth; scroll-padding-top:calc(var(--alto-cabecera) + 24
   .menu-publico-pie p { font-size:12px; color:var(--label-2); }
   .sitio-publico .menu-fondo {
     display:block; position:fixed; inset:0; z-index:45; background:rgb(0 0 0 / .42);
-    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .3s;
+    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .3s, visibility 0s linear .3s;
   }
-  .menu-publico:target ~ .menu-fondo, .menu-abierto .sitio-publico .menu-fondo { opacity:1; pointer-events:auto; }
+  .menu-publico:target ~ .menu-fondo, .menu-abierto .sitio-publico .menu-fondo { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .3s; }
   /* Solo en <html>: con overflow en <body>, la cabecera fija se soltaría al abrir el menú */
   .menu-abierto { overflow:hidden; }
 }

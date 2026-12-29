@@ -56,11 +56,12 @@ Los errores se muestran junto al formulario, con mensajes en español. El foco d
 
 El calendario comparte los campos y colores del resto de la aplicación. Permite elegir mes y año directamente, además del día. El listado y la exportación de visitas ofrecen **Día, Mes, Año y Todo**; el periodo anual incluye del 1 de enero al 31 de diciembre. Los formularios de clientes, visitas y servicios se centran dentro del espacio disponible del panel.
 
-En pantallas grandes, la foto de portada se limita a 560 px dentro de una composición centrada de hasta 1760 px. La agenda pública limita su calendario a 460 px y el selector emergente a 304 px; en móvil conservan su ancho adaptable. Cambiar el día, el mes o la semana y consultar disponibilidad conserva la posición de lectura. Cerrar o elegir una fecha devuelve el foco sin desplazar la página.
+En pantallas grandes, la foto de portada se limita a 560 px dentro de una composición centrada de hasta 1760 px. La agenda pública limita su calendario a 460 px y el selector emergente a 304 px; en móvil conservan su ancho adaptable. Cambiar el día, el mes o la semana y consultar disponibilidad conserva la posición de lectura (en el móvil, la reserva baja hasta las horas del día pulsado si no se ven). Cerrar o elegir una fecha devuelve el foco sin desplazar la página.
 
 ## Pantallas
 
 - **Web:** fotografía del salón, títulos editoriales, tarjetas de servicios, contacto y reserva.
+- **Barra de arriba en móvil y tableta** (`.cabecera-publica` y `.topbar`): siempre sólida, con el color en el propio elemento, y prolongada 120 px hacia arriba con `::before`. Safari pinta la página también detrás de la hora y la batería del iPhone; con la barra translúcida, el contenido asomaba por encima al desplazar.
 - **Login:** logo, bienvenida y formulario en una tarjeta central. Campos alineados a la izquierda y acción principal a todo el ancho.
 - **Panel:** bienvenida con la misma foto, cifras claras y accesos de gestión agrupados. Navegación lateral de tonos suaves desde 1181 px. Por debajo (móvil, tableta y portátil pequeño), arriba queda solo la marca y abajo hay una **barra de pestañas** como la de Instagram o Facebook: Panel, Agenda, Nueva visita, Clientes y Menú.
   - Cada pestaña lleva su icono de Font Awesome Free (`<icono-fa>`, de contorno; relleno y de color de acento en la activa) y siempre su nombre debajo: no hay barra de solo iconos.

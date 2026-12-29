@@ -37,6 +37,10 @@ public sealed class ComunicacionesWebTests(SeguridadWebFixture fixture) : IClass
         await EntrarAsync(admin);
         var abiertas = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/agenda?dia=2026-11-18"));
         Assert.Contains("calendario-grid", abiertas);
+        // En el móvil se cambia de mes deslizando sobre el calendario (calendario-deslizar.js pulsa estas flechas)
+        Assert.Contains("data-deslizar-mes", abiertas);
+        Assert.Matches("href=\"/admin/agenda\\?dia=2026-10-01&estado=Abiertas\" data-mes=\"anterior\"", abiertas);
+        Assert.Matches("href=\"/admin/agenda\\?dia=2026-12-01&estado=Abiertas\" data-mes=\"siguiente\"", abiertas);
         Assert.Contains("noviembre 2026", abiertas);
         Assert.Contains("12:00", abiertas);
         Assert.Contains("action=\"/admin/agenda/cancelar\"", abiertas);

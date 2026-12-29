@@ -3,6 +3,7 @@
 @using PeluqueriaLucia.Web.Models
 @section Scripts {
     <script src="~/js/agenda-navegacion.js" asp-append-version="true"></script>
+    <script src="~/js/calendario-deslizar.js" asp-append-version="true"></script>
     <script src="~/js/agenda-revision-contactos.js" asp-append-version="true"></script>
 }
 @{
@@ -14,9 +15,9 @@
     var conflictos = ViewData["ConflictosClientes"] as IReadOnlyList<ReservaCita> ?? [];
     var filtros = new[] { (FiltroCitas.Abiertas, "Abiertas"), (FiltroCitas.Canceladas, "Canceladas"), (FiltroCitas.Completadas, "Completadas"), (FiltroCitas.Todas, "Todas") };
 }
-<header class="page-head">
+<header class="page-head agenda-cabecera">
     <div><p class="etiqueta">ESPACIO PROFESIONAL</p><h1>Agenda de citas</h1><p class="subtitle">Cada día del mes con lo que tiene agendado. Pulsa un día para ver y gestionar sus citas.</p></div>
-    <div class="agenda-botones"><a class="btn btn-primary" href="/admin/agenda/nueva?dia=@dia">Nueva cita</a><a class="btn btn-gray" href="/admin/agenda/nueva?dia=@dia&amp;bloqueo=true">Bloquear tiempo</a><a class="btn btn-gray" href="/admin/agenda/horarios">Horarios y días de cierre</a><a class="btn btn-gray" href="/admin/comunicaciones">Comunicaciones</a></div>
+    <div class="agenda-botones"><a class="btn btn-primary" href="/admin/agenda/nueva?dia=@dia">Nueva cita</a><a class="btn btn-gray" href="/admin/agenda/nueva?dia=@dia&amp;bloqueo=true">Bloquear tiempo</a><a class="btn btn-gray" href="/admin/agenda/horarios"><span>Horarios y <span class="texto-ancho">días de </span>cierre</span></a><a class="btn btn-gray" href="/admin/comunicaciones">Comunicaciones</a></div>
 </header>
 
 @if (nuevos.Count > 0) { <section class="agenda-avisos"><h2>@nuevos.Count fichas pendientes de completar</h2><p>Clientes creados al aceptar su cita. Completa sus datos antes de registrar la visita.</p><div class="agenda-botones">@foreach (var cliente in nuevos) { <a class="btn btn-gray" href="/admin/clientes/Detalle/@cliente.Id">@cliente.NombreCompleto · Completar ficha</a> }</div></section> }
@@ -66,11 +67,11 @@
 }
 
 <div class="calendario-panel">
-    <section class="card calendario-tarjeta" aria-label="Calendario del mes">
+    <section class="card calendario-tarjeta" aria-label="Calendario del mes" data-deslizar-mes>
         <div class="calendario-mes">
-            <a class="btn btn-gray" href="@Ruta(Model.MesAnterior)" aria-label="Mes anterior"><icono nombre="anterior" tamano="18" /></a>
+            <a class="btn btn-gray" href="@Ruta(Model.MesAnterior)" data-mes="anterior" aria-label="Mes anterior"><icono nombre="anterior" tamano="18" /></a>
             <h2>@Model.InicioMes.ToString("MMMM yyyy")</h2>
-            <div class="agenda-botones"><a class="btn btn-gray" href="@Ruta(Model.Hoy)">Hoy</a><a class="btn btn-gray" href="@Ruta(Model.MesSiguiente)" aria-label="Mes siguiente"><icono nombre="siguiente" tamano="18" /></a></div>
+            <div class="agenda-botones"><a class="btn btn-gray" href="@Ruta(Model.Hoy)">Hoy</a><a class="btn btn-gray" href="@Ruta(Model.MesSiguiente)" data-mes="siguiente" aria-label="Mes siguiente"><icono nombre="siguiente" tamano="18" /></a></div>
         </div>
         <div class="calendario-grid">
             @foreach (var nombre in new[] { "L", "M", "X", "J", "V", "S", "D" }) { <span class="calendario-semana" aria-hidden="true">@nombre</span> }
@@ -98,6 +99,7 @@
 
     <section class="calendario-dia-panel" aria-label="Citas del día elegido">
         <h2>@Model.Dia.ToString("dddd d 'de' MMMM")</h2>
+        @if (Model.CierreDelDia is { } motivo) { <p class="calendario-cerrado">@(motivo.Length == 0 ? "Día de cierre" : "Día de cierre · " + motivo)</p> }
         <p class="subtitle">@(Model.CitasDia.Count == 0 ? "Sin citas con este filtro." : $"{Model.CitasDia.Count} en agenda.")</p>
         <nav class="segmentos" aria-label="Filtrar por estado">
             @foreach (var (filtro, texto) in filtros)

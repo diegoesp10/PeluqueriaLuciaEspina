@@ -1,7 +1,7 @@
 'use strict';
 // Conserva el punto de lectura al consultar otra fecha, sin cambiar la navegación GET.
 (() => {
-  const calendario = document.querySelector('.agenda-calendario, form.agenda-filtro');
+  const calendario = document.querySelector('.agenda-calendario, .calendario-panel, form.agenda-filtro');
   if (!calendario) return;
   const clave = 'lucia-agenda-posicion';
 

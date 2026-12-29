@@ -50,6 +50,12 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
   Sin migración.
 - La cabecera de la web se queda siempre arriba al bajar, en todas las páginas y tamaños de pantalla. Sin migración.
 - Cobro: si no hay nada que cobrar en efectivo (todo se paga con un bono), ya no sale la calculadora del cambio. Sin migración.
+- Reserva de cita en el móvil: calendario nuevo, con días redondos y más claros, sin las semanas ya pasadas; se cambia de
+  mes también deslizando el dedo. Al pulsar un día, la página baja hasta sus horas, que salen en columnas iguales
+  separadas en mañana y tarde. Sin migración.
+- Agenda del panel en el móvil: calendario más compacto, con filas iguales, cuántas citas hay cada día y puntos de color
+  para los demás estados; se cambia de mes también deslizando. Los botones de arriba van de dos en dos y los filtros del
+  día, en una fila, así que las citas quedan mucho más a mano. En todas las pantallas, un día de cierre dice su motivo. Sin migración.
 
 ### Corregido
 
@@ -61,6 +67,11 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
   1400 px de ancho la columna del buscador es algo más ancha para que se lea entera y, si un nombre no cabe, acaba en
   «…». Sin migración.
 - Agenda del panel: los días del calendario se montaban unos sobre otros en pantallas medianas. Sin migración.
+- En el iPhone, al bajar, el contenido de la página asomaba por encima de la cabecera, detrás de la hora y la batería.
+  Ahora la barra de arriba lo tapa entero, en la web y en el panel. Sin migración.
+- Agenda del panel: al cambiar de día, de mes o de filtro, la página ya no vuelve arriba del todo. Sin migración.
+- Agenda del panel en ordenador y tableta: los contadores de un día con varios estados ya no se salen de su casilla. Si el
+  calendario es muy estrecho, sale el primero con su número y los demás como puntos de color. Sin migración.
 
 <!--
 ### Añadido

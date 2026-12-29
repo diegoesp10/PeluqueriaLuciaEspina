@@ -32,6 +32,22 @@ public sealed record ReservaPagina(ReservaFormulario Formulario, IReadOnlyList<S
 
     /// <summary>Primer día con hueco después de este mes; null si no hay ninguno.</summary>
     public DateOnly? MesSiguiente => DiasConHueco.Where(d => d >= InicioMes.AddMonths(1)).Select(d => (DateOnly?)d).Min();
+
+    /// <summary>De una semana (lunes a domingo) anterior a la de hoy: ya no se puede reservar en ninguno de sus días.</summary>
+    public bool EsDeSemanaPasada(DateOnly dia) => dia < Hoy.AddDays(-(((int)Hoy.DayOfWeek + 6) % 7));
+
+    /// <summary>Días del mes siguiente que completan la última semana del mes.</summary>
+    public IEnumerable<DateOnly> DiasQueCompletanElMes
+    {
+        get
+        {
+            var siguiente = InicioMes.AddMonths(1);
+            var faltan = (8 - (int)siguiente.DayOfWeek) % 7;
+            return Enumerable.Range(0, faltan).Select(siguiente.AddDays);
+        }
+    }
+
+    public static bool EsDeTarde(TimeOnly hora) => hora >= new TimeOnly(14, 0);
 }
 /// <summary>Abiertas: solicitudes, propuestas y confirmadas. Canceladas: también rechazadas, no presentadas y caducadas.</summary>
 public enum FiltroCitas { Abiertas, Canceladas, Completadas, Todas }
@@ -74,6 +90,9 @@ public sealed record AgendaCalendario(DateOnly Dia, DateOnly Hoy, IReadOnlyList<
         c.Origen != OrigenCita.Bloqueo && c.Estado is EstadoCita.Confirmada or EstadoCita.Completada;
 
     public DateOnly InicioMes => new(Dia.Year, Dia.Month, 1);
+
+    /// <summary>Motivo del cierre del día elegido (puede ir vacío); null si ese día se abre.</summary>
+    public string? CierreDelDia => Dias.FirstOrDefault(d => d.Dia == Dia)?.Cierre;
 
     public DateOnly MesAnterior => InicioMes.AddMonths(-1);
 

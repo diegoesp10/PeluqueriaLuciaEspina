@@ -135,6 +135,8 @@
   "sin horas libres": "no free times",
   "Tu cuidado empieza aquí.": "Your treat starts here.",
   "Elige una hora": "Choose a time",
+  "Mañana": "Morning",
+  "Tarde": "Afternoon",
   "acaba después del cierre": "ends after closing time",
   "Las horas marcadas acaban después de la hora de cierre: el salón te confirmará si ese día puede alargar.": "The marked times end after closing time: the salon will confirm whether it can stay open longer that day.",
   "Empieza a las {0} y acabaría hacia las {1}.": "Starts at {0} and would end around {1}.",
