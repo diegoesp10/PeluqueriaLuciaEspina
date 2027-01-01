@@ -194,6 +194,12 @@ svg {
   }
 }
 
+/* Cambio de página en la web y en el panel: el contenido se funde (lo activa _TransicionPaginas.cshtml) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

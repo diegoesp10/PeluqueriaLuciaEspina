@@ -104,7 +104,7 @@ HTTPS está activado por defecto en producción: redirección, HSTS y cookies Se
 
 Data Protection guarda las claves en `DataProtectionKeys`; en Windows se cifran con DPAPI a nivel de equipo. No borres esa tabla durante actualizaciones. Una restauración de SQL en otro equipo requiere generar nuevas claves o configurar un certificado de protección; las sesiones antiguas pueden dejar de descifrarse. El despliegue previsto es Windows/IIS. Para otros sistemas configura cifrado de claves con certificado. Ver [protección de claves en reposo](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/implementation/key-encryption-at-rest).
 
-La política CSP permite scripts locales y scripts en línea solo con nonce, impide iframes, plugins y envíos de formularios a otros orígenes. Se añaden `nosniff`, `DENY`, política de referencia y restricciones de cámara/micrófono/geolocalización.
+La política CSP permite scripts y estilos locales y, en línea, solo los que llevan el nonce de la petición (los atributos `style` siguen bloqueados), impide iframes, plugins y envíos de formularios a otros orígenes. Se añaden `nosniff`, `DENY`, política de referencia y restricciones de cámara/micrófono/geolocalización.
 
 ## Verificación
 

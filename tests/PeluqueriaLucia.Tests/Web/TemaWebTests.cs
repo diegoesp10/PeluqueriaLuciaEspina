@@ -62,6 +62,31 @@ public sealed class TemaWebTests(SeguridadWebFixture fixture) : IClassFixture<Se
         Assert.DoesNotContain(".nav-label { display:none; }", paginas);
     }
 
+    [Fact]
+    public async Task La_web_el_acceso_y_el_panel_activan_el_fundido_entre_paginas_desde_el_html()
+    {
+        using var fabrica = new FabricaWeb(fixture.Bd.Cadena);
+        using var publico = fabrica.Cliente();
+        using var admin = fabrica.Cliente();
+        await EntrarAsync(admin);
+        foreach (var (cliente, ruta) in new[]
+        {
+            (publico, "/"), (publico, "/servicios"), (publico, "/galeria"), (publico, "/en/"), (publico, "/no-existe"),
+            (publico, "/admin/acceso"), (admin, "/admin"),
+        })
+        {
+            var respuesta = await cliente.GetAsync(ruta);
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var regla = Regex.Match(html, "<style nonce=\"([^\"]+)\">[^<]*@view-transition\\{navigation:auto\\}");
+            Assert.True(regla.Success, $"{ruta} no activa la transición entre páginas");
+            Assert.True(regla.Index < html.IndexOf("rel=\"stylesheet\"", StringComparison.Ordinal), $"{ruta} la declara después de las hojas de estilo");
+            Assert.Contains($"style-src 'self' 'nonce-{WebUtility.HtmlDecode(regla.Groups[1].Value)}'", respuesta.Headers.GetValues("Content-Security-Policy").Single());
+        }
+
+        foreach (var hoja in new[] { "base", "layout", "galeria" })
+            Assert.DoesNotContain("@view-transition", await publico.GetStringAsync($"/css/{hoja}.css"));
+    }
+
     private async Task EntrarAsync(HttpClient cliente)
     {
         var recuperacion = await fixture.RecuperacionAsync("prueba");

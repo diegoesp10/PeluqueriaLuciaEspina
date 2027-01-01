@@ -56,6 +56,7 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
 - Agenda del panel en el móvil: calendario más compacto, con filas iguales, cuántas citas hay cada día y puntos de color
   para los demás estados; se cambia de mes también deslizando. Los botones de arriba van de dos en dos y los filtros del
   día, en una fila, así que las citas quedan mucho más a mano. En todas las pantallas, un día de cierre dice su motivo. Sin migración.
+- Las páginas de la web se funden unas con otras al navegar, como ya hacía el panel. Sin migración.
 
 ### Corregido
 
@@ -72,6 +73,8 @@ Cómo se anota (más detalle en el README, «Versiones y cambios»):
 - Agenda del panel: al cambiar de día, de mes o de filtro, la página ya no vuelve arriba del todo. Sin migración.
 - Agenda del panel en ordenador y tableta: los contadores de un día con varios estados ya no se salen de su casilla. Si el
   calendario es muy estrecho, sale el primero con su número y los demás como puntos de color. Sin migración.
+- Al salir de la galería a otra página, el navegador cancelaba la transición y dejaba un error en la consola
+  («ViewTransition opt-in disabled»). Sin migración.
 
 <!--
 ### Añadido

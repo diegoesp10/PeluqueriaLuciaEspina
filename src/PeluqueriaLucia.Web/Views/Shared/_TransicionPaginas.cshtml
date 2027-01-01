@@ -1,0 +1,3 @@
+@* Fundido entre páginas. Va en el HTML y no en un .css: Chrome decide la transición antes de tener las hojas de estilo y, si la
+   página no la declara a tiempo, la cancela con «ViewTransition opt-in disabled». *@
+<style nonce="@SeguridadMiddleware.Nonce(Context)">@@media (prefers-reduced-motion: no-preference){@@view-transition{navigation:auto}}</style>

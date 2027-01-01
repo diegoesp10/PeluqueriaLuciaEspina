@@ -5,16 +5,6 @@
   min-height: 100dvh;
 }
 
-/* ── Cambio de página ──────────────────────────────────────────────────────────
-   Navegar entre pantallas del panel funde el contenido en 0,18 s y deja la barra lateral quieta, en vez de
-   repintar todo de golpe (Chrome, Edge y Safari 18.2+; los demás navegadores cambian de página como siempre). */
-@view-transition { navigation: auto; }
-::view-transition-old(root),
-::view-transition-new(root) { animation-duration: .18s; }
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-}
-
 /* ── Barra lateral ─────────────────────────────────────────────────────────── */
 
 .sidebar {

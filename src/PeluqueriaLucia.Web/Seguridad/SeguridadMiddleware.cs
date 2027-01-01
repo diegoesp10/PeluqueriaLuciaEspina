@@ -21,7 +21,8 @@ public static class SeguridadMiddleware
             cabeceras.ContentSecurityPolicy =
                 "default-src 'self'; " +
                 $"script-src 'self' 'nonce-{nonce}'; " +
-                "style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; " +
+                $"style-src 'self' 'nonce-{nonce}'; " +
+                "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; " +
                 "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
             cabeceras.XContentTypeOptions = "nosniff";
             cabeceras.XFrameOptions = "DENY";
