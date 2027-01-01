@@ -34,6 +34,7 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#5c2d91" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191424" />
     <meta name="color-scheme" content="light dark" />
+    <partial name="_TransicionPaginas" />
     <partial name="_TemaInicial" />
     @* Oculta lo que se va a animar antes de pintar; si el script de movimiento no llega a ejecutarse, todo aparece igual a los 3 s *@
     <script nonce="@SeguridadMiddleware.Nonce(Context)">if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('anima');setTimeout(function(){if(!window.movimientoListo)h.classList.remove('anima')},3000)}</script>

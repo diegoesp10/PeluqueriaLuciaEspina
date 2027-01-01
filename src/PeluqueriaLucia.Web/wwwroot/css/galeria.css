@@ -75,10 +75,7 @@
 .pestanas a[aria-current]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(135deg, var(--accent), var(--olive));
   box-shadow: 0 10px 24px -12px var(--accent); }
 .galeria-paginas { display: flex; width: fit-content; margin: 28px auto 56px; }
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  .pasarela-barra .pestanas a[aria-current]::before { view-transition-name: pestana-galeria; }
-}
+.pasarela-barra .pestanas a[aria-current]::before { view-transition-name: pestana-galeria; }
 
 /* ── Web: pasarela. De partida, una rejilla de tarjetas ───────────────────── */
 
